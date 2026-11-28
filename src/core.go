@@ -61,6 +61,7 @@ type Config struct {
 	HourlySummary     bool          `json:"hourlySummary"` // each hour: a notification (and ntfy / Discord) with the last hour's numbers
 	Wishlist          []string      `json:"wishlist"`      // trians you want (Wishlist tab)
 	Downtime          []DownWin     `json:"downtime"`      // daily hours the opener stays paused
+	NoClipToken       bool          `json:"noClipToken"`   // do not pick up a token copied to the clipboard
 	KeepAwake         bool          `json:"keepAwake"`     // stop the PC sleeping while opening (the screen may still turn off)
 	Theme             string        `json:"theme"`         // dark, light, blue or custom:<name>
 	CustomThemes      []CustomTheme `json:"customThemes"`
@@ -908,6 +909,7 @@ type Snapshot struct {
 	CustomThemes     []CustomTheme
 	ThemeVars        map[string]string // palette of the theme in use, as CSS variables (dashboard)
 	KeepAwake        bool
+	ClipToken        bool
 	HourlySummary    bool
 	Wishlist         []string
 	Target           string // trian the Least / Wish mode is going for right now

@@ -174,6 +174,8 @@ svg{display:block;width:100%}
   <div class="sec"><div class="row"><span class="lab" style="flex:1">UPDATES</span><button class="btn s" id="chkUpd">Check for updates</button></div>
     <div class="dim" id="updNote"></div>
     <div class="row"><div class="tog" id="tUpdCheck"><b></b>Look for updates</div><div class="tog" id="tAutoUpd"><b></b>Install by itself</div></div></div>
+  <div class="sec"><span class="lab">TOKEN</span><div class="row"><div class="tog" id="tClip"><b></b>Pick up a token when I copy one</div></div>
+    <div class="dim">If login is blocked by the site's check: drag this to your bookmarks bar <a href="__BOOKMARKLET__" onclick="alert('Drag me to your bookmarks bar, then click me on the logged-in site.');return false" style="color:var(--accent)">Triangulet token</a>, log in on the site, click it, and the app picks the token up by itself.</div></div>
   <div class="sec"><span class="lab">PASSWORD</span><div class="dim" id="protNote"></div></div>
   <div class="sec"><span class="lab">PHONE ALERTS (ntfy)</span><div class="dim">Install the ntfy app, subscribe to your topic, and rare pulls and warnings arrive on your phone. Anyone who knows the topic name can read it, so keep it random.</div>
     <div class="row"><input type="text" id="ntfyTopic" placeholder="topic name" autocomplete="off"><button class="btn s" id="ntfyRand">Random</button><button class="btn s" id="ntfyTest">Test</button></div>
@@ -270,7 +272,7 @@ function render(){
    $("updbtn").textContent=s.UpdateBusy?"Updating...":(s.UpdateMsg?"Retry":"Update");$("updbtn").disabled=!!s.UpdateBusy;$("updbtn").style.display=s.UpdateVer?"":"none";}
   applyTheme(s.Theme,s.ThemeVars);ctDraw(s);
   document.querySelectorAll("#themeSeg button").forEach(b=>b.className=b.dataset.v===s.Theme?"on":"");
-  $("tUpdCheck").className="tog"+(s.NoUpdateCheck?"":" on");$("tAutoUpd").className="tog"+(s.AutoUpdate?" on":"");$("tNtfy").className="tog"+(s.NtfyOn?" on":"");$("tAwake").className="tog"+(s.KeepAwake?" on":"");$("tHourly").className="tog"+(s.HourlySummary?" on":"");
+  $("tUpdCheck").className="tog"+(s.NoUpdateCheck?"":" on");$("tAutoUpd").className="tog"+(s.AutoUpdate?" on":"");$("tNtfy").className="tog"+(s.NtfyOn?" on":"");$("tClip").className="tog"+(s.ClipToken?" on":"");$("tAwake").className="tog"+(s.KeepAwake?" on":"");$("tHourly").className="tog"+(s.HourlySummary?" on":"");
   $("updNote").textContent=s.UpdateVer?("Version "+s.UpdateVer+" is available (see the Update button on the left)"):(s.UpdateNote||("You are on version "+o.Version));
   $("protNote").textContent=s.Protected?"Saved passwords are kept in your Mac's Keychain, not in config.json.":"Saved passwords are kept as plain text in config.json on this system. Keep that file private.";
   $("protNote").style.color=s.Protected?"var(--good)":"var(--warn)";
@@ -479,6 +481,7 @@ document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{applyThe
 $("ctSave").onclick=async()=>{await actMsg("themesave",{s:$("ctName").value,bg:$("ctBg").value,card:$("ctCard").value,accent:$("ctAcc").value,text:$("ctText").value})};
 $("ctDel").onclick=async()=>{const n=$("ctName").value;if(n)await actMsg("themedel",{s:n})};
 $("chkUpd").onclick=()=>actMsg("checkupdate");
+$("tClip").onclick=()=>actMsg("cliptok",{on:!ST.Snap.ClipToken});
 $("tUpdCheck").onclick=()=>actMsg("updcheck",{on:!!ST.Snap.NoUpdateCheck});
 $("tAutoUpd").onclick=()=>actMsg("autoupdate",{on:!ST.Snap.AutoUpdate});
 $("ntfyRand").onclick=async()=>{await actMsg("ntfyrand");await poll();$("ntfyTopic").value=ST.Snap.NtfyTopic||"";setMsg("New private topic made. Subscribe to it in the ntfy app, then press Test.")};

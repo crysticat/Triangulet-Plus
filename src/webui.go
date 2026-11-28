@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
@@ -37,7 +38,8 @@ var webPage = func() []byte {
 		l = append(l, tr{t.Name, t.Rarity, t.Capsule})
 	}
 	j, _ := json.Marshal(l)
-	return bytes.Replace(webPageRaw, []byte("__TRIANS__"), j, 1)
+	page := bytes.Replace(webPageRaw, []byte("__TRIANS__"), j, 1)
+	return bytes.Replace(page, []byte("__BOOKMARKLET__"), []byte(html.EscapeString(bookmarkletJS)), 1)
 }()
 
 type webServer struct {
@@ -301,6 +303,8 @@ func (w *webServer) doAction(rw http.ResponseWriter, r *http.Request) {
 		h.update(func(c *Config) { c.NoUpdateCheck = !q.On })
 	case "hourly":
 		h.update(func(c *Config) { c.HourlySummary = q.On })
+	case "cliptok":
+		h.update(func(c *Config) { c.NoClipToken = !q.On })
 	case "awake":
 		h.update(func(c *Config) { c.KeepAwake = q.On })
 	case "themesave":

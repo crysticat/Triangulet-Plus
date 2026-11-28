@@ -184,6 +184,7 @@ func main() {
 	portNum, _ := strconv.Atoi(actual[strings.LastIndex(actual, ":")+1:])
 
 	hub = NewHub(dataDir())
+	go hub.watchClipboard(clipboardText)
 	imgHub = hub
 	sig := make(chan os.Signal, 1)
 	quitNow := func() { sig <- syscall.SIGTERM }

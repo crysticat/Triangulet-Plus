@@ -621,6 +621,7 @@ func (h *Hub) Snapshot() Snapshot {
 	themesMu.RUnlock()
 	s.Protected = sealImpl != nil
 	s.KeepAwake = cfg.KeepAwake
+	s.ClipToken = !cfg.NoClipToken
 	s.HourlySummary = cfg.HourlySummary
 	s.Wishlist = append([]string(nil), cfg.Wishlist...)
 	s.Target = h.leastTarget // h.mu is held here

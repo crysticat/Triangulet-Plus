@@ -426,6 +426,7 @@ func main() {
 	}
 
 	hub = NewHub(dataDir())
+	go hub.watchClipboard(clipboardText)
 	imgHub = hub
 	applyTheme(hub.cfg().Theme)
 	hub.applyUpd = applyUpdate
@@ -538,6 +539,7 @@ func argValue(name string) string {
 // runHeadless is the boot-time mode: no window, no tray icon.
 func runHeadless() {
 	hub = NewHub(dataDir())
+	go hub.watchClipboard(clipboardText)
 	imgHub = hub
 	pTimeBeginPeriod.Call(1)
 	go KeepAwakeLoop(hub, 20*time.Second, make(chan struct{}))

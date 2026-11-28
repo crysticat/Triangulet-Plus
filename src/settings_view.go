@@ -16,6 +16,9 @@ func (p *painter) viewSettings(r Rect) {
 	p.text(Rect{x, r.Y + 8, 200, 22}, "Settings", 16, true, colText, 0)
 	p.text(Rect{r.X + r.W - 14 - 200, r.Y + 12, 200, 16}, "version "+appVersion, 11, false, colDim, 2)
 
+	p.toggle("cliptok", Rect{x + 100, r.Y + 8, 232, 22}, "Pick up copied tokens", s.ClipToken)
+	p.button("bmark", Rect{x + 340, r.Y + 8, 112, 22}, "Copy bookmarklet", colCard, 1, 11)
+
 	// theme
 	row(40, "THEME")
 	sel := themeIndex(s.Theme)

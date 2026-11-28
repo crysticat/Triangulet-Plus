@@ -816,6 +816,12 @@ func handleClick(id string) {
 		setThemeNow(themeNames[atoiOr(id[6:], 0)%len(themeNames)])
 	case id == "hourly":
 		hub.update(func(c *Config) { c.HourlySummary = !c.HourlySummary })
+	case id == "cliptok":
+		hub.update(func(c *Config) { c.NoClipToken = !c.NoClipToken })
+	case id == "bmark":
+		if setClipboardText(bookmarkletJS) {
+			messageBox("Triangulet Plus", "Copied. Now make a bookmark in your browser (Ctrl+D on the site), edit it, and paste this as its URL.\n\nWhen you are logged in on the site, click that bookmark: it copies your token and Triangulet Plus picks it up by itself.", mbOK|mbIconInformation)
+		}
 	case id == "awake":
 		hub.update(func(c *Config) { c.KeepAwake = !c.KeepAwake })
 	case id == "chkupd":

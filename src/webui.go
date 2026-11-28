@@ -70,6 +70,10 @@ func (w *webServer) handler() http.Handler {
 		rw.Header().Set("Cache-Control", "no-store")
 		_, _ = rw.Write(webPage)
 	})
+	mux.HandleFunc("/token.user.js", func(rw http.ResponseWriter, r *http.Request) {
+		rw.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = rw.Write([]byte(userscriptJS))
+	})
 	mux.HandleFunc("/api/ping", func(rw http.ResponseWriter, r *http.Request) {
 		writeJSON(rw, map[string]any{"app": "TrianguletOpener", "version": appVersion})
 	})

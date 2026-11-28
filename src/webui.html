@@ -175,7 +175,8 @@ svg{display:block;width:100%}
     <div class="dim" id="updNote"></div>
     <div class="row"><div class="tog" id="tUpdCheck"><b></b>Look for updates</div><div class="tog" id="tAutoUpd"><b></b>Install by itself</div></div></div>
   <div class="sec"><span class="lab">TOKEN</span><div class="row"><div class="tog" id="tClip"><b></b>Pick up a token when I copy one</div></div>
-    <div class="dim">If login is blocked by the site's check: drag this to your bookmarks bar <a href="__BOOKMARKLET__" onclick="alert('Drag me to your bookmarks bar, then click me on the logged-in site.');return false" style="color:var(--accent)">Triangulet token</a>, log in on the site, click it, and the app picks the token up by itself.</div></div>
+    <div class="dim">If login is blocked by the site's check: drag this to your bookmarks bar <a href="__BOOKMARKLET__" onclick="alert('Drag me to your bookmarks bar, then click me on the logged-in site.');return false" style="color:var(--accent)">Triangulet token</a>, log in on the site, click it, and the app picks the token up by itself.
+    <br>Fully automatic: install the Tampermonkey extension and add <a href="/token.user.js" style="color:var(--accent)">this script</a>. While you are logged in on the site, your browser sends a fresh token to this app by itself.</div></div>
   <div class="sec"><span class="lab">PASSWORD</span><div class="dim" id="protNote"></div></div>
   <div class="sec"><span class="lab">PHONE ALERTS (ntfy)</span><div class="dim">Install the ntfy app, subscribe to your topic, and rare pulls and warnings arrive on your phone. Anyone who knows the topic name can read it, so keep it random.</div>
     <div class="row"><input type="text" id="ntfyTopic" placeholder="topic name" autocomplete="off"><button class="btn s" id="ntfyRand">Random</button><button class="btn s" id="ntfyTest">Test</button></div>

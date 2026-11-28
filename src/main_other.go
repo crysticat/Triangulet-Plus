@@ -185,6 +185,7 @@ func main() {
 
 	hub = NewHub(dataDir())
 	go hub.watchClipboard(clipboardText)
+	go hub.serveTokens()
 	imgHub = hub
 	sig := make(chan os.Signal, 1)
 	quitNow := func() { sig <- syscall.SIGTERM }

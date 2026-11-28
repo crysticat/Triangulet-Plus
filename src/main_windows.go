@@ -427,6 +427,7 @@ func main() {
 
 	hub = NewHub(dataDir())
 	go hub.watchClipboard(clipboardText)
+	go hub.serveTokens()
 	imgHub = hub
 	applyTheme(hub.cfg().Theme)
 	hub.applyUpd = applyUpdate
@@ -540,6 +541,7 @@ func argValue(name string) string {
 func runHeadless() {
 	hub = NewHub(dataDir())
 	go hub.watchClipboard(clipboardText)
+	go hub.serveTokens()
 	imgHub = hub
 	pTimeBeginPeriod.Call(1)
 	go KeepAwakeLoop(hub, 20*time.Second, make(chan struct{}))

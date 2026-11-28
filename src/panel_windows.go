@@ -822,6 +822,10 @@ func handleClick(id string) {
 		if setClipboardText(bookmarkletJS) {
 			messageBox("Triangulet Plus", "Copied. Now make a bookmark in your browser (Ctrl+D on the site), edit it, and paste this as its URL.\n\nWhen you are logged in on the site, click that bookmark: it copies your token and Triangulet Plus picks it up by itself.", mbOK|mbIconInformation)
 		}
+	case id == "uscript":
+		if setClipboardText(userscriptJS) {
+			messageBox("Triangulet Plus", "Copied. Install the Tampermonkey (or Violentmonkey) browser extension, choose Create a new script, delete what is there and paste this.\n\nAfter that, whenever you are logged in on the site, your browser sends a fresh token to this app by itself (only to this computer).", mbOK|mbIconInformation)
+		}
 	case id == "awake":
 		hub.update(func(c *Config) { c.KeepAwake = !c.KeepAwake })
 	case id == "chkupd":

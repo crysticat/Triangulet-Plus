@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const appVersion = "43"
+const appVersion = "44"
 
 var tabNames = []string{"Trians", "Stats", "Hunt", "Log", "History", "Auction", "Luck", "Wishlist"}
 
@@ -139,7 +139,8 @@ func (p *painter) account() {
 	}
 	p.text(show, map[bool]string{false: "show", true: "hide"}[st.ShowPass], 11, false, colMuted, 1)
 	p.f.hit(show, "show")
-	p.button("login", Rect{r.X + 12, r.Y + 64, 316, 24}, "Save and log in", colAccent, 0, 13)
+	p.button("login", Rect{r.X + 12, r.Y + 64, 216, 24}, "Save and log in", colAccent, 0, 13)
+	p.button("pastetoken", Rect{r.X + 232, r.Y + 64, 96, 24}, "Paste token", colCard, 1, 12)
 }
 
 func (p *painter) modeCard() {

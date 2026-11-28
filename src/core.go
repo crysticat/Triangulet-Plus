@@ -333,6 +333,12 @@ func (a *App) SetToken(text string) (string, error) {
 	return desc, nil
 }
 
+func (a *App) tokenValue() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.cfg.Token
+}
+
 func (a *App) tokenDescLocked() string {
 	if a.cfg.Token == "" {
 		return ""

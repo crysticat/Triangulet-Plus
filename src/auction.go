@@ -170,3 +170,28 @@ func (h *Hub) Refresh() {
 		}
 	}()
 }
+
+// PasteToken uses a token copied from the website (when automatic login is blocked) and
+// gives it to every worker.
+func (h *Hub) PasteToken(text string) (string, error) {
+	desc, err := h.primary.SetToken(text)
+	if err != nil {
+		return "", err
+	}
+	h.mu.Lock()
+	ws := append([]*App(nil), h.workers...)
+	h.mu.Unlock()
+	tok := h.primary.tokenValue()
+	for _, w := range ws[1:] {
+		w.mu.Lock()
+		w.setTokenLocked(tok)
+		w.wrongLogin = false
+		w.mu.Unlock()
+	}
+	h.bg(func() {
+		_ = h.primary.LoadCapsules()
+		_ = h.primary.SyncInventory()
+		h.sync()
+	})
+	return desc, nil
+}

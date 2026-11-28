@@ -15,6 +15,9 @@ var (
 	errRejected = errors.New("rejected: wrong username or password?")
 	errNoCreds  = errors.New("no saved username/password")
 	errStopped  = errors.New("login cancelled")
+	// errChallenge: the site's Cloudflare check ("Just a moment...") answered instead of the login.
+	// A program can't pass that check; logging in on the website and pasting the token works.
+	errChallenge = errors.New("the site is showing a Cloudflare check, so the app can't log in by itself right now. Log in on the website in your browser, then press Paste token (copy it first: press F12 on the site, open Console, type  copy(triangulet.tokenraw)  and press Enter)")
 
 	// retryEvery is how long LoginRetry waits after a login that gave no token.
 	retryEvery = 10 * time.Second
@@ -52,7 +55,7 @@ func (a *App) LoginRetry(cancel func() bool) error {
 			return errStopped
 		}
 		err := a.Login()
-		if err == nil || errors.Is(err, errRejected) || errors.Is(err, errNoCreds) {
+		if err == nil || errors.Is(err, errRejected) || errors.Is(err, errNoCreds) || errors.Is(err, errChallenge) {
 			return err
 		}
 		a.mu.Lock()
@@ -194,6 +197,9 @@ func (a *App) Login() (err error) {
 		for _, f := range fields {
 			status, tok, body, e := a.tryLogin(base+p, f, user, pass)
 			if e != nil {
+				if errors.Is(e, errChallenge) {
+					return errChallenge
+				}
 				return fmt.Errorf("could not reach the site: %v", e)
 			}
 			if tok != "" {
@@ -272,6 +278,9 @@ func (a *App) tryLogin(url, userField, user, pass string) (status int, token str
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), b) {
+			return resp.StatusCode, "", "", errChallenge
+		}
 		return resp.StatusCode, "", snippet(b), nil
 	}
 	// The token may be in the JSON body, a header, or a cookie.
@@ -286,4 +295,16 @@ func (a *App) tryLogin(url, userField, user, pass string) (status int, token str
 		}
 	}
 	return resp.StatusCode, jwtRe.FindString(sb.String()), "", nil
+}
+
+// isChallenge spots Cloudflare's "Just a moment..." page (HTTP 403 or 503).
+func isChallenge(status int, mitigated string, body []byte) bool {
+	if status != 403 && status != 503 {
+		return false
+	}
+	if strings.EqualFold(mitigated, "challenge") {
+		return true
+	}
+	b := strings.ToLower(string(body))
+	return strings.Contains(b, "just a moment") || strings.Contains(b, "challenge-platform") || strings.Contains(b, "cf-chl")
 }

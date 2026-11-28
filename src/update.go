@@ -18,7 +18,8 @@ import (
 )
 
 const (
-	defaultUpdateRepo = "crysticatt/crysticat-triangulet-opener"
+	defaultUpdateRepo = "crysticatt/triangulet-plus"
+	oldUpdateRepo     = "crysticatt/crysticat-triangulet-opener" // looked at too when the new repo has no release yet
 	updateEvery       = 6 * time.Hour
 	maxUpdateSize     = 64 << 20
 )
@@ -123,6 +124,18 @@ func (a *App) CheckUpdate() (*UpdateInfo, error) {
 	if repo == "" {
 		return nil, errors.New("updateRepo in config.json is not a valid owner/repo")
 	}
+	info, err := a.checkRepo(repo)
+	if info == nil && repo == defaultUpdateRepo {
+		if i2, e2 := a.checkRepo(oldUpdateRepo); i2 != nil {
+			return i2, nil
+		} else if err == nil {
+			err = e2
+		}
+	}
+	return info, err
+}
+
+func (a *App) checkRepo(repo string) (*UpdateInfo, error) {
 	req, err := http.NewRequest("GET", updateAPI+"/repos/"+repo+"/releases/latest", nil)
 	if err != nil {
 		return nil, err

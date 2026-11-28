@@ -126,6 +126,7 @@ svg{display:block;width:100%}
         <span class="row" style="gap:3px"><button class="btn s" id="aprev" title="Previous login">‹</button><button class="btn s" id="anext" title="Next login">›</button><button class="btn s" id="anew" title="Add a login">+</button><button class="btn s" id="arem" title="Remove this login">−</button></span></div>
       <div class="cols3" style="grid-template-columns:1fr 1fr"><input type="text" id="user" placeholder="username" autocomplete="off" spellcheck="false"><input type="password" id="pass" placeholder="password" autocomplete="off"></div>
       <button class="btn p" id="login" style="width:100%;margin-top:8px">Save and log in</button>
+      <button class="btn s" id="pasteTok" style="width:100%;margin-top:6px">Paste token (if login is blocked)</button>
     </div>
 
     <div class="card">
@@ -444,6 +445,7 @@ function vLuck(v,s){
 $("start").onclick=()=>act(ST&&ST.Snap.Running?"stop":"start");
 $("login").onclick=()=>{act("login",{s:$("user").value,p:$("pass").value});$("pass").value=""};
 $("pass").onkeydown=e=>{if(e.key==="Enter")$("login").click()};
+$("pasteTok").onclick=()=>{const t=prompt("Log in on the website, press F12, open Console, type copy(triangulet.tokenraw) and press Enter. Then paste the token here:");if(t)actMsg("pastetoken",{s:t}).then(j=>{if(j&&(j.error||j.msg))toast(j.error||j.msg)})};
 $("refresh").onclick=()=>act("refresh");
 $("quit").onclick=async()=>{if(confirm("Quit the opener completely? Opening will stop until you start it again.")){await act("quit");document.body.innerHTML='<div style="padding:60px;text-align:center;color:#8ca0cc;font-size:16px">The opener has quit. You can close this tab.</div>'}};
 $("aprev").onclick=()=>{act("acct",{n:-1});$("pass").value=""};

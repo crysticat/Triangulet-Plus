@@ -260,6 +260,13 @@ func (w *webServer) doAction(rw http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.Login(user, pass)
+	case "pastetoken":
+		desc, err := h.PasteToken(q.S)
+		if err != nil {
+			reply(err)
+			return
+		}
+		note = "Token saved (" + desc + ")"
 	case "mode":
 		if q.S != "fixed" && q.S != "advance" && q.S != "hunt" && q.S != "least" && q.S != "wish" {
 			reply(errors.New("unknown mode"))

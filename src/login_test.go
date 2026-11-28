@@ -250,3 +250,45 @@ func TestLogin403BlockIsNotWrongPassword(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestLoginCloudflareChallenge(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cf-Mitigated", "challenge")
+		w.WriteHeader(403)
+		w.Write([]byte(`<!DOCTYPE html><title>Just a moment...</title>`))
+	}))
+	defer srv.Close()
+	t.Setenv("TRIOPENER_DIR", t.TempDir())
+	a := NewApp(dataDir())
+	a.cfg.BaseURL = srv.URL
+	a.SetCredentials("u", "p")
+	err := a.Login()
+	if !errors.Is(err, errChallenge) {
+		t.Fatalf("err = %v", err)
+	}
+	// and the retry loop gives up instead of hammering the site
+	done := make(chan error, 1)
+	go func() { done <- a.LoginRetry(nil) }()
+	select {
+	case e := <-done:
+		if !errors.Is(e, errChallenge) {
+			t.Fatalf("retry err = %v", e)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("LoginRetry kept retrying")
+	}
+}
+
+func TestPasteToken(t *testing.T) {
+	t.Setenv("TRIOPENER_DIR", t.TempDir())
+	h := NewHub(dataDir())
+	if _, err := h.PasteToken("nonsense"); err == nil {
+		t.Fatal("expected an error for text with no token")
+	}
+	if _, err := h.PasteToken(testJWT); err != nil {
+		t.Fatal(err)
+	}
+	if !h.Snapshot().HasToken {
+		t.Fatal("token not stored")
+	}
+}

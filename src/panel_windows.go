@@ -682,6 +682,14 @@ func handleClick(id string) {
 	switch {
 	case id == "login":
 		doLogin()
+	case id == "pastetoken":
+		if desc, err := hub.PasteToken(getClipboardText()); err != nil {
+			messageBox("Triangulet Plus", "Copy your token first, then press Paste token.\n\nOn the site (logged in): press F12, open Console, type  copy(triangulet.tokenraw)  and press Enter.\n\n"+err.Error(), mbOK|mbIconInformation)
+		} else {
+			messageBox("Triangulet Plus", "Token saved ("+desc+").", mbOK|mbIconInformation)
+		}
+		dirty = true
+		render()
 	case id == "show":
 		toggleShowPassword()
 	case id == "refresh":

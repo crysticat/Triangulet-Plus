@@ -292,3 +292,26 @@ func TestPasteToken(t *testing.T) {
 		t.Fatal("token not stored")
 	}
 }
+
+func TestChallengeIsNotATokenProblem(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(403)
+		w.Write([]byte(`<html><title>Just a moment...</title></html>`))
+	}))
+	defer srv.Close()
+	t.Setenv("TRIOPENER_DIR", t.TempDir())
+	a := NewApp(dataDir())
+	a.cfg.BaseURL = srv.URL
+	a.setTokenLocked(testJWT)
+	err := a.LoadCapsules()
+	var be blockedError
+	if !errors.As(err, &be) {
+		t.Fatalf("err = %v", err)
+	}
+	if strings.Contains(a.Snapshot().Notice, "rejected or expired") {
+		t.Fatalf("notice blames the token: %q", a.Snapshot().Notice)
+	}
+	if _, err := a.openOnce("OG"); !errors.As(err, &be) {
+		t.Fatalf("open err = %v", err)
+	}
+}

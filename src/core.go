@@ -80,6 +80,14 @@ type openResp struct {
 	New    bool   `json:"new"`
 }
 
+// blockedError: Cloudflare's "Just a moment" check answered instead of the API. That is about
+// this program not being a browser, not about the token.
+type blockedError struct{ code int }
+
+func (e blockedError) Error() string {
+	return fmt.Sprintf("Cloudflare is blocking the app's requests (HTTP %d, \"Just a moment\"). This is not about your token", e.code)
+}
+
 type authError struct{ code int }
 
 func (e authError) Error() string {
@@ -465,6 +473,11 @@ func (a *App) LoadCapsules() error {
 		a.pushBalloon("Token rejected", "The site said unauthorized. Log in again from the window.")
 		return authError{resp.StatusCode}
 	}
+	if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), raw) {
+		err := blockedError{resp.StatusCode}
+		a.setNotice(err.Error())
+		return err
+	}
 	if resp.StatusCode != 200 {
 		err := fmt.Errorf("HTTP %d%s", resp.StatusCode, snippet(raw))
 		a.setNotice("Could not load capsules: " + err.Error())
@@ -525,7 +538,10 @@ func (a *App) openOnce(capsule string) (openResp, error) {
 	defer resp.Body.Close()
 	switch {
 	case resp.StatusCode == 401 || resp.StatusCode == 403:
-		io.Copy(io.Discard, resp.Body)
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), b) {
+			return openResp{}, blockedError{resp.StatusCode}
+		}
 		return openResp{}, authError{resp.StatusCode}
 	case resp.StatusCode == 429:
 		io.Copy(io.Discard, resp.Body)
@@ -551,6 +567,9 @@ func (a *App) openOnce(capsule string) (openResp, error) {
 // isAuthFailure reports whether a reply means "your token isn't accepted": an HTTP
 // 401/403, or a short reply (any status) such as {"message":"unauthorized"}.
 func isAuthFailure(status int, body []byte) bool {
+	if isChallenge(status, "", body) {
+		return false
+	}
 	if status == 401 || status == 403 {
 		return true
 	}
@@ -771,7 +790,13 @@ func (a *App) lane(gen, lane, lanes int, fails *int64, q chan<- recItem) {
 		} else {
 			var ae authError
 			var re rateError
+			var be blockedError
 			switch {
+			case errors.As(err, &be):
+				a.logf("blocked: %v", err)
+				a.halt(gen, be.Error(), true)
+				a.pushBalloon("Opener stopped", be.Error())
+				return
 			case errors.As(err, &ae):
 				a.logf("auth error: %v", err)
 				if a.canRelogin() {

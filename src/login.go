@@ -47,15 +47,16 @@ func looksLikeBadLogin(body string) bool {
 	return false
 }
 
-// LoginRetry logs in, and when the site gives no token back it tries again every
-// retryEvery, forever. It gives up only for a wrong password or when cancel() is true.
+// LoginRetry retries transient login failures, but exits immediately when a browser
+// challenge is detected so it never loops against Cloudflare.
 func (a *App) LoginRetry(cancel func() bool) error {
 	for {
 		if cancel != nil && cancel() {
 			return errStopped
 		}
 		err := a.Login()
-		if err == nil || errors.Is(err, errRejected) || errors.Is(err, errNoCreds) || errors.Is(err, errChallenge) {
+		var blocked blockedError
+		if err == nil || errors.Is(err, errRejected) || errors.Is(err, errNoCreds) || errors.Is(err, errChallenge) || errors.As(err, &blocked) {
 			return err
 		}
 		a.mu.Lock()
@@ -282,6 +283,7 @@ func (a *App) tryLogin(url, userField, user, pass string) (status int, token str
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), b) {
+			a.markCloudflareBlocked(resp.StatusCode, "POST "+strings.TrimPrefix(url, a.cfg.BaseURL))
 			return resp.StatusCode, "", "", errChallenge
 		}
 		return resp.StatusCode, "", snippet(b), nil

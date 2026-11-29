@@ -197,11 +197,14 @@ func (a *App) Login() (err error) {
 		for _, f := range fields {
 			status, tok, body, e := a.tryLogin(base+p, f, user, pass)
 			if e != nil {
+				a.logf("login request %s field=%s failed: %v", p, f, e)
 				if errors.Is(e, errChallenge) {
+					a.logf("login blocked by Cloudflare challenge")
 					return errChallenge
 				}
 				return fmt.Errorf("could not reach the site: %v", e)
 			}
+			a.logf("login request %s field=%s returned HTTP %d; token received=%v", p, f, status, tok != "")
 			if tok != "" {
 				a.mu.Lock()
 				a.setTokenLocked(tok)

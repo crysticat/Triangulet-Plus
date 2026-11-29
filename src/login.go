@@ -302,14 +302,24 @@ func (a *App) tryLogin(url, userField, user, pass string) (status int, token str
 	return resp.StatusCode, jwtRe.FindString(sb.String()), "", nil
 }
 
-// isChallenge spots Cloudflare's "Just a moment..." page (HTTP 403 or 503).
+// isChallenge recognizes common Cloudflare browser-check responses. Some edge
+// responses omit the usual cf-chl marker, so use several challenge-page signals.
 func isChallenge(status int, mitigated string, body []byte) bool {
 	if status != 403 && status != 503 {
 		return false
 	}
-	if strings.EqualFold(mitigated, "challenge") {
+	if strings.EqualFold(strings.TrimSpace(mitigated), "challenge") {
 		return true
 	}
 	b := strings.ToLower(string(body))
-	return strings.Contains(b, "just a moment") || strings.Contains(b, "challenge-platform") || strings.Contains(b, "cf-chl")
+	for _, marker := range []string{
+		"just a moment", "challenge-platform", "cf-chl", "cf-challenge",
+		"verify you are human", "checking your browser",
+		"performing security verification", "enable javascript and cookies",
+	} {
+		if strings.Contains(b, marker) {
+			return true
+		}
+	}
+	return false
 }

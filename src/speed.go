@@ -64,7 +64,11 @@ var (
 // newTransport makes a connection pool of its own. Every worker uses one, so each worker
 // opens its own connection(s) to the site instead of all of them sharing a single
 // (HTTP/2) connection, which can become the bottleneck.
-func newTransport() *http.Transport {
+func newTransport() http.RoundTripper {
+	return newBrowserAwareTransport(newNativeTransport())
+}
+
+func newNativeTransport() *http.Transport {
 	return &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{
@@ -84,7 +88,7 @@ func newTransport() *http.Transport {
 
 // sharedTransport is one pool for everything that is not a worker.
 func sharedTransport() *http.Transport {
-	transportOnce.Do(func() { transport = newTransport() })
+	transportOnce.Do(func() { transport = newNativeTransport() })
 	return transport
 }
 

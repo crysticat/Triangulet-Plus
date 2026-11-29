@@ -357,7 +357,7 @@ func (h *Hub) tick() {
 	if time.Since(h.lastSync) >= syncEvery {
 		h.lastSync = time.Now()
 		h.bg(func() {
-			if p.hasToken() {
+			if p.hasToken() && !cloudflarePaused() {
 				if err := p.SyncInventory(); err != nil {
 					p.logf("inventory sync: %v", err)
 				}
@@ -410,6 +410,10 @@ func (a *App) isRunning() bool {
 func (h *Hub) ensureRunning(w *App, cost int64) {
 	w.mu.Lock()
 	if w.running || w.logging {
+		w.mu.Unlock()
+		return
+	}
+	if cloudflarePaused() {
 		w.mu.Unlock()
 		return
 	}

@@ -73,7 +73,7 @@ func (p *painter) viewSettings(r Rect) {
 	p.f.Edits["bpass"] = Rect{bf.X + 9, bf.Y + 6, bf.W - 18, 16}
 	p.button("bexport", Rect{bf.X + 208, r.Y + 306, 64, 28}, "Export", colAccent, 0, 12)
 	p.button("bimport", Rect{bf.X + 280, r.Y + 306, 64, 28}, "Import", colCard, 1, 12)
-	p.text(Rect{bf.X + 352, r.Y + 306, w - 352, 28}, "passphrase (6+ characters)", 10, false, colDim, 0)
+	p.button("exportdebug", Rect{bf.X + 352, r.Y + 306, w - 352, 28}, "Export debug log", colCard, 1, 11)
 
 	// downtime
 	row(338, "DOWNTIME (paused hours, every day)")
@@ -85,7 +85,7 @@ func (p *painter) viewSettings(r Rect) {
 		dn = "Paused now, resumes at " + s.DownEnd
 	}
 	p.text(Rect{df.X + 308, r.Y + 356, w - 308, 26}, dn, 10, false, colDim, 0)
-	p.button("exportdebug", Rect{x + 350, r.Y + 356, 150, 26}, "Export debug log", colCard, 1, 11)
+	
 
 	if m := strings.TrimSpace(st.SetMsg); m != "" {
 		p.text(Rect{x, r.Y + 382, w, 16}, m, 11, false, colText, 0)

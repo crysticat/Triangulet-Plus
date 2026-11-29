@@ -36,6 +36,10 @@ jobs:
         working-directory: src
         run: python tools/genres.py 48
 
+      - name: Resolve Go module dependencies
+        working-directory: src
+        run: go mod tidy
+
       - name: Test
         working-directory: src
         run: go test ./...

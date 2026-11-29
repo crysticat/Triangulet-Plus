@@ -86,7 +86,8 @@ func cloudflareDiagnostic() string {
 
 var (
 	diagJWT = regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+`)
-	diagSecretKV = regexp.MustCompile(`(?i)(authorization|password|passwd|secret|token|webhook(?:url)?|ntfy(?:topic)?|username|user)\s*([=:]\s*|\s+)([^\s,;]+)`)
+	diagAuthHeader = regexp.MustCompile(`(?i)(authorization\s*[:=]\s*)(?:bearer\s+)?[^\s,;]+`)
+	diagSecretKV = regexp.MustCompile(`(?i)(password|passwd|secret|token|webhook(?:url)?|ntfy(?:topic)?|username|user)\s*([=:]\s*|\s+)([^\s,;]+)`)
 	diagURLSecret = regexp.MustCompile(`(?i)([?&](?:token|password|secret|key|authorization)=)[^&\s]+`)
 )
 
@@ -100,6 +101,7 @@ func safeDiagnosticStatus(s string) string {
 
 func redactDiagnosticSecrets(s string) string {
 	s = diagJWT.ReplaceAllString(s, "[REDACTED_JWT]")
+	s = diagAuthHeader.ReplaceAllString(s, "$1[REDACTED]")
 	s = diagSecretKV.ReplaceAllString(s, "$1$2[REDACTED]")
 	s = diagURLSecret.ReplaceAllString(s, "$1[REDACTED]")
 	return s
@@ -119,7 +121,13 @@ func readDiagnosticLog(path string) string {
 		lines = lines[len(lines)-40:]
 	}
 	for i, line := range lines {
-		lines[i] = redactDiagnosticSecrets(strings.TrimSpace(line))
+		line = strings.TrimSpace(line)
+		lower := strings.ToLower(line)
+		if strings.Contains(lower, "password") || strings.Contains(lower, "username") || strings.Contains(lower, "webhook") {
+			lines[i] = "[sensitive log line omitted]"
+			continue
+		}
+		lines[i] = redactDiagnosticSecrets(line)
 	}
 	return strings.Join(lines, "\n")
 }

@@ -85,6 +85,7 @@ func (p *painter) viewSettings(r Rect) {
 		dn = "Paused now, resumes at " + s.DownEnd
 	}
 	p.text(Rect{df.X + 308, r.Y + 356, w - 308, 26}, dn, 10, false, colDim, 0)
+	p.button("exportdebug", Rect{x + 350, r.Y + 356, 150, 26}, "Export debug log", colCard, 1, 11)
 
 	if m := strings.TrimSpace(st.SetMsg); m != "" {
 		p.text(Rect{x, r.Y + 382, w, 16}, m, 11, false, colText, 0)

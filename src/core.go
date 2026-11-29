@@ -92,7 +92,7 @@ type openResp struct {
 type blockedError struct{ code int }
 
 func (e blockedError) Error() string {
-	return fmt.Sprintf("Cloudflare browser challenge detected (HTTP %d). App requests are paused for 15 minutes to avoid repeated blocked requests. Your token is not the issue; open the site in your browser and retry after the cooldown.", e.code)
+	return fmt.Sprintf("Cloudflare browser challenge detected (HTTP %d). App requests are paused for 15 minutes to prevent retry loops. Your token was accepted; completing the website check may not clear the app's separate requests. The app cannot bypass Cloudflare.", e.code)
 }
 
 type authError struct{ code int }
@@ -438,7 +438,7 @@ func (a *App) markCloudflareBlocked(status int, endpoint string) {
 	if first {
 		a.logf("Cloudflare challenge on %s (HTTP %d); all app requests paused for %s", endpoint, status, cloudflareCooldown)
 		a.setNotice(blockedError{code: status}.Error())
-		a.pushBalloon("Cloudflare challenge", "Requests paused for 15 minutes to avoid repeated blocks. Open the site in your browser; the token itself was accepted.")
+		a.pushBalloon("Cloudflare challenge", "Requests paused for 15 minutes. Complete the check on the website, then retry later. Browser clearance may not apply to app requests; your token was accepted.")
 	}
 }
 
@@ -513,6 +513,7 @@ func (a *App) LoadCapsules() error {
 		return authError{resp.StatusCode}
 	}
 	if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), raw) {
+		a.markCloudflareBlocked(resp.StatusCode, "GET /data/trians")
 		err := blockedError{code: resp.StatusCode}
 		a.setNotice(err.Error())
 		return err

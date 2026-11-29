@@ -30,7 +30,11 @@ const (
 // cloudflareGate is shared by every worker so one browser challenge pauses the whole app.
 var cloudflareGate struct {
 	sync.Mutex
-	until time.Time
+	until          time.Time
+	detectedAt     time.Time
+	lastManualRetry time.Time
+	status         int
+	endpoint       string
 }
 
 // Config is stored in %APPDATA%\TrianguletOpener\config.json
@@ -92,7 +96,7 @@ type openResp struct {
 type blockedError struct{ code int }
 
 func (e blockedError) Error() string {
-	return fmt.Sprintf("Cloudflare browser challenge detected (HTTP %d). App requests are paused for 15 minutes to prevent retry loops. Your token was accepted; completing the website check may not clear the app's separate requests. The app cannot bypass Cloudflare.", e.code)
+	return fmt.Sprintf("Cloudflare returned a browser verification page (HTTP %d), not the API response. App requests are paused for 15 minutes to stop retries. This response does not confirm whether the token is valid. Completing the website check may not clear the app's separate HTTP requests.", e.code)
 }
 
 type authError struct{ code int }
@@ -426,6 +430,24 @@ func cloudflarePaused() bool {
 	return time.Now().Before(cloudflareGate.until)
 }
 
+// retryCloudflareForManualRefresh lets an explicit user Refresh attempt one
+// request after completing the site check. Automatic workers remain gated.
+func retryCloudflareForManualRefresh() (bool, time.Duration) {
+	cloudflareGate.Lock()
+	defer cloudflareGate.Unlock()
+	now := time.Now()
+	if !now.Before(cloudflareGate.until) {
+		return true, 0
+	}
+	const manualRetryGap = 30 * time.Second
+	if !cloudflareGate.lastManualRetry.IsZero() && now.Sub(cloudflareGate.lastManualRetry) < manualRetryGap {
+		return false, manualRetryGap - now.Sub(cloudflareGate.lastManualRetry)
+	}
+	cloudflareGate.until = time.Time{}
+	cloudflareGate.lastManualRetry = now
+	return true, 0
+}
+
 // markCloudflareBlocked opens the circuit once per cooldown window.
 func (a *App) markCloudflareBlocked(status int, endpoint string) {
 	cloudflareGate.Lock()
@@ -433,12 +455,15 @@ func (a *App) markCloudflareBlocked(status int, endpoint string) {
 	first := !now.Before(cloudflareGate.until)
 	if first {
 		cloudflareGate.until = now.Add(cloudflareCooldown)
+		cloudflareGate.detectedAt = now
+		cloudflareGate.status = status
+		cloudflareGate.endpoint = endpoint
 	}
 	cloudflareGate.Unlock()
 	if first {
-		a.logf("Cloudflare challenge on %s (HTTP %d); all app requests paused for %s", endpoint, status, cloudflareCooldown)
+		a.logf("Cloudflare browser challenge on %s (HTTP %d); all app requests paused for %s", endpoint, status, cloudflareCooldown)
 		a.setNotice(blockedError{code: status}.Error())
-		a.pushBalloon("Cloudflare challenge", "Requests paused for 15 minutes. Complete the check on the website, then retry later. Browser clearance may not apply to app requests; your token was accepted.")
+		a.pushBalloon("Cloudflare challenge", "Cloudflare returned a browser-check page instead of API data. Requests paused for 15 minutes. Complete the site check, then use Refresh once. The app cannot bypass Cloudflare.")
 	}
 }
 

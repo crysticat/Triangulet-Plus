@@ -174,10 +174,13 @@ func (h *Hub) Refresh() {
 // PasteToken uses a token copied from the website (when automatic login is blocked) and
 // gives it to every worker.
 func (h *Hub) PasteToken(text string) (string, error) {
+	h.primary.logf("manual token paste: clipboard text received (%d characters; token value redacted)", len(text))
 	desc, err := h.primary.SetToken(text)
 	if err != nil {
+		h.primary.logf("manual token paste rejected: %v", err)
 		return "", err
 	}
+	h.primary.logf("manual token accepted and saved: %s", desc)
 	h.mu.Lock()
 	ws := append([]*App(nil), h.workers...)
 	h.mu.Unlock()

@@ -144,6 +144,9 @@ func (a *App) SyncInventory() error {
 	if has {
 		a.acctCoins, a.acctOpened, a.hasAcct = coins, opened, true
 	}
+	if strings.Contains(strings.ToLower(a.notice), "cloudflare returned a browser verification page") {
+		a.notice = ""
+	}
 	pool := a.pool
 	a.mu.Unlock()
 	if has && pool != nil {

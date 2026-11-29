@@ -125,6 +125,10 @@ func (a *App) SyncInventory() error {
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), raw) {
+		a.markCloudflareBlocked(resp.StatusCode, "GET /data/user")
+		return blockedError{code: resp.StatusCode}
+	}
 	if isAuthFailure(resp.StatusCode, raw) {
 		return authError{resp.StatusCode}
 	}

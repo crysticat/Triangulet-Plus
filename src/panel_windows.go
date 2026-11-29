@@ -889,8 +889,10 @@ func handleClick(id string) {
 	case strings.HasPrefix(id, "wish:"):
 		hub.ToggleWish(strings.TrimPrefix(id, "wish:"))
 	case id == "diag":
-		if setClipboardText(Diagnostics(hub.Snapshot())) {
+		if setClipboardText(DiagnosticsForHub(hub)) {
 			ui.DiagAt = ui.Now
+		} else {
+			messageBox("Triangulet Plus", "Could not copy the support report. Try again, or use the dashboard's Copy support report button.", mbOK|mbIconWarning)
 		}
 	case strings.HasPrefix(id, "pick:"):
 		ui.Sel = strings.TrimPrefix(id, "pick:")

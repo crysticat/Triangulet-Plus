@@ -33,7 +33,7 @@ func launchBrowser() {
 		return
 	}
 	cmd := exec.Command(filepath.Clean(exe), "--browser",
-		"--browser-bridge-addr="+b.addr, "--browser-bridge-key="+b.key)
+		"--browser-bridge-addr", b.addr, "--browser-bridge-key", b.key)
 	if err := cmd.Start(); err != nil {
 		messageBox("Triangulet Plus", "Could not start the website browser: "+err.Error(), mbOK|mbIconWarning)
 		return

@@ -17,7 +17,7 @@ var (
 	errStopped  = errors.New("login cancelled")
 	// errChallenge: the site's Cloudflare check ("Just a moment...") answered instead of the login.
 	// A program can't pass that check; logging in on the website and pasting the token works.
-	errChallenge = errors.New("the site is showing a Cloudflare check, so the app can't log in by itself right now. Log in on the website in your browser, then press Paste token (copy it first: press F12 on the site, open Console, type  copy(triangulet.tokenraw)  and press Enter)")
+	errChallenge = errors.New("the site is showing a Cloudflare check. Open the app's embedded website browser from the tray menu, complete verification and log in there, then return and click Refresh. If needed, you can still use Paste token as a fallback.")
 
 	// retryEvery is how long LoginRetry waits after a login that gave no token.
 	retryEvery = 10 * time.Second

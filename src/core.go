@@ -96,7 +96,7 @@ type openResp struct {
 type blockedError struct{ code int }
 
 func (e blockedError) Error() string {
-	return fmt.Sprintf("Cloudflare returned a browser verification page (HTTP %d), not the API response. App requests are paused for 15 minutes to stop retries. This response does not confirm whether the token is valid. Completing the website check may not clear the app's separate HTTP requests.", e.code)
+	return fmt.Sprintf("Cloudflare returned a browser verification page (HTTP %d), not the API response. App requests are paused for 15 minutes to stop retries. This response does not confirm whether the token is valid. Open the app's embedded website browser, complete verification there, then click Refresh once; connected browser requests reuse that session.", e.code)
 }
 
 type authError struct{ code int }

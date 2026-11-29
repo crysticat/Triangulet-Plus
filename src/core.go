@@ -587,7 +587,7 @@ func (a *App) LoadCapsules() error {
 		a.cfg.Capsule = names[0]
 		a.saveConfigLocked()
 	}
-	if strings.HasPrefix(a.notice, "Could not load capsules") {
+	if strings.HasPrefix(a.notice, "Could not load capsules") || strings.Contains(strings.ToLower(a.notice), "cloudflare returned a browser verification page") {
 		a.notice = ""
 	}
 	a.mu.Unlock()

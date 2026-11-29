@@ -663,7 +663,7 @@ func diagCaption(st *UIState) string {
 	if st.DiagAt > 0 && st.Now-st.DiagAt < 2.5 {
 		return "Copied!"
 	}
-	return "Copy diagnostics"
+	return "Copy support report"
 }
 
 // ---------- Wishlist ----------

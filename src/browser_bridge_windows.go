@@ -33,7 +33,7 @@ type bridgeJob struct {
 }
 type bridgeResult struct {
 	Status int
-	Headers map[string][]string
+	Headers map[string]string
 	Body string
 	Error string
 }

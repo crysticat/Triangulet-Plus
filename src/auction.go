@@ -159,6 +159,13 @@ func (h *Hub) loginThen(user, pass string, after func()) {
 // Refresh reloads the capsule list and the inventory.
 func (h *Hub) Refresh() {
 	p := h.primary
+	if ok, wait := retryCloudflareForManualRefresh(); !ok {
+		msg := fmt.Sprintf("Cloudflare retry is rate-limited; wait %s before trying Refresh again.", wait.Round(time.Second))
+		p.setNotice(msg)
+		p.logf("manual Cloudflare retry rate-limited; wait %s", wait.Round(time.Second))
+		return
+	}
+	p.logf("manual refresh requested")
 	go func() {
 		if err := p.EnsureToken(); err != nil {
 			return

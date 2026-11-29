@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"
       - "docs/release-notes-v52.md"
       - ".github/workflows/v52-release.yml"
   workflow_dispatch:

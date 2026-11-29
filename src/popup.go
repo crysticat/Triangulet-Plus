@@ -6,7 +6,7 @@ import "fmt"
 
 const (
 	popW = 264
-	popH = 288
+	popH = 330
 )
 
 type PopupState struct {
@@ -89,6 +89,7 @@ func DrawPopup(c *Canvas, s Snapshot, ps *PopupState) Frame {
 		btn("toggle", 162, "Start opening", colAccent)
 	}
 	btn("show", 202, "Open window", colCardHi)
-	btn("quit", 242, "Quit", colCard)
+	btn("browser", 242, "Open website browser", colCard)
+	btn("quit", 282, "Quit", colCard)
 	return f
 }

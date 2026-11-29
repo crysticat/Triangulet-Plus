@@ -329,7 +329,7 @@ func (w *webServer) doAction(rw http.ResponseWriter, r *http.Request) {
 	case "wish":
 		h.ToggleWish(q.S)
 	case "diag":
-		note = Diagnostics(h.Snapshot())
+		note = DiagnosticsForHub(h)
 	case "downtime":
 		if m := h.SetDowntime(q.S); m != "" {
 			reply(errors.New(m))

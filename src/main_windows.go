@@ -374,6 +374,8 @@ func trayWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 			}
 		case 2:
 			showPanel()
+		case 4:
+			launchBrowser()
 		case 3:
 			hub.Close()
 			hub.primary.SaveStats()
@@ -395,6 +397,10 @@ const wmPopupCmd = 0x8003
 func main() {
 	if dir := argValue("--data"); dir != "" {
 		os.Setenv("TRIOPENER_DIR", dir) // the boot task points the program at the person's own folder
+	}
+	if hasArg("--browser") {
+		runBrowser()
+		return
 	}
 	if hasArg("--headless") {
 		runHeadless()

@@ -1,12 +1,12 @@
-name: Build and publish Triangulet Plus v48
+name: Build and publish Triangulet Plus v49
 
 on:
   push:
     branches: [main]
     paths:
       - "src/**"
-      - "docs/release-notes-v48.md"
-      - ".github/workflows/v48-release.yml"
+      - "docs/release-notes-v49.md"
+      - ".github/workflows/v49-release.yml"
   workflow_dispatch:
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
 
       - name: Generate Windows icon and version resources
         working-directory: src
-        run: python tools/genres.py 48
+        run: python tools/genres.py 49
 
       - name: Resolve Go module dependencies
         working-directory: src
@@ -48,35 +48,35 @@ jobs:
           $env:GOOS = "windows"
           $env:GOARCH = "amd64"
           $env:CGO_ENABLED = "0"
-          go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v48.exe .
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v49.exe .
 
       - name: Build versioned installer
         working-directory: src
         shell: pwsh
         run: |
-          Copy-Item ../dist/TrianguletPlus-v48.exe installer/TrianguletOpener.exe -Force
+          Copy-Item ../dist/TrianguletPlus-v49.exe installer/TrianguletOpener.exe -Force
           Push-Location installer
-          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=48" -o ../../dist/TrianguletPlus-Setup-v48.exe .
+          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=49" -o ../../dist/TrianguletPlus-Setup-v49.exe .
           Pop-Location
-          Copy-Item ../dist/TrianguletPlus-v48.exe ../dist/TrianguletOpener-v48.exe -Force
+          Copy-Item ../dist/TrianguletPlus-v49.exe ../dist/TrianguletOpener-v49.exe -Force
 
       - name: Package Windows release ZIP
         shell: pwsh
         run: |
-          Copy-Item docs/release-notes-v48.md dist/release-notes-v48.md
-          Compress-Archive -Path dist/TrianguletPlus-v48.exe,dist/TrianguletPlus-Setup-v48.exe,dist/release-notes-v48.md -DestinationPath dist/TrianguletPlus-Windows-v48.zip -Force
+          Copy-Item docs/release-notes-v49.md dist/release-notes-v49.md
+          Compress-Archive -Path dist/TrianguletPlus-v49.exe,dist/TrianguletPlus-Setup-v49.exe,dist/release-notes-v49.md -DestinationPath dist/TrianguletPlus-Windows-v49.zip -Force
 
-      - name: Publish GitHub release v48
+      - name: Publish GitHub release v49
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v48
-          name: v48
-          body_path: docs/release-notes-v48.md
+          tag_name: v49
+          name: v49
+          body_path: docs/release-notes-v49.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
           files: |
-            dist/TrianguletPlus-v48.exe
-            dist/TrianguletPlus-Setup-v48.exe
-            dist/TrianguletOpener-v48.exe
-            dist/TrianguletPlus-Windows-v48.zip
+            dist/TrianguletPlus-v49.exe
+            dist/TrianguletPlus-Setup-v49.exe
+            dist/TrianguletOpener-v49.exe
+            dist/TrianguletPlus-Windows-v49.zip

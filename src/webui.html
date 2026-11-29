@@ -437,11 +437,11 @@ function vWish(v,s){
 function etaTxt(p,rate){if(p<=0)return"done";let t=fmt(Math.round(p))+" packs";if(rate>0){const m=Math.round(p/rate/60);t+=" (~"+(m<60?m+"m":Math.floor(m/60)+"h "+m%60+"m")+")"}return t}
 function vLuck(v,s){
   const e=s.ETA||{},l=s.Luck||{};
-  v.innerHTML='<div class="row"><span class="lab" style="flex:1">FIRST COLLECTION ETA</span><button class="btn s" id="diag">Copy diagnostics</button></div>'
+  v.innerHTML='<div class="row"><span class="lab" style="flex:1">FIRST COLLECTION ETA</span><button class="btn s" id="diag">Copy support report</button></div>'
    +((e.Groups&&e.Groups.length)?e.Groups.map(g=>'<div style="display:flex;gap:12px;padding:3px 0"><b style="width:140px">'+esc(g.Name)+'</b><span class="muted">'+g.Missing+' missing: '+etaTxt(g.Packs,e.Rate)+'</span></div>').join(""):'<div class="dim">Log in and load your trians to see how long the rest will take.</div>')
    +'<div class="lab" style="margin-top:16px">LUCK (vs the site\'s odds)</div>'
    +((l.Pulls>0)?'<div class="dim">'+fmt(l.Pulls)+' capsules counted</div>'+(l.Rows||[]).map(r=>'<div style="display:flex;gap:12px;padding:3px 0"><b style="width:90px">'+esc(r.Rarity)+'</b><span class="muted">got '+r.Actual+', expected '+r.Expected.toFixed(1)+': luckier than '+Math.round(r.Pct)+'% of players</span></div>').join(""):'<div class="dim">Open some packs and your luck shows up here.</div>');
-  $("diag").onclick=async()=>{const j=await actMsg("diag");try{await navigator.clipboard.writeText(j.msg||"");toast("Diagnostics copied")}catch(e){prompt("Copy this:",j.msg||"")}};
+  $("diag").onclick=async()=>{const j=await actMsg("diag");const report=j&&(j.msg||j.error)||"Could not generate the support report.";if(j&&j.error){toast("Report request failed");prompt("Copy support report:",report);return}try{await navigator.clipboard.writeText(report);toast("Support report copied (secrets redacted)")}catch(e){prompt("Copy support report:",report)}};
 }
 
 // ---------- controls ----------

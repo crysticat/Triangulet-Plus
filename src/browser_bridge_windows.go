@@ -151,7 +151,7 @@ func (b *browserBridge) roundTrip(req *http.Request) (*http.Response,error) {
 	if err:=json.NewDecoder(io.LimitReader(resp.Body,bridgeMaxBody)).Decode(&result); err!=nil{return nil,err}
 	if result.Error!="" { return nil,errors.New(result.Error) }
 	data,err:=base64.StdEncoding.DecodeString(result.Body); if err!=nil{return nil,err}
-	h:=make(http.Header,len(result.Headers)); for k,vs:=range result.Headers { for _,v:=range vs { h.Add(k,v) } }
+	h:=make(http.Header,len(result.Headers)); for k,v:=range result.Headers { h.Add(k,v) }
 	status:=result.Status; if status<100||status>599{return nil,fmt.Errorf("browser returned invalid HTTP status %d",status)}
 	return &http.Response{Status:fmt.Sprintf("%d %s",status,http.StatusText(status)),StatusCode:status,Header:h,Body:io.NopCloser(bytes.NewReader(data)),ContentLength:int64(len(data)),Request:req},nil
 }

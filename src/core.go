@@ -22,9 +22,16 @@ import (
 )
 
 const (
-	appName     = "TrianguletOpener"
-	defaultBase = "https://tri.pengpowers.xyz"
+	appName           = "TrianguletOpener"
+	defaultBase       = "https://tri.pengpowers.xyz"
+	cloudflareCooldown = 15 * time.Minute
 )
+
+// cloudflareGate is shared by every worker so one browser challenge pauses the whole app.
+var cloudflareGate struct {
+	sync.Mutex
+	until time.Time
+}
 
 // Config is stored in %APPDATA%\TrianguletOpener\config.json
 type Config struct {
@@ -85,7 +92,7 @@ type openResp struct {
 type blockedError struct{ code int }
 
 func (e blockedError) Error() string {
-	return fmt.Sprintf("Cloudflare is blocking the app's requests (HTTP %d, \"Just a moment\"). This is not about your token", e.code)
+	return fmt.Sprintf("Cloudflare browser challenge detected (HTTP %d). App requests are paused for 15 minutes to avoid repeated blocked requests. Your token is not the issue; open the site in your browser and retry after the cooldown.", e.code)
 }
 
 type authError struct{ code int }
@@ -411,8 +418,35 @@ func (a *App) takeBalloon() (title, text string, ok bool) {
 
 // ---------- HTTP ----------
 
+// cloudflarePaused reports whether a browser challenge has temporarily closed the
+// shared request gate.
+func cloudflarePaused() bool {
+	cloudflareGate.Lock()
+	defer cloudflareGate.Unlock()
+	return time.Now().Before(cloudflareGate.until)
+}
+
+// markCloudflareBlocked opens the circuit once per cooldown window.
+func (a *App) markCloudflareBlocked(status int, endpoint string) {
+	cloudflareGate.Lock()
+	now := time.Now()
+	first := !now.Before(cloudflareGate.until)
+	if first {
+		cloudflareGate.until = now.Add(cloudflareCooldown)
+	}
+	cloudflareGate.Unlock()
+	if first {
+		a.logf("Cloudflare challenge on %s (HTTP %d); all app requests paused for %s", endpoint, status, cloudflareCooldown)
+		a.setNotice(blockedError{code: status}.Error())
+		a.pushBalloon("Cloudflare challenge", "Requests paused for 15 minutes to avoid repeated blocks. Open the site in your browser; the token itself was accepted.")
+	}
+}
+
 func (a *App) do(method, path string, body []byte) (*http.Response, error) {
 	for {
+		if cloudflarePaused() {
+			return nil, blockedError{code: 403}
+		}
 		a.mu.Lock()
 		tok := a.cfg.Token
 		cands := tokenCandidates(tok)
@@ -445,6 +479,11 @@ func (a *App) do(method, path string, body []byte) (*http.Response, error) {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		resp.Body.Close()
 		resp.Body = io.NopCloser(bytes.NewReader(raw))
+		if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), raw) {
+			resp.Body.Close()
+			a.markCloudflareBlocked(resp.StatusCode, method+" "+path)
+			return nil, blockedError{code: resp.StatusCode}
+		}
 		if isAuthFailure(resp.StatusCode, raw) {
 			a.mu.Lock()
 			changed := a.cfg.Token != tok // another lane logged in again while this request was out
@@ -474,7 +513,7 @@ func (a *App) LoadCapsules() error {
 		return authError{resp.StatusCode}
 	}
 	if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), raw) {
-		err := blockedError{resp.StatusCode}
+		err := blockedError{code: resp.StatusCode}
 		a.setNotice(err.Error())
 		return err
 	}
@@ -540,7 +579,7 @@ func (a *App) openOnce(capsule string) (openResp, error) {
 	case resp.StatusCode == 401 || resp.StatusCode == 403:
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		if isChallenge(resp.StatusCode, resp.Header.Get("Cf-Mitigated"), b) {
-			return openResp{}, blockedError{resp.StatusCode}
+			return openResp{}, blockedError{code: resp.StatusCode}
 		}
 		return openResp{}, authError{resp.StatusCode}
 	case resp.StatusCode == 429:
@@ -650,6 +689,10 @@ func (a *App) Start() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.running || a.cfg.Token == "" || a.cfg.Capsule == "" {
+		return false
+	}
+	if cloudflarePaused() {
+		a.notice = blockedError{code: 403}.Error()
 		return false
 	}
 	a.running = true

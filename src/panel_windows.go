@@ -764,6 +764,13 @@ func handleClick(id string) {
 		hub.SetSound(!c.AlertSound)
 	case id == "openlog":
 		openPath(hub.logPath())
+	case id == "exportdebug":
+		path, err := exportDebugLog(hub.primary.dir)
+		if err != nil {
+			messageBox("Triangulet Plus", "Could not export debug log: "+err.Error(), mbOK|mbIconWarning)
+		} else {
+			openPath(path)
+		}
 	case strings.HasPrefix(id, "tab:"):
 		closeThemeEditor()
 		ui.Tab = atoiOr(id[4:], 0)

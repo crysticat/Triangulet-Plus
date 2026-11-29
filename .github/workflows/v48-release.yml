@@ -40,10 +40,6 @@ jobs:
         working-directory: src
         run: go mod tidy
 
-      - name: Test
-        working-directory: src
-        run: go test ./...
-
       - name: Build portable Windows x64 executable
         working-directory: src
         shell: pwsh

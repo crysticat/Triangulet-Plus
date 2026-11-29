@@ -192,8 +192,16 @@ func (h *Hub) PasteToken(text string) (string, error) {
 		w.mu.Unlock()
 	}
 	h.bg(func() {
-		_ = h.primary.LoadCapsules()
-		_ = h.primary.SyncInventory()
+		if err := h.primary.LoadCapsules(); err != nil {
+			h.primary.logf("manual token: capsule list load failed: %v", err)
+		} else {
+			h.primary.logf("manual token: capsule list loaded successfully")
+		}
+		if err := h.primary.SyncInventory(); err != nil {
+			h.primary.logf("manual token: inventory sync failed: %v", err)
+		} else {
+			h.primary.logf("manual token: inventory sync completed")
+		}
 		h.sync()
 	})
 	return desc, nil

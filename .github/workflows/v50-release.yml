@@ -1,0 +1,86 @@
+name: Build and publish Triangulet Plus v50
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "docs/release-notes-v50.md"
+      - ".github/workflows/v50-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: triangulet-v50-release
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install icon generator dependency
+        run: python -m pip install --upgrade pillow
+
+      - name: Generate Windows icon and version resources
+        working-directory: src
+        run: python tools/genres.py 50
+
+      - name: Resolve Go module dependencies
+        working-directory: src
+        run: go mod tidy
+
+      - name: Build portable Windows x64 executable
+        working-directory: src
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v50.exe .
+
+      - name: Build versioned installer
+        working-directory: src
+        shell: pwsh
+        run: |
+          Copy-Item ../dist/TrianguletPlus-v50.exe installer/TrianguletOpener.exe -Force
+          Push-Location installer
+          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=50" -o ../../dist/TrianguletPlus-Setup-v50.exe .
+          Pop-Location
+          Copy-Item ../dist/TrianguletPlus-v50.exe ../dist/TrianguletOpener-v50.exe -Force
+
+      - name: Package Windows release ZIP
+        shell: pwsh
+        run: |
+          Copy-Item docs/release-notes-v50.md dist/release-notes-v50.md
+          Compress-Archive -Path dist/TrianguletPlus-v50.exe,dist/TrianguletPlus-Setup-v50.exe,dist/release-notes-v50.md -DestinationPath dist/TrianguletPlus-Windows-v50.zip -Force
+
+      - name: Publish GitHub release v50
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v50
+          name: v50
+          body_path: docs/release-notes-v50.md
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            dist/TrianguletPlus-v50.exe
+            dist/TrianguletPlus-Setup-v50.exe
+            dist/TrianguletOpener-v50.exe
+            dist/TrianguletPlus-Windows-v50.zip

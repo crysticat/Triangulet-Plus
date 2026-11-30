@@ -44,6 +44,19 @@ func buildBrowserOpenerInjection(script string) string {
 				}
 			} catch (_) {}
 		}
+		if (w.location.protocol !== "https:" || w.location.hostname.toLowerCase() !== "tri.pengpowers.xyz") {
+			if (w.__triPlusSessionReady !== false) {
+				w.__triPlusSessionReady = false;
+				try {
+					if (typeof w.bridgeSessionState === "function") {
+						var offResult = w.bridgeSessionState(false);
+						if (offResult && typeof offResult.catch === "function") offResult.catch(console.error);
+					}
+				} catch (_) {}
+			}
+			w.__triPlusOpenerStatus = "waiting-for-site";
+			return;
+		}
 		var tokenReady = false;
 		try {
 			var site = w.triangulet || (typeof triangulet !== "undefined" ? triangulet : null);

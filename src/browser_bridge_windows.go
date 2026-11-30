@@ -559,7 +559,11 @@ if(j.Method==='SET_CAPSULE'){
 }
 if(j.Method==='SET_RUNNING'){
  let ok=false;
- try{ok=typeof window.__triPlusSetRunning==='function'&&window.__triPlusSetRunning(j.URL==='true')!==false;}catch(e){}
+ try{
+  const desired=j.URL==='true';
+  if(typeof window.__triPlusSetRunning==='function')ok=window.__triPlusSetRunning(desired)!==false;
+  else{window.__triPlusPendingRunning=desired;ok=true;}
+ }catch(e){}
  await window.bridgeDeliver(j.ID,JSON.stringify({Status:ok?200:503,Headers:{},Body:''}));return;
 }
 if(j.Method==='NAVIGATE'){

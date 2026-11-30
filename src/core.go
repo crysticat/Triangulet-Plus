@@ -739,7 +739,7 @@ func (a *App) setNotice(s string) {
 func (a *App) Start() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.running || a.cfg.Token == "" || a.cfg.Capsule == "" {
+	if a.running || (a.cfg.Token == "" && !browserSessionAvailable()) || a.cfg.Capsule == "" {
 		return false
 	}
 	if cloudflarePaused() {

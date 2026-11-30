@@ -305,7 +305,7 @@ func startBrowserWindow(hidden bool) {
 	}()
 }
 
-// runBrowser hosts the real website, the original Bmincs opener, and the
+// runBrowser hosts the real website, the original website opener opener, and the
 // authenticated request bridge used by the app dashboard. A named mutex
 // prevents a second embedded Triangulet window even if another launcher races.
 func runBrowser(addr, key string, hidden bool) {
@@ -394,7 +394,7 @@ func runBrowser(addr, key string, hidden bool) {
 }
 
 // startBrowserOpenerWhenReady refreshes the dashboard from the signed-in
-// website and starts Bmincs once the dashboard target is available.
+// website and starts website opener once the dashboard target is available.
 func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge) {
 	if !h.cfg().AutoStart {
 		return
@@ -428,12 +428,12 @@ func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge) {
 		deadline := time.Now().Add(60 * time.Second)
 		for time.Now().Before(deadline) && browserSessionAvailable() {
 			if bridge.setCapsule(capsule) && bridge.setRunning(true) {
-				p.logf("auto-open: started Bmincs with capsule %s", capsule)
+				p.logf("auto-open: started website opener with capsule %s", capsule)
 				return
 			}
 			time.Sleep(500 * time.Millisecond)
 		}
-		p.logf("auto-open: Bmincs was not ready before the startup timeout")
+		p.logf("auto-open: website opener was not ready before the startup timeout")
 	}()
 }
 
@@ -442,7 +442,7 @@ func setBrowserOpenerRunning(running bool) bool {
 	return bridge != nil && bridge.setRunning(running)
 }
 
-// syncBrowserCapsule mirrors the capsule selected by the dashboard into Bmincs'
+// syncBrowserCapsule mirrors the capsule selected by the dashboard into website opener'
 // dropdown. Least, Wishlist, Hunt and Next therefore use the same target in both UIs.
 func syncBrowserCapsule(h *Hub, stop <-chan struct{}) {
 	ticker := time.NewTicker(500 * time.Millisecond)

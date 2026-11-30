@@ -51,6 +51,7 @@
     let renewalPending = false;
     let selectedPack = null;
     let appRequestedRunning = null;
+    let appControlsReady = false;
     let minimized = false;
 
     // === CREATE UI ===
@@ -140,6 +141,17 @@
         return true;
     }
     window.__triPlusSetCapsule = applyAppCapsule;
+
+    // Accept a dashboard start/stop request even while the rest of this script
+    // is still waiting for the website's capsule list.
+    window.__triPlusSetRunning = function(on) {
+        appRequestedRunning = !!on;
+        return true;
+    };
+    if (typeof window.__triPlusPendingRunning === 'boolean') {
+        appRequestedRunning = window.__triPlusPendingRunning;
+        window.__triPlusPendingRunning = undefined;
+    }
 
     // Buttons
     const controls = document.createElement('div');
@@ -391,7 +403,7 @@
 
     // Dashboard start/stop commands wait for a capsule if its selection is still syncing.
     function applyAppRunningRequest() {
-        if (appRequestedRunning === null || !selectedPack) return false;
+        if (!appControlsReady || appRequestedRunning === null || !selectedPack) return false;
         const wanted = appRequestedRunning;
         appRequestedRunning = null;
         if (wanted && !running) startBtn.click();
@@ -403,6 +415,8 @@
         if (!selectedPack) return true;
         return applyAppRunningRequest();
     };
+    appControlsReady = true;
+    if (appRequestedRunning !== null) applyAppRunningRequest();
 
     // === DRAG BOX ===
     (function drag(el) {

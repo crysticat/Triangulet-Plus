@@ -10,9 +10,22 @@
         'relogin', 'logout and login', 'log out and log in', 'please logout', 'login again'
     ];
 
-    // Read the token from the live website object for each request. The site can
-    // replace tokenraw while this opener is running, so never cache it here.
+    // Read the current website token for every request. Triangulet stores it
+    // in the tokenraw cookie, and some page versions also expose triangulet.tokenraw.
+    // Prefer the cookie so a refreshed website token is picked up immediately.
     function currentSiteToken() {
+        try {
+            const prefix = 'tokenraw=';
+            const cookie = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(prefix));
+            if (cookie) {
+                const raw = cookie.slice(prefix.length);
+                if (raw) {
+                    try { return decodeURIComponent(raw).trim(); }
+                    catch (_) { return raw.trim(); }
+                }
+            }
+        } catch (_) {}
+
         try {
             const site = window.triangulet || (typeof triangulet !== 'undefined' ? triangulet : null);
             const token = site && site.tokenraw;
@@ -50,6 +63,7 @@
         maxWidth: '400px', maxHeight: '600px'
     });
     document.body.appendChild(box);
+    window.__triPlusOpenerUI = box;
 
     // Header container
     const headerContainer = document.createElement('div');

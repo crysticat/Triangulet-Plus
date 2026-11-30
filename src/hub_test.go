@@ -547,6 +547,8 @@ func TestSwitchRestartsOpeningWhenItWasOn(t *testing.T) {
 }
 
 func TestHistoryRecordsAndPersists(t *testing.T) {
+	resetCloudflareGate()
+	t.Cleanup(resetCloudflareGate)
 	f := newFakeSite(25 * 60)
 	f.mystAt = 10
 	defer f.srv.Close()

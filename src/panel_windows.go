@@ -619,6 +619,19 @@ func doLogin() {
 
 func doToggle() {
 	launchBrowser()
+	if !browserSessionAvailable() {
+		messageBox("Triangulet Plus", "Sign in to Triangulet in the website window first. The app will then start and stop Bmincs' opener from this button.", mbOK|mbIconInformation)
+		return
+	}
+	bridge := currentBrowserBridge()
+	if bridge == nil {
+		messageBox("Triangulet Plus", "The website connection is not ready yet. Reopen the website window and try again.", mbOK|mbIconWarning)
+		return
+	}
+	start := !browserOpenerRunning()
+	if !bridge.setRunning(start) {
+		messageBox("Triangulet Plus", "Bmincs' opener is still loading or has no capsule selected. Choose a capsule in the app and try again.", mbOK|mbIconInformation)
+	}
 }
 
 func toggleShowPassword() {

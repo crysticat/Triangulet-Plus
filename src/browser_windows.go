@@ -251,7 +251,7 @@ func startBrowserWindow(hidden bool) {
 			time.Sleep(50 * time.Millisecond)
 		}
 	}
-	if browserStartedByThisApp && browserProcess != nil && browserProcess != nil {
+	if browserStartedByThisApp && browserProcess != nil {
 		if hidden {
 			return // it is already being created in the background
 		}
@@ -262,13 +262,13 @@ func startBrowserWindow(hidden bool) {
 				pSetForegroundWindow.Call(h)
 				return
 			}
-			if browserProcess == nil || browserProcess == nil {
+			if browserProcess == nil {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		if browserProcess != nil && browserProcess != nil {
-			return // avoid spawning a second website process while the first is alive
+		if browserProcess != nil {
+			return // avoid spawning a second website process while its process is tracked
 		}
 	}
 	browserStartedByThisApp = false

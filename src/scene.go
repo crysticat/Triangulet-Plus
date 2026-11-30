@@ -95,52 +95,15 @@ func (p *painter) header() {
 }
 
 func (p *painter) account() {
-	s, st := p.s, p.st
 	r := Rect{16, 66, 340, 96}
 	p.card(r, colCard)
-	p.label(r.X+12, r.Y+8, "ACCOUNT")
-	desc := "not logged in"
-	switch {
-	case s.TokenDesc != "":
-		desc = s.TokenDesc
-	case s.HasCreds:
-		desc = "token is fetched automatically"
-	}
-	// switcher: < > + - (previous / next saved login, add a new one, remove this one)
-	bw, bx := 22, r.X+r.W-12
-	for i, b := range []struct{ id, txt string }{{"acct-", "-"}, {"acctnew", "+"}, {"acct>", ">"}, {"acct<", "<"}} {
-		rc := Rect{bx - (i+1)*bw - i*3, r.Y + 5, bw, 20}
-		on := b.id == "acct<" || b.id == "acct>"
-		if on && len(s.AcctNames) < 2 {
-			p.c.RoundRect(rc, 6, colCard)
-			p.text(rc, b.txt, 12, false, colDim.Op(0.5), 1)
-			continue
-		}
-		if b.id == "acct-" && s.AcctIdx < 0 {
-			p.c.RoundRect(rc, 6, colCard)
-			p.text(rc, b.txt, 12, false, colDim.Op(0.5), 1)
-			continue
-		}
-		p.button(b.id, rc, b.txt, colCard, 1, 12)
-	}
-	if len(s.AcctNames) > 1 && s.AcctIdx >= 0 {
-		desc = fmt.Sprintf("login %d of %d", s.AcctIdx+1, len(s.AcctNames))
-	}
-	p.text(Rect{r.X + 70, r.Y + 8, r.W - 70 - 12 - 4*bw - 12, 16}, desc, 11, false, colDim, 2)
-	uf := Rect{r.X + 12, r.Y + 28, 150, 30}
-	pf := Rect{uf.X + 158, uf.Y, 158, 30}
-	p.field(uf, "user")
-	p.field(pf, "pass")
-	p.f.Edits["user"] = Rect{uf.X + 9, uf.Y + 7, uf.W - 18, 16}
-	p.f.Edits["pass"] = Rect{pf.X + 9, pf.Y + 7, pf.W - 18 - 36, 16}
-	show := Rect{pf.X + pf.W - 40, pf.Y + 3, 36, 24}
-	if h := st.hv("show"); h > 0.01 {
-		p.c.RoundRect(show, 6, colAccent.Op(0.25*h))
-	}
-	p.text(show, map[bool]string{false: "show", true: "hide"}[st.ShowPass], 11, false, colMuted, 1)
-	p.f.hit(show, "show")
-	p.button("login", Rect{r.X + 12, r.Y + 64, 216, 24}, "Sign in on website", colAccent, 0, 13)
-	p.button("pastetoken", Rect{r.X + 232, r.Y + 64, 96, 24}, "Paste token", colCard, 1, 12)
+	p.label(r.X+12, r.Y+8, "website session")
+	p.text(Rect{r.X + 12, r.Y + 28, r.W - 24, 18},
+		"sign in on triangulet in the website window", 12, false, colMuted, 0)
+	p.text(Rect{r.X + 12, r.Y + 47, r.W - 24, 14},
+		"the original capsule opener runs there", 11, false, colDim, 0)
+	p.button("login", Rect{r.X + 12, r.Y + 66, r.W - 24, 22},
+		"open website", colAccent, 0, 12)
 }
 
 func (p *painter) modeCard() {

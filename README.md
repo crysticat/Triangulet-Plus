@@ -8,13 +8,15 @@ get the latest files from the [releases page](../../releases/latest).
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v60.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v60.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v60.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v60.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v60.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v61.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v61.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v61.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v61.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v61.zip` | app bundles for intel and apple silicon |
 
 the windows app uses the microsoft edge webview2 runtime. most windows 10 and 11 computers already have it. the mac package includes an install script and separate app bundles for both mac processor types.
+
+v61 also fixes in-app updating: Windows swaps the executable after the old process exits, and the Mac release now includes standalone Intel and Apple Silicon binaries for the updater as well as the app bundle ZIP.
 
 ## windows: save your website login
 

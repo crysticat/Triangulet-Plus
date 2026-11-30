@@ -97,17 +97,22 @@ func (p *painter) account() {
 	if websiteOpenerMode() {
 		r := Rect{16, 66, 340, 96}
 		p.card(r, colCard)
-		p.label(r.X+12, r.Y+8, "website session")
-		sessionLine := "sign in on triangulet in the website window"
-		detailLine := "the original bmincs opener runs there"
+		p.label(r.X+12, r.Y+8, "website sign-in")
+		sessionLine := "save your login to sign in automatically"
 		if browserSessionAvailable() {
 			sessionLine = "website session connected"
-			detailLine = "inventory, odds and auctions are synced"
+		} else if p.s.HasCreds {
+			sessionLine = "saved login will be filled on the website"
 		}
-		p.text(Rect{r.X + 12, r.Y + 28, r.W - 24, 18}, sessionLine, 12, false, colMuted, 0)
-		p.text(Rect{r.X + 12, r.Y + 47, r.W - 24, 14}, detailLine, 11, false, colDim, 0)
-		p.button("login", Rect{r.X + 12, r.Y + 66, r.W - 24, 22},
-			"open website", colAccent, 0, 12)
+		p.text(Rect{r.X + 12, r.Y + 27, r.W - 24, 16}, sessionLine, 11, false, colMuted, 0)
+		uf := Rect{r.X + 12, r.Y + 44, 150, 25}
+		pf := Rect{uf.X + 158, uf.Y, 158, 25}
+		p.field(uf, "user")
+		p.field(pf, "pass")
+		p.f.Edits["user"] = Rect{uf.X + 8, uf.Y + 5, uf.W - 16, 16}
+		p.f.Edits["pass"] = Rect{pf.X + 8, pf.Y + 5, pf.W - 16, 16}
+		p.button("savecreds", Rect{r.X + 12, r.Y + 72, 154, 19}, "save login", colAccent, 0, 11)
+		p.button("login", Rect{r.X + 174, r.Y + 72, 154, 19}, "open website", colCard, 1, 11)
 		return
 	}
 	s, st := p.s, p.st
@@ -235,15 +240,16 @@ func (p *painter) speedCard() {
 		r := Rect{16, 350, 340, 134}
 		p.card(r, colCard)
 		p.label(r.X+12, r.Y+8, "OPENER SPEED")
-		p.text(Rect{r.X + 12, r.Y + 28, 170, 34}, "100 ms", 26, true, colText, 0)
-		p.text(Rect{r.X + 12, r.Y + 62, 210, 16}, "Bmincs delay · 0.1 seconds", 11, false, colMuted, 0)
-		p.text(Rect{r.X + 12, r.Y + 82, 220, 14}, "capsule selection follows the app mode", 10, false, colDim, 0)
+		p.text(Rect{r.X + 12, r.Y + 25, 170, 34}, "0.01 ms", 26, true, colText, 0)
+		p.text(Rect{r.X + 12, r.Y + 60, 220, 16}, "10 microseconds requested", 10, false, colMuted, 0)
+		p.text(Rect{r.X + 12, r.Y + 78, 224, 14}, "browser timers may round this up", 10, false, colDim, 0)
 		label := "Test limits"
 		if p.s.SpeedBusy {
 			label = "Testing..."
 		}
 		p.button("speedtest", Rect{r.X + r.W - 12 - 92, r.Y + 36, 92, 24}, label, colCard, 1, 11)
 		p.toggle("startup", Rect{r.X + 12, r.Y + 104, 154, 24}, "Run at startup", p.st.StartupOn)
+		p.toggle("autoopen", Rect{r.X + 174, r.Y + 104, 154, 24}, "Auto open", p.s.AutoStart)
 		return
 	}
 

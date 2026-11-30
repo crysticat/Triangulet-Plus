@@ -54,7 +54,7 @@ func runBrowser(_ string, _ string, _ bool) {
 		return
 	}
 	defer w.Destroy()
-	w.SetTitle("Triangulet Plus")
+	w.SetTitle("Triangulet Plus - Website")
 	w.SetSize(1100, 760, webview.HintNone)
 	w.Navigate(trianguletSiteURL)
 
@@ -74,7 +74,7 @@ func runBrowser(_ string, _ string, _ bool) {
 
 // browserWindowHandle finds the website window by its stable title.
 func browserWindowHandle() uintptr {
-	title := utf16Ptr("Triangulet Plus")
+	title := utf16Ptr("Triangulet Plus - Website")
 	h, _, _ := pFindWindow.Call(uintptr(unsafe.Pointer(title)), 0)
 	runtime.KeepAlive(title)
 	return h

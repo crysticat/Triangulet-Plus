@@ -97,7 +97,7 @@ func TestLoginNoEndpoint(t *testing.T) {
 	}
 }
 
-func TestCredentialsArePlainTextInConfig(t *testing.T) {
+func TestCredentialsAreProtectedInConfig(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("TRIOPENER_DIR", dir)
 	a := NewApp(dataDir())
@@ -111,14 +111,20 @@ func TestCredentialsArePlainTextInConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), `"password": "pw123"`) || !strings.Contains(string(b), `"username": "someone"`) {
-		t.Fatalf("config.json should hold the login in plain text:\n%s", b)
+	raw := string(b)
+	if !strings.Contains(raw, `"username": "someone"`) {
+		t.Fatalf("username was not saved:\n%s", raw)
 	}
-	// editing the file by hand is picked up on the next launch
-	edited := strings.Replace(string(b), "pw123", "newpass", 1)
-	os.WriteFile(filepath.Join(dir, "config.json"), []byte(edited), 0o600)
+	if sealImpl != nil && strings.Contains(raw, "pw123") {
+		t.Fatalf("config.json should protect the password on this platform:\n%s", raw)
+	}
+	if sealImpl == nil && !strings.Contains(raw, `"password": "pw123"`) {
+		t.Fatalf("expected plaintext fallback when platform protection is unavailable:\n%s", raw)
+	}
+
+	// The same application config must restore the password after a restart.
 	a2 := NewApp(dataDir())
-	if s := a2.Snapshot(); s.Password != "newpass" || s.Username != "someone" || !s.HasCreds {
+	if s := a2.Snapshot(); s.Password != "pw123" || s.Username != "someone" || !s.HasCreds {
 		t.Fatalf("snapshot = %+v", s)
 	}
 }

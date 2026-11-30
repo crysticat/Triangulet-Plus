@@ -1,20 +1,10 @@
-name: Build and publish Triangulet Plus v53
+name: Build and publish Triangulet Plus v53 (manual only)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "docs/release-notes-v53.md"
-      - ".github/workflows/v53-release.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: triangulet-v53-release
-  cancel-in-progress: true
 
 jobs:
   windows-x64:
@@ -22,32 +12,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version: "1.22.x"
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-
       - name: Install icon generator dependency
         run: python -m pip install --upgrade pillow
-
       - name: Generate Windows icon and version resources
         working-directory: src
         run: python tools/genres.py 53
-
       - name: Resolve Go module dependencies
         working-directory: src
         run: go mod tidy
-
-      - name: Run browser-session and Cloudflare regression tests
+      - name: Run tests
         working-directory: src
-        run: go test -run "TestBrowserBridge|TestCloudflare|TestManualRefreshRetry|TestSupportReport" -count=1
-
+        run: go test ./...
       - name: Build portable Windows x64 executable
         working-directory: src
         shell: pwsh
@@ -57,8 +40,7 @@ jobs:
           $env:GOARCH = "amd64"
           $env:CGO_ENABLED = "0"
           go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v53.exe .
-
-      - name: Build versioned installer
+      - name: Build versioned installer and portable alias
         working-directory: src
         shell: pwsh
         run: |
@@ -67,13 +49,11 @@ jobs:
           go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=53" -o ../../dist/TrianguletPlus-Setup-v53.exe .
           Pop-Location
           Copy-Item ../dist/TrianguletPlus-v53.exe ../dist/TrianguletOpener-v53.exe -Force
-
       - name: Package Windows release ZIP
         shell: pwsh
         run: |
           Copy-Item docs/release-notes-v53.md dist/release-notes-v53.md
           Compress-Archive -Path dist/TrianguletPlus-v53.exe,dist/TrianguletPlus-Setup-v53.exe,dist/release-notes-v53.md -DestinationPath dist/TrianguletPlus-Windows-v53.zip -Force
-
       - name: Publish GitHub release v53
         uses: softprops/action-gh-release@v2
         with:

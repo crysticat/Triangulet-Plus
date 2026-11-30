@@ -435,6 +435,17 @@ func main() {
 		}
 		bridge.onSession = func(ready bool) {
 			if ready {
+				// The opener UI is injected shortly after the session becomes visible.
+				// Retry until its live delay setter is ready.
+				go func() {
+					deadline := time.Now().Add(45 * time.Second)
+					for time.Now().Before(deadline) && browserSessionAvailable() {
+						if bridge.setDelay(hub.cfg().DelayMs) {
+							return
+						}
+					 time.Sleep(500 * time.Millisecond)
+					}
+				}()
 				if hub.cfg().AutoStart {
 					startBrowserOpenerWhenReady(hub, bridge)
 				} else {

@@ -316,7 +316,7 @@ func runBrowser(addr, key string, hidden bool) {
 	}
 	w, err := webview.New(false)
 	if err != nil {
-		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\\n\\n"+err.Error(), mbOK|mbIconWarning)
+		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)
 		return
 	}
 	defer w.Destroy()

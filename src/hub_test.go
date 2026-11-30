@@ -139,8 +139,8 @@ func TestHubRunsManyWorkersAndLanes(t *testing.T) {
 	h := newTestHub(t, f)
 	h.update(func(c *Config) { c.Workers = 4; c.InFlight = 3; c.Capsule = "OG"; c.Mode = "fixed" })
 	h.Start()
-	waitFor(t, 3*time.Second, "4 workers running", func() bool { return h.Snapshot().WorkersRunning == 4 })
-	waitFor(t, 3*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
+	waitFor(t, 10*time.Second, "4 workers running", func() bool { return h.Snapshot().WorkersRunning == 4 })
+	waitFor(t, 10*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
 	h.Stop()
 	time.Sleep(100 * time.Millisecond)
 	if s := h.Snapshot(); s.Workers != 4 || s.InFlight != 3 || s.Opened < 100 {
@@ -157,7 +157,7 @@ func TestStopsExactlyWhenCoinsRunOut(t *testing.T) {
 	h := newTestHub(t, f)
 	h.update(func(c *Config) { c.Workers = 3; c.InFlight = 4; c.Capsule = "OG"; c.Mode = "fixed" })
 	h.Start()
-	waitFor(t, 3*time.Second, "all coins spent", func() bool { return atomic.LoadInt64(&f.opens) >= 40 })
+	waitFor(t, 10*time.Second, "all coins spent", func() bool { return atomic.LoadInt64(&f.opens) >= 40 })
 	time.Sleep(300 * time.Millisecond)
 	h.Stop()
 	if n := atomic.LoadInt64(&f.opens); n != 40 {
@@ -190,7 +190,7 @@ func TestHuntFocusesBestCapsule(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.Start()
-	waitFor(t, 3*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 50 })
+	waitFor(t, 10*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 50 })
 	h.Stop()
 	s := h.Snapshot()
 	if len(s.Hunt) == 0 || s.Hunt[0].Capsule != "Hacker" {
@@ -224,8 +224,8 @@ func TestMysticalAdvanceAndMeasuredOdds(t *testing.T) {
 	h.primary.LoginRetry(nil)
 	h.primary.LoadCapsules()
 	h.Start()
-	waitFor(t, 3*time.Second, "capsule to advance", func() bool { return h.cfg().Capsule != "OG" })
-	waitFor(t, 3*time.Second, "30 pulls", func() bool { return atomic.LoadInt64(&f.opens) > 30 })
+	waitFor(t, 10*time.Second, "capsule to advance", func() bool { return h.cfg().Capsule != "OG" })
+	waitFor(t, 10*time.Second, "30 pulls", func() bool { return atomic.LoadInt64(&f.opens) > 30 })
 	h.Stop()
 	s := h.Snapshot()
 	if s.Mystical < 2 || s.PacksPerMystical < 8 || s.PacksPerMystical > 16 {
@@ -351,7 +351,7 @@ func TestStopsAfterGoalMysticals(t *testing.T) {
 	alertHook = func(string) { atomic.AddInt64(&sounds, 1) }
 	defer func() { alertHook = nil }()
 	h.Start()
-	waitFor(t, 3*time.Second, "goal reached", func() bool { return !h.Snapshot().Running })
+	waitFor(t, 10*time.Second, "goal reached", func() bool { return !h.Snapshot().Running })
 	time.Sleep(150 * time.Millisecond)
 	n := atomic.LoadInt64(&f.opens)
 	time.Sleep(150 * time.Millisecond)

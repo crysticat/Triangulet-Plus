@@ -213,14 +213,20 @@ func buildBrowserLoginInjection() string {
 //go:embed CapsuleOpener_MENU.js
 var capsuleOpenerScript string
 
-// launchBrowser starts or reveals the persistent website/opener window.
+// launchBrowser starts or reveals the single persistent website/opener window.
 var (
 	browserLaunchMu sync.Mutex
 	browserStartedByThisApp bool
+	browserProcess *exec.Cmd
 )
 
-// launchBrowser starts or reveals the persistent website/opener window.
-func launchBrowser() {
+func launchBrowser() { startBrowserWindow(false) }
+
+// launchBrowserHidden starts the website session without showing its window.
+// The dashboard and tray can reveal that same window when the user asks.
+func launchBrowserHidden() { startBrowserWindow(true) }
+
+func startBrowserWindow(hidden bool) {
 	browserLaunchMu.Lock()
 	defer browserLaunchMu.Unlock()
 
@@ -231,20 +237,42 @@ func launchBrowser() {
 	}
 	if h := browserWindowHandle(); h != 0 {
 		if bridge.isReady() || browserStartedByThisApp {
-			pShowWindow.Call(h, 5)
-			pSetForegroundWindow.Call(h)
+			if hidden {
+				pShowWindow.Call(h, swHide)
+			} else {
+				pShowWindow.Call(h, swShow)
+				pSetForegroundWindow.Call(h)
+			}
 			return
 		}
-		// A browser process from an older app version may still be open.
-		// It has no v60 bridge, so replace it with the connected WebView.
+		// Replace a website window from an older app version that has no bridge.
 		terminateBrowserProcess()
-		for i := 0; i < 20 && browserWindowHandle() != 0; i++ {
+		for i := 0; i < 40 && browserWindowHandle() != 0; i++ {
 			time.Sleep(50 * time.Millisecond)
 		}
 	}
-	if browserStartedByThisApp {
-		browserStartedByThisApp = false
+	if browserStartedByThisApp && browserProcess != nil && browserProcess.ProcessState == nil {
+		if hidden {
+			return // it is already being created in the background
+		}
+		// A newly launched WebView can take a moment to create its HWND.
+		for i := 0; i < 80; i++ {
+			if h := browserWindowHandle(); h != 0 {
+				pShowWindow.Call(h, swShow)
+				pSetForegroundWindow.Call(h)
+				return
+			}
+			if browserProcess == nil || browserProcess.ProcessState != nil {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if browserProcess != nil && browserProcess.ProcessState == nil {
+			return // avoid spawning a second website process while the first is alive
+		}
 	}
+	browserStartedByThisApp = false
+	browserProcess = nil
 	exe, err := os.Executable()
 	if err != nil {
 		messageBox("Triangulet Plus", "Could not locate the application executable: "+err.Error(), mbOK|mbIconWarning)
@@ -256,27 +284,49 @@ func launchBrowser() {
 		"--browser-bridge-addr", bridge.addr,
 		"--browser-bridge-key", bridge.key,
 	}
+	if hidden {
+		args = append(args, "--browser-hidden")
+	}
 	cmd := exec.Command(filepath.Clean(exe), args...)
 	if err := cmd.Start(); err != nil {
 		messageBox("Triangulet Plus", "Could not start the embedded website: "+err.Error(), mbOK|mbIconWarning)
 		return
 	}
+	browserProcess = cmd
 	browserStartedByThisApp = true
-	go func() { _ = cmd.Wait() }()
+	go func() {
+		_ = cmd.Wait()
+		browserLaunchMu.Lock()
+		if browserProcess == cmd {
+			browserProcess = nil
+			browserStartedByThisApp = false
+		}
+		browserLaunchMu.Unlock()
+	}()
 }
 
 // runBrowser hosts the real website, the original Bmincs opener, and the
-// authenticated request bridge used by the app dashboard.
-func runBrowser(addr, key string, _ bool) {
+// authenticated request bridge used by the app dashboard. A named mutex
+// prevents a second embedded Triangulet window even if another launcher races.
+func runBrowser(addr, key string, hidden bool) {
 	runtime.LockOSThread()
+	_, _, mutexErr := pCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(utf16Ptr("Local\\TrianguletPlusWebsiteWindow"))))
+	if e, ok := mutexErr.(syscall.Errno); ok && e == 183 { // ERROR_ALREADY_EXISTS
+		return
+	}
 	w, err := webview.New(false)
 	if err != nil {
-		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)
+		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\\n\\n"+err.Error(), mbOK|mbIconWarning)
 		return
 	}
 	defer w.Destroy()
 	w.SetTitle("Triangulet Plus - Website")
 	w.SetSize(1100, 760, webview.HintNone)
+	if hidden {
+		// Hide the native WebView HWND before its event loop starts; the page
+		// still loads and keeps its authenticated session/opener alive.
+		pShowWindow.Call(uintptr(w.Window()), swHide)
+	}
 
 	var bridge *browserBridge
 	if addr != "" && key != "" {
@@ -337,6 +387,9 @@ func runBrowser(addr, key string, _ bool) {
 				installBrowserCloseToTray()
 				w.Eval(loginInject)
 				w.Eval(inject)
+				if hidden {
+					pShowWindow.Call(uintptr(w.Window()), swHide)
+				}
 			})
 		}
 	}()

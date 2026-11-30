@@ -234,15 +234,8 @@ func newNID(hwnd uintptr) *notifyIconData {
 	return n
 }
 
-func tooltip(s Snapshot) string {
-	t := "Triangulet Plus"
-	if s.Running {
-		t = fmt.Sprintf("Opening - %s opened, %s/min", fmtInt(s.Opened), fmtInt(int(s.PerMin)))
-	}
-	if r := []rune(t); len(r) > 120 {
-		t = string(r[:120])
-	}
-	return t
+func tooltip(_ Snapshot) string {
+	return "Triangulet Plus - Website opener"
 }
 
 var (
@@ -364,14 +357,8 @@ func trayWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		return 0
 	case wmPopupCmd:
 		switch wparam {
-		case 1: // start / stop
-			if hub.Snapshot().Running {
-				hub.Stop()
-			} else if s := hub.Snapshot(); s.HasToken || s.HasCreds {
-				hub.Start()
-			} else {
-				showPanel()
-			}
+		case 1: // website opener
+			launchBrowser()
 		case 2:
 			showPanel()
 		case 4:
@@ -403,7 +390,8 @@ func main() {
 		return
 	}
 	if hasArg("--headless") {
-		runHeadless()
+		// v57 uses the signed-in website as the only Windows opener. This no-op
+		// prevents pre-v57 scheduled tasks from starting the retired native API loop.
 		return
 	}
 	runtime.LockOSThread()
@@ -489,25 +477,8 @@ func main() {
 	go RunDiscord(hub, dialDiscord, 15*time.Second, stopDiscord)
 	go KeepAwakeLoop(hub, 20*time.Second, make(chan struct{}))
 
-	// Capsule opening is handled by the original website script in the embedded browser.
-	// Do not auto-login or run the legacy native API opener in the background.
-
-	go func() {
-		c := hub.cfg()
-		if c.Username == "" && c.Token == "" {
-			return
-		}
-		if err := hub.primary.EnsureToken(); err == nil && hub.primary.hasToken() {
-			_ = hub.primary.LoadCapsules()
-			_ = hub.primary.SyncInventory()
-		}
-		hub.sync()
-		if hasArg("--tray") || c.AutoStart {
-			if c.Mode == "hunt" || c.Capsule != "" {
-				hub.Start()
-			}
-		}
-	}()
+	// Capsule opening and authentication now live entirely in the website WebView.
+	// Do not start the retired native API opener or perform a second app-side login.
 
 	var m msgT
 	for {

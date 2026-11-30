@@ -138,17 +138,9 @@ func TestHubRunsManyWorkersAndLanes(t *testing.T) {
 	defer f.srv.Close()
 	h := newTestHub(t, f)
 	h.update(func(c *Config) { c.Workers = 4; c.InFlight = 3; c.Capsule = "OG"; c.Mode = "fixed" })
-	// Log in and load the capsule list before spawning extra workers. This keeps
-	// this concurrency test focused on worker/lane scheduling, not login races.
-	if err := h.primary.LoginRetry(nil); err != nil {
-		t.Fatal(err)
-	}
-	if err := h.primary.LoadCapsules(); err != nil {
-		t.Fatal(err)
-	}
 	h.Start()
-	waitFor(t, 30*time.Second, "4 workers running", func() bool { return h.Snapshot().WorkersRunning == 4 })
-	waitFor(t, 20*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
+	waitFor(t, 10*time.Second, "4 workers running", func() bool { return h.Snapshot().WorkersRunning == 4 })
+	waitFor(t, 10*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
 	h.Stop()
 	time.Sleep(100 * time.Millisecond)
 	if s := h.Snapshot(); s.Workers != 4 || s.InFlight != 3 || s.Opened < 100 {

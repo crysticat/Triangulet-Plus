@@ -277,7 +277,6 @@ func (p *painter) speedCard() {
 	p.toggle("startup", Rect{x0, r.Y + 98, tw, 26}, "Run at startup", st.StartupOn)
 	p.toggle("boot", Rect{x0 + tw + 8, r.Y + 98, tw, 26}, "Before sign-in", st.BootOn)
 }
-
 func (p *painter) startRow() {
 	p.button("start", Rect{16, 492, 140, 36}, "Open website", colAccent, 0, 14)
 	p.button("hide", Rect{164, 492, 88, 36}, "Hide to tray", colCard, 1, 12)

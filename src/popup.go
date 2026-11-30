@@ -50,7 +50,7 @@ func DrawPopup(c *Canvas, _ Snapshot, ps *PopupState) Frame {
 	card := Rect{12, 78, popW - 24, 34}
 	c.RoundRect(card, 8, colCard)
 	f.text(Rect{card.X + 10, card.Y, card.W - 20, card.H},
-		"Bmincs' original opener runs in the signed-in site.", 10, false, colText, 1)
+		"website opener' original opener runs in the signed-in site.", 10, false, colText, 1)
 
 	btn := func(id string, y int, label string, fill Col) {
 		r := Rect{12, y, popW - 24, 34}

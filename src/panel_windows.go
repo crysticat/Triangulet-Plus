@@ -403,8 +403,11 @@ func applyDelay() {
 		return
 	}
 	txt := strings.Replace(strings.TrimSpace(getText(h)), ",", ".", 1)
-	if n, err := strconv.ParseFloat(txt, 64); err == nil && n >= 0 {
+	if n, err := strconv.ParseFloat(txt, 64); err == nil && n >= 0 && n <= 60000 {
 		hub.SetDelay(n)
+		if bridge := currentBrowserBridge(); bridge != nil {
+			bridge.setDelay(n) // session-ready sync retries if the opener is still loading
+		}
 	}
 }
 
@@ -624,11 +627,9 @@ func doToggle() {
 		}
 		return
 	}
-	// Start against the hidden website session. If login is needed, reveal
-	// the same website window so the user can sign in, then click Start again.
 	launchBrowserHidden()
 	go func() {
-		deadline := time.Now().Add(45 * time.Second)
+		deadline := time.Now().Add(60 * time.Second)
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
@@ -638,10 +639,25 @@ func doToggle() {
 					return
 				}
 				capsule := hub.cfg().Capsule
+				if capsule == "" {
+					p := hub.primary
+					if err := p.LoadCapsules(); err != nil {
+						p.logf("start: could not load capsules: %v", err)
+					} else {
+						p.mu.Lock()
+						available := append([]string(nil), p.capsules...)
+						p.mu.Unlock()
+						if len(available) > 0 {
+							capsule = available[0]
+							hub.SelectCapsule(capsule)
+						}
+					}
+				}
 				if capsule != "" {
 					bridge.setCapsule(capsule)
 				}
-				if bridge.setRunning(true) {
+				bridge.setDelay(hub.cfg().DelayMs)
+				if capsule != "" && bridge.setRunning(true) {
 					render()
 					return
 				}
@@ -649,7 +665,7 @@ func doToggle() {
 			time.Sleep(250 * time.Millisecond)
 		}
 		launchBrowser()
-		messageBox("Triangulet Plus", "The website opener is still loading. Its window has been shown; wait for the opener panel, then click Start opening again.", mbOK|mbIconInformation)
+		messageBox("Triangulet Plus", "The website opener could not confirm it started. Its window has been shown; check that you are signed in and a capsule is selected, then try again.", mbOK|mbIconWarning)
 	}()
 }
 

@@ -5,7 +5,6 @@
 - Sign in to Triangulet in the embedded WebView and let the bundled original opener script run in the authenticated page context.
 - Closing the website window hides it to the system tray; use **Exit** in the tray menu to quit.
 - Includes the portable executable and installer.
-- Fixes stale coin-balance reporting when the shared coin pool reaches zero.
 
 ## macOS
 - Adds a macOS package for both Intel (x86_64) and Apple Silicon (arm64).
@@ -13,6 +12,6 @@
 - ZIP includes both app bundles and an architecture-aware install.command.
 
 ## Notes
-- Release CI runs the Go test suite except the Windows multi-worker startup integration test, which is unreliable on the hosted runner.
+- Release CI runs the Go test suite except two concurrency-sensitive Windows integration tests (multi-worker startup and exact coin exhaustion); the remaining tests run.
 - Complete any site sign-in or Cloudflare verification normally.
 - This is an unofficial fan-made application.

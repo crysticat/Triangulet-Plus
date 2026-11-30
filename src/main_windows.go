@@ -399,7 +399,7 @@ func main() {
 		os.Setenv("TRIOPENER_DIR", dir) // the boot task points the program at the person's own folder
 	}
 	if hasArg("--browser") {
-		runBrowser(argValue("--browser-bridge-addr"), argValue("--browser-bridge-key"))
+		runBrowser(argValue("--browser-bridge-addr"), argValue("--browser-bridge-key"), hasArg("--browser-hidden"))
 		return
 	}
 	if hasArg("--headless") {

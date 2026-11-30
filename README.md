@@ -11,6 +11,7 @@ get the latest files from the [releases page](../../releases/latest).
 | windows 10 or 11 | `TrianguletPlus-Setup-v57.exe` | installer with start menu and desktop shortcuts |
 | windows | `TrianguletPlus-v57.exe` | portable version; no install needed |
 | windows | `TrianguletOpener-v57.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v57.zip` | portable app, installer, and release notes |
 | mac | `TrianguletPlus-mac-v57.zip` | app bundles for intel and apple silicon |
 
 the windows app uses the microsoft edge webview2 runtime. most windows 10 and 11 computers already have it. the mac package includes an install script and separate app bundles for both mac processor types.
@@ -30,7 +31,7 @@ when the site returns an http 400 response with a message that clearly indicates
 
 closing the website window hides it in the system tray; it does not quit the app. click the tray icon to bring it back. right-click the tray icon for **website / sign in**, **open app settings**, and **quit**.
 
-the small native settings window is secondary on windows. it is not a second capsule opener and does not run a competing background api loop.
+the small native panel is secondary on windows. it only handles app appearance, updates, and diagnostics. its old capsule, worker, and statistics controls are not used by the website opener.
 
 ## mac: how it works
 

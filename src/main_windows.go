@@ -487,9 +487,9 @@ func main() {
 			break
 		}
 		if panelHwnd != 0 {
-			// Enter in the username/password boxes logs in
+			// The website owns sign-in; the native panel no longer logs in with saved credentials.
 			if m.Message == wmKeyDown && m.WParam == vkReturn && (m.HWnd == edits["user"] || m.HWnd == edits["pass"]) {
-				doLogin()
+				launchBrowser()
 				continue
 			}
 			if handled, _, _ := pIsDialogMessage.Call(panelHwnd, uintptr(unsafe.Pointer(&m))); handled != 0 {

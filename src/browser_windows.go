@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"strings"
 	"syscall"
 	"time"
@@ -98,28 +99,60 @@ func buildBrowserOpenerInjection(script string) string {
 var capsuleOpenerScript string
 
 // launchBrowser starts or reveals the persistent website/opener window.
+var (
+	browserLaunchMu sync.Mutex
+	browserStartedByThisApp bool
+)
+
+// launchBrowser starts or reveals the persistent website/opener window.
 func launchBrowser() {
-	if h := browserWindowHandle(); h != 0 {
-		pShowWindow.Call(h, 5)
-		pSetForegroundWindow.Call(h)
+	browserLaunchMu.Lock()
+	defer browserLaunchMu.Unlock()
+
+	bridge, err := ensureBrowserBridge()
+	if err != nil {
+		messageBox("Triangulet Plus", "Could not start the browser session bridge: "+err.Error(), mbOK|mbIconWarning)
 		return
+	}
+	if h := browserWindowHandle(); h != 0 {
+		if bridge.isReady() || browserStartedByThisApp {
+			pShowWindow.Call(h, 5)
+			pSetForegroundWindow.Call(h)
+			return
+		}
+		// A v58 browser process may still be open after the app was updated.
+		// It has no bridge poller, so replace it with the connected v59 WebView.
+		terminateBrowserProcess()
+		for i := 0; i < 20 && browserWindowHandle() != 0; i++ {
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
+	if browserStartedByThisApp {
+		browserStartedByThisApp = false
 	}
 	exe, err := os.Executable()
 	if err != nil {
 		messageBox("Triangulet Plus", "Could not locate the application executable: "+err.Error(), mbOK|mbIconWarning)
 		return
 	}
-	cmd := exec.Command(filepath.Clean(exe), "--browser")
+	args := []string{
+		"--browser",
+		"--data", dataDir(),
+		"--browser-bridge-addr", bridge.addr,
+		"--browser-bridge-key", bridge.key,
+	}
+	cmd := exec.Command(filepath.Clean(exe), args...)
 	if err := cmd.Start(); err != nil {
 		messageBox("Triangulet Plus", "Could not start the embedded website: "+err.Error(), mbOK|mbIconWarning)
 		return
 	}
+	browserStartedByThisApp = true
 	go func() { _ = cmd.Wait() }()
 }
 
-// runBrowser is the real website page. The original CapsuleOpener_MENU.js is
-// evaluated in this page's JavaScript context after the user has signed in.
-func runBrowser(_ string, _ string, _ bool) {
+// runBrowser hosts the real website, the original Bmincs opener, and the
+// authenticated request bridge used by the app dashboard.
+func runBrowser(addr, key string, _ bool) {
 	runtime.LockOSThread()
 	w, err := webview.New(false)
 	if err != nil {
@@ -129,10 +162,48 @@ func runBrowser(_ string, _ string, _ bool) {
 	defer w.Destroy()
 	w.SetTitle("Triangulet Plus - Website")
 	w.SetSize(1100, 760, webview.HintNone)
+
+	var bridge *browserBridge
+	if addr != "" && key != "" {
+		bridge = &browserBridge{addr: addr, key: key}
+		bind := func(name string, fn any) bool {
+			if err := w.Bind(name, fn); err != nil {
+				messageBox("Triangulet Plus - Website", "Could not initialize the app connection ("+name+"): "+err.Error(), mbOK|mbIconWarning)
+				return false
+			}
+			return true
+		}
+		if !bind("bridgeDeliver", bridge.postResult) ||
+			!bind("bridgeSessionState", bridge.reportSessionState) ||
+			!bind("bridgeOpenerStatus", bridge.reportOpenerStatus) ||
+			!bind("bridgeReportPull", bridge.reportPull) {
+			return
+		}
+		_ = bridge.reportSessionState(false)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go func() {
+			for {
+				job, pollErr := bridgePoll(ctx, addr, key)
+				if pollErr != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					time.Sleep(150 * time.Millisecond)
+					continue
+				}
+				if job != nil {
+					script := bridgeScript(*job)
+					w.Dispatch(func() { w.Eval(script) })
+				}
+			}
+		}()
+	}
+
 	w.Navigate(trianguletSiteURL)
 
-	// Poll until the real site exposes its session. The token may live on the
-	// page object or in the tokenraw cookie; the injector supports both.
+	// The site can take time to finish login and its normal browser check.
+	// The bundled opener is added only after the page exposes its live session.
 	inject := buildBrowserOpenerInjection(capsuleOpenerScript)
 	go func() {
 		ticker := time.NewTicker(800 * time.Millisecond)

@@ -31,7 +31,7 @@ the app saves the password locally using Windows DPAPI protection. the sign-in h
 
 ## auto open
 
-**auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts Bmincs' opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
+**auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts website opener' opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
 
 ## dashboard and capsule modes
 
@@ -42,12 +42,12 @@ the mode selector also updates the capsule selected in the website opener:
 - **fixed** uses the capsule you select in the dashboard.
 - **next** advances to the next capsule after a mystical.
 - **hunt** chooses capsules using the app's mystical-odds ranking.
-- **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, Bmincs switches to Space.
+- **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, website opener switches to Space.
 - **wish** does the same for trians on your wishlist.
 
-Bmincs' opener delay is configured as **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
+website opener' opener delay is configured as **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
 
-successful Bmincs pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops Bmincs' opener. the auction page submits through the same signed-in website session.
+successful website opener pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops website opener' opener. the auction page submits through the same signed-in website session.
 
 closing the website window hides it in the system tray; it does not quit the app. reopen it from the account card or the tray menu.
 
@@ -80,6 +80,6 @@ the github release workflow builds the windows installer and portable files, plu
 
 ## ownership and credits
 
-the project is owned and maintained by **crysticatt**. Bmincs transferred ownership to crysticatt; the original capsule opener implementation is still credited to Bmincs and is included as `src/CapsuleOpener_MENU.js`.
+the project is maintained by **crysticatt**. the website opener is bundled in `src/CapsuleOpener_MENU.js`.
 
 this is an unofficial fan-made application and is not affiliated with triangulet or its owner. use it responsibly and follow the site's rules. the source is available under the mit license.

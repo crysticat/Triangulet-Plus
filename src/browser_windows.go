@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+	"unsafe"
 
 	webview "github.com/moxcomic/go-webview"
 	_ "github.com/moxcomic/go-webview/embedded"
@@ -15,8 +16,8 @@ import (
 
 const trianguletSiteURL = "https://tri.pengpowers.xyz"
 
-// launchBrowser starts a visible WebView2 session. Its same-origin fetch calls
-// can serve API requests after the user completes the site's verification.
+// launchBrowser opens the embedded site only when requested. The browser normally
+// starts hidden so the pack opener remains the main interface.
 func launchBrowser() {
 	b, err := ensureBrowserBridge()
 	if err != nil {
@@ -24,7 +25,7 @@ func launchBrowser() {
 		return
 	}
 	if b.isReady() {
-		messageBox("Triangulet Plus - Browser", "The Triangulet browser session is already connected. Complete verification there, then click Refresh in the opener.", mbOK|mbIconInformation)
+		showBrowserWindow()
 		return
 	}
 	exe, err := os.Executable()
@@ -33,7 +34,7 @@ func launchBrowser() {
 		return
 	}
 	cmd := exec.Command(filepath.Clean(exe), "--browser",
-		"--browser-bridge-addr", b.addr, "--browser-bridge-key", b.key)
+		"--browser-bridge-addr", b.addr, "--browser-bridge-key", b.key, "--browser-hidden")
 	if err := cmd.Start(); err != nil {
 		messageBox("Triangulet Plus", "Could not start the website browser: "+err.Error(), mbOK|mbIconWarning)
 		return
@@ -43,7 +44,7 @@ func launchBrowser() {
 
 // runBrowser is a visible, user-controlled browser. App API requests are sent
 // to the page's same-origin fetch only while this browser is connected.
-func runBrowser(addr, key string) {
+func runBrowser(addr, key string, hidden bool) {
 	w, err := webview.New(false)
 	if err != nil {
 		messageBox("Triangulet Plus - Browser", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)
@@ -76,5 +77,29 @@ func runBrowser(addr, key string) {
 		}()
 	}
 	w.Navigate(trianguletSiteURL)
+	if hidden {
+		w.Dispatch(func() { hideBrowserWindow() })
+	}
 	w.Run()
+}
+
+// browserWindowHandle finds the dedicated website window by its stable title.
+func browserWindowHandle() uintptr {
+	title := utf16Ptr("Triangulet Plus - Browser Session")
+	h, _, _ := pFindWindow.Call(uintptr(unsafe.Pointer(title)), 0)
+	runtime.KeepAlive(title)
+	return h
+}
+
+func showBrowserWindow() {
+	if h := browserWindowHandle(); h != 0 {
+		pShowWindow.Call(h, swShow)
+		pSetForegroundWindow.Call(h)
+	}
+}
+
+func hideBrowserWindow() {
+	if h := browserWindowHandle(); h != 0 {
+		pShowWindow.Call(h, swHide)
+	}
 }

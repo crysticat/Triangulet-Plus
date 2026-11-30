@@ -10,10 +10,10 @@ import (
 func TestQuoteWindowsArg(t *testing.T) {
 	cases := []struct{ in, want string }{
 		{"--tray", "--tray"},
-		{"", "\\\"\\\""},
-		{"C:\\\\Program Files\\\\Triangulet Plus\\\\app.exe", "\\\"C:\\\\Program Files\\\\Triangulet Plus\\\\app.exe\\\""},
-		{"a\\\"b", "\\\"a\\\\\\\"b\\\""},
-		{"C:\\\\path with space\\\\", "\\\"C:\\\\path with space\\\\\\\\\\\""},
+		{"", `""`},
+		{`C:\Program Files\Triangulet Plus\app.exe`, `"C:\Program Files\Triangulet Plus\app.exe"`},
+		{`a"b`, `"a\"b"`},
+		{`C:\path with space\`, `"C:\path with space\\"`},
 	}
 	for _, tc := range cases {
 		if got := quoteWindowsArg(tc.in); got != tc.want {
@@ -24,12 +24,12 @@ func TestQuoteWindowsArg(t *testing.T) {
 
 func TestWindowsUpdateHelperWaitsForOldProcess(t *testing.T) {
 	script, err := updateHelperScript(windowsUpdatePlan{
-		Target:   "C:\\\\Program Files\\\\Triangulet Plus\\\\TrianguletOpener.exe",
-		Source:   "C:\\\\Users\\\\test\\\\AppData\\\\update-new",
-		Staged:   "C:\\\\Program Files\\\\Triangulet Plus\\\\TrianguletOpener.exe.update-new",
+		Target:   `C:\Program Files\Triangulet Plus\TrianguletOpener.exe`,
+		Source:   `C:\Users\test\AppData\update-new`,
+		Staged:   `C:\Program Files\Triangulet Plus\TrianguletOpener.exe.update-new`,
 		ParentID: 1234,
 		Args:     []string{"--tray", "--updated"},
-		Log:      "C:\\\\Users\\\\test\\\\AppData\\\\update-helper-error.log",
+		Log:      `C:\Users\test\AppData\update-helper-error.log`,
 	})
 	if err != nil {
 		t.Fatal(err)

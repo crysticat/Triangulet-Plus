@@ -94,7 +94,7 @@ func buildBrowserOpenerInjection(script string) string {
 	})();`;
 }
 
-//go:embed
+//go:embed CapsuleOpener_MENU.js
 var capsuleOpenerScript string
 
 // launchBrowser starts or reveals the persistent website/opener window.

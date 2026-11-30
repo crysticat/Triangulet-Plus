@@ -235,8 +235,8 @@ func launchBrowser() {
 			pSetForegroundWindow.Call(h)
 			return
 		}
-		// A v58 browser process may still be open after the app was updated.
-		// It has no bridge poller, so replace it with the connected v59 WebView.
+		// A browser process from an older app version may still be open.
+		// It has no v60 bridge, so replace it with the connected WebView.
 		terminateBrowserProcess()
 		for i := 0; i < 20 && browserWindowHandle() != 0; i++ {
 			time.Sleep(50 * time.Millisecond)

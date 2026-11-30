@@ -112,7 +112,8 @@ var (
 			pShowWindow.Call(hwnd, 0)
 			return 0
 		}
-		return pCallWindowProc.Call(browserOldWndProc, hwnd, msg, wparam, lparam)
+		r, _, _ := pCallWindowProc.Call(browserOldWndProc, hwnd, msg, wparam, lparam)
+		return r
 	})
 	pBrowserSetWndProc = syscall.NewLazyDLL("user32.dll").NewProc("SetWindowLongPtrW")
 	pCallWindowProc    = syscall.NewLazyDLL("user32.dll").NewProc("CallWindowProcW")

@@ -85,6 +85,13 @@ func buildBrowserOpenerInjection(script string) string {
 				console.warn("Could not report the Triangulet website session", e);
 			}
 		}
+		if (tokenReady && !w.__triPlusSessionRefreshTimer) {
+			// tokenraw expires after about one hour; refresh before expiry.
+			w.__triPlusSessionRefreshTimer = w.setTimeout(function() {
+				console.info("Triangulet Plus refreshing the website session before token expiry.");
+				w.location.assign("/logout");
+			}, 59 * 60 * 1000 + 30 * 1000);
+		}
 		if (!tokenReady) {
 			w.__triPlusOpenerStatus = "waiting-for-session";
 			return;

@@ -45,6 +45,7 @@ func launchBrowser() {
 // runBrowser is the real website page. The original CapsuleOpener_MENU.js is
 // evaluated in this page's JavaScript context after the user has signed in.
 func runBrowser(_ string, _ string, _ bool) {
+	runtime.LockOSThread()
 	w, err := webview.New(false)
 	if err != nil {
 		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)

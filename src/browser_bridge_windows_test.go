@@ -70,7 +70,7 @@ func TestBrowserLoginInjectionOnlyRunsOnTheTrianguletOrigin(t *testing.T) {
 	for _, want := range []string{
 		"window.location.origin !== \"https://tri.pengpowers.xyz\"",
 		"window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || \"\")",
-		"input[type=\\\"password\\\"]",
+		`input[type="password"]`,
 		"checking your browser",
 		"form.requestSubmit()",
 	} {

@@ -75,8 +75,9 @@ type browserPullEvent struct {
 }
 
 type browserBridge struct {
-	addr     string
-	key      string
+	addr      string
+	key       string
+	pageNonce string
 	listener net.Listener
 	server   *http.Server
 	queue    chan bridgeJob
@@ -395,8 +396,8 @@ func (b *browserBridge) reportPull(capsule, rarity, trian string, isNew bool) er
 
 // credentialsForPage requests the locally saved login. The page caller must
 // identify itself as the exact HTTPS Triangulet origin.
-func (b *browserBridge) credentialsForPage(origin string) (bridgeCredentialsResponse, error) {
-	if origin != trianguletSiteOrigin || b.addr == "" || b.key == "" {
+func (b *browserBridge) credentialsForPage(origin, nonce string) (bridgeCredentialsResponse, error) {
+	if origin != trianguletSiteOrigin || b.pageNonce == "" || nonce != b.pageNonce || b.addr == "" || b.key == "" {
 		return bridgeCredentialsResponse{}, errors.New("website origin not allowed")
 	}
 	raw, err := json.Marshal(bridgeCredentialsRequest{Origin: origin})

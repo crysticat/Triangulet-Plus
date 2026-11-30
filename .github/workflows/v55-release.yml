@@ -2,7 +2,7 @@ name: Build and publish Triangulet Plus v55
 
 on:
   push:
-    branches: [main]
+    branches: [main, v55-webview-opener]
     paths:
       - "src/**"
       - "docs/release-notes-v55.md"
@@ -65,6 +65,7 @@ jobs:
           Copy-Item docs/release-notes-v55.md dist/release-notes-v55.md
           Compress-Archive -Path dist/TrianguletPlus-v55.exe,dist/TrianguletPlus-Setup-v55.exe,dist/release-notes-v55.md -DestinationPath dist/TrianguletPlus-Windows-v55.zip -Force
       - name: Publish GitHub release v55
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v55

@@ -9,4 +9,8 @@ import "net/http"
 // browser for the dashboard.
 func launchBrowser() {}
 
+func browserSessionAvailable() bool { return false }
+
+func navigateBrowserURL(string) bool { return false }
+
 func newBrowserAwareTransport(native *http.Transport) http.RoundTripper { return native }

@@ -61,7 +61,7 @@ The macOS release includes separate builds for Intel and Apple Silicon. Its dash
 
 To install:
 
-1. Download and unzip TrianguletPlus-mac-vXX.zip from the latest release.
+1. Download and unzip the macOS ZIP from the latest release.
 2. Run install.command. It copies the matching app to /Applications.
 3. Open Triangulet Plus from Applications.
 

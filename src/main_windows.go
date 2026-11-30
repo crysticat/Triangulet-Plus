@@ -429,9 +429,17 @@ func main() {
 	if bridgeErr != nil {
 		messageBox("Triangulet Plus", "Could not initialize the website connection: "+bridgeErr.Error(), mbOK|mbIconWarning)
 	} else {
+		bridge.getCredentials = func() (string, string) {
+			cfg := hub.cfg()
+			return cfg.Username, cfg.Password
+		}
 		bridge.onSession = func(ready bool) {
 			if ready {
-				go hub.Refresh() // load inventory, capsule odds and coins from the signed-in page
+				if hub.cfg().AutoStart {
+					startBrowserOpenerWhenReady(hub, bridge)
+				} else {
+					go hub.Refresh()
+				}
 			}
 		}
 		bridge.onPull = func(capsule string, result openResp) {

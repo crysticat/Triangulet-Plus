@@ -420,8 +420,6 @@ func main() {
 	}
 
 	hub = NewHub(dataDir())
-	go hub.watchClipboard(clipboardText)
-	go hub.serveTokens()
 	imgHub = hub
 	applyTheme(hub.cfg().Theme)
 	hub.applyUpd = applyUpdate

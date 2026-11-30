@@ -164,7 +164,32 @@ func bridgePoll(ctx context.Context,addr,key string) (*bridgeJob,error) {
 	var job bridgeJob; if err:=json.NewDecoder(io.LimitReader(resp.Body,1<<20)).Decode(&job); err!=nil{return nil,err}; return &job,nil
 }
 func bridgeScript(job bridgeJob) string {
-	raw,_:=json.Marshal(job)
-	const script = "(async()=>{const j=%s;try{const h=new Headers();for(const k of Object.keys(j.Headers||{})){h.set(k,(j.Headers[k]||[]).join(', '));}let body;if(j.Body){const s=atob(j.Body);const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);body=a;}const r=await fetch(j.URL,{method:j.Method,headers:h,body,credentials:'include',cache:'no-store',redirect:'follow'});const a=new Uint8Array(await r.arrayBuffer());let bin='';for(let i=0;i<a.length;i+=32768)bin+=String.fromCharCode(...a.subarray(i,Math.min(i+32768,a.length)));await window.bridgeDeliver(j.ID,JSON.stringify({Status:r.status,Headers:Object.fromEntries(r.headers.entries()),Body:btoa(bin)}));}catch(e){await window.bridgeDeliver(j.ID,JSON.stringify({Error:String(e)}));}})();"
-	return fmt.Sprintf(script,string(raw))
+	raw, _ := json.Marshal(job)
+	const script = "(async()=>{const j=%s;try{if(j.Method==='NAVIGATE'){if(!/^https:\\/\\/tri\\.pengpowers\\.xyz(?:\\/|$)/i.test(j.URL))throw new Error('blocked navigation host');window.location.assign(j.URL);await window.bridgeDeliver(j.ID,JSON.stringify({Status:200,Headers:{},Body:''}));return;}const h=new Headers();for(const k of Object.keys(j.Headers||{})){h.set(k,(j.Headers[k]||[]).join(', '));}if(window.triangulet&&window.triangulet.tokenraw)h.set('authorization',String(window.triangulet.tokenraw));let body;if(j.Body){const s=atob(j.Body);const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);body=a;}const r=await fetch(j.URL,{method:j.Method,headers:h,body,credentials:'include',cache:'no-store',redirect:'follow'});const a=new Uint8Array(await r.arrayBuffer());let bin='';for(let i=0;i<a.length;i+=32768)bin+=String.fromCharCode(...a.subarray(i,Math.min(i+32768,a.length)));await window.bridgeDeliver(j.ID,JSON.stringify({Status:r.status,Headers:Object.fromEntries(r.headers.entries()),Body:btoa(bin)}));}catch(e){await window.bridgeDeliver(j.ID,JSON.stringify({Error:String(e)}));}})();"
+	return fmt.Sprintf(script, string(raw))
+}
+
+func browserSessionAvailable() bool {
+	b := currentBrowserBridge()
+	return b != nil && b.isReady()
+}
+
+// navigateBrowserURL only permits the Triangulet site. A recognized opener reset
+// can bring the user to the site's own logout page without exposing a general URL bridge.
+func navigateBrowserURL(target string) bool {
+	u, err := url.Parse(target)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || !strings.EqualFold(u.Hostname(), "tri.pengpowers.xyz") {
+		return false
+	}
+	b := currentBrowserBridge()
+	if b == nil || !b.isReady() {
+		return false
+	}
+	job := bridgeJob{ID: strconv.FormatUint(b.nextID.Add(1), 10), Method: "NAVIGATE", URL: u.String()}
+	select {
+	case b.queue <- job:
+		return true
+	case <-time.After(2 * time.Second):
+		return false
+	}
 }

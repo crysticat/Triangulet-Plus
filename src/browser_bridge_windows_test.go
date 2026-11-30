@@ -21,3 +21,28 @@ func TestBrowserBridgeOnlyRoutesTrianguletHost(t *testing.T) {
 	if !isTrianguletRequest(good) { t.Fatal("Triangulet URL should be eligible for browser session") }
 	if isTrianguletRequest(other) { t.Fatal("unrelated host must not be routed through browser") }
 }
+
+
+func TestBrowserOpenerInjectionSupportsSignedInPageSession(t *testing.T) {
+	script := "(async function TrianguletOpener() { return true; })()"
+	got := buildBrowserOpenerInjection(script)
+	for _, want := range []string{
+		"tokenraw=",
+		"typeof triangulet !== \"undefined\"",
+		"waiting-for-session",
+		"return (async function TrianguletOpener() { return true; })()",
+		"__triPlusOpenerUI",
+		".catch(reportFailure)",
+		"triPlusOpenerError",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("browser opener injection missing %q", want)
+		}
+	}
+}
+
+func TestBrowserOpenerInjectionRejectsEmptyScript(t *testing.T) {
+	if got := buildBrowserOpenerInjection("  \n "); got != "" {
+		t.Fatalf("expected empty injection for empty script, got %q", got)
+	}
+}

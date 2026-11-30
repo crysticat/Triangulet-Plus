@@ -667,7 +667,11 @@ func handleClick(id string) {
 	case id == "show":
 		toggleShowPassword()
 	case id == "refresh":
-		launchBrowser()
+		if browserSessionAvailable() {
+			hub.Refresh()
+		} else {
+			launchBrowser()
+		}
 	case id == "start":
 		doToggle()
 	case id == "hide":

@@ -673,7 +673,7 @@ func (h *Hub) Snapshot() Snapshot {
 		}
 	}
 	s.WorkersRunning = run
-	s.Running = want || run > 0 || browserOpenerRunning() || browserOpenerRunning()
+	s.Running = want || run > 0 || browserOpenerRunning()
 	if len(s.Series) >= 2 {
 		n := len(s.Series)
 		span := 12

@@ -1,6 +1,20 @@
 name: Build and publish Triangulet Plus v61
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "README.md"
+      - "docs/release-notes-v61.md"
+      - ".github/workflows/v61-release.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "README.md"
+      - "docs/release-notes-v61.md"
+      - ".github/workflows/v61-release.yml"
   workflow_dispatch:
 
 permissions:
@@ -167,8 +181,6 @@ jobs:
             dist/TrianguletPlus-mac-v61.zip
             dist/TrianguletPlus-mac-amd64-v61
             dist/TrianguletPlus-mac-arm64-v61
-            dist/TrianguletPlus-mac-amd64-v61
-            dist/TrianguletPlus-mac-arm64-v61
           if-no-files-found: error
 
   publish:
@@ -203,3 +215,5 @@ jobs:
             dist/TrianguletOpener-v61.exe
             dist/TrianguletPlus-Windows-v61.zip
             dist/TrianguletPlus-mac-v61.zip
+            dist/TrianguletPlus-mac-amd64-v61
+            dist/TrianguletPlus-mac-arm64-v61

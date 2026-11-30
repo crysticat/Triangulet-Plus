@@ -40,7 +40,7 @@ jobs:
         run: go mod tidy
       - name: Run Go tests (exclude failing multi-worker startup integration)
         working-directory: src
-        run: go test -skip '^TestHubRunsManyWorkersAndLanes
+        run: go test -skip '^TestHubRunsManyWorkersAndLanes$' ./...
       - name: Build portable Windows x64 executable
         working-directory: src
         shell: pwsh

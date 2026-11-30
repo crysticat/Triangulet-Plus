@@ -633,8 +633,8 @@ func doToggle() {
 		messageBox("Triangulet Plus", "Pick a capsule first (or switch Mode to Hunt).", mbOK|mbIconInformation)
 		return
 	}
-	if !s.HasToken && !s.HasCreds {
-		messageBox("Triangulet Plus", "Log in first: enter your username and password and click Save and log in.", mbOK|mbIconInformation)
+	if !s.HasToken && !s.HasCreds && !browserSessionAvailable() {
+		messageBox("Triangulet Plus", "Sign in first: click Sign in in website, log in to Triangulet, then click Refresh.", mbOK|mbIconInformation)
 		return
 	}
 	hub.Start()
@@ -681,7 +681,7 @@ func handleClick(id string) {
 	c := hub.cfg()
 	switch {
 	case id == "login":
-		doLogin()
+		launchBrowser()
 	case id == "pastetoken":
 		if desc, err := hub.PasteToken(getClipboardText()); err != nil {
 			messageBox("Triangulet Plus", "Copy your token first, then press Paste token.\n\nOn the site (logged in): press F12, open Console, type  copy(triangulet.tokenraw)  and press Enter.\n\n"+err.Error(), mbOK|mbIconInformation)

@@ -130,6 +130,84 @@ func buildBrowserOpenerInjection(script string) string {
 	})();`;
 }
 
+// buildBrowserLoginInjection fills only Triangulet's real login page. It never
+// sends credentials to a login API and deliberately leaves Cloudflare checks manual.
+func buildBrowserLoginInjection() string {
+	return `(function() {
+		try {
+			if (window.location.origin !== "https://tri.pengpowers.xyz") return;
+			var path = window.location.pathname;
+			if (path !== "/" && path !== "/login" && path !== "/login/") return;
+			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
+			if (typeof window.bridgeGetCredentials !== "function") return;
+			window.__triPlusAutoLoginInFlight = true;
+			Promise.resolve(window.bridgeGetCredentials(window.location.origin)).then(function(creds) {
+				if (!creds || !creds.username || !creds.password) {
+					window.__triPlusAutoLoginInFlight = false;
+					return;
+				}
+				var bodyText = (document.body && document.body.innerText || "").toLowerCase();
+				var cloudflare = bodyText.indexOf("checking your browser") >= 0 ||
+					bodyText.indexOf("just a moment") >= 0 ||
+					!!document.querySelector("iframe[src*='challenges.cloudflare.com'], #challenge-form, .cf-challenge");
+				if (cloudflare) {
+					window.__triPlusAutoLoginInFlight = false;
+					return;
+				}
+				var password = document.querySelector('form input[type="password"]') ||
+					document.querySelector('input[type="password"]');
+				if (!password) {
+					window.__triPlusAutoLoginInFlight = false;
+					if (path === "/") window.location.assign("/login");
+					return;
+				}
+				var form = password.closest("form");
+				if (!form) {
+					window.__triPlusAutoLoginInFlight = false;
+					return;
+				}
+				var username = form.querySelector('input[name="name"], input[name="username"], input[name="user"], input[type="email"], #username, #name');
+				if (!username) {
+					username = Array.from(form.querySelectorAll("input")).find(function(input) {
+						var type = (input.type || "text").toLowerCase();
+						return type !== "password" && type !== "hidden" && type !== "submit" && type !== "checkbox";
+					});
+				}
+				if (!username) {
+					window.__triPlusAutoLoginInFlight = false;
+					return;
+				}
+				function setValue(input, value) {
+					var proto = input instanceof HTMLInputElement ? HTMLInputElement.prototype : Object.getPrototypeOf(input);
+					var setter = Object.getOwnPropertyDescriptor(proto, "value");
+					if (setter && setter.set) setter.set.call(input, value);
+					else input.value = value;
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+					input.dispatchEvent(new Event("change", { bubbles: true }));
+				}
+				setValue(username, creds.username);
+				setValue(password, creds.password);
+				window.__triPlusAutoLoginDone = true;
+				window.__triPlusAutoLoginInFlight = false;
+				var submit = form.querySelector('button[type="submit"], input[type="submit"]');
+				if (!submit) submit = Array.from(form.querySelectorAll("button")).find(function(button) {
+					return (button.type || "submit").toLowerCase() === "submit";
+				});
+				if (submit) submit.click();
+				else if (typeof form.requestSubmit === "function") form.requestSubmit();
+				else form.submit();
+				console.info("Triangulet Plus filled the website sign-in form.");
+			}).catch(function(error) {
+				window.__triPlusAutoLoginInFlight = false;
+				console.warn("Triangulet Plus could not fill the website sign-in form.", error);
+			});
+		} catch (error) {
+			window.__triPlusAutoLoginInFlight = false;
+			console.warn("Triangulet Plus sign-in helper stopped.", error);
+		}
+	})();`;
+}
+
 //go:embed CapsuleOpener_MENU.js
 var capsuleOpenerScript string
 
@@ -211,7 +289,8 @@ func runBrowser(addr, key string, _ bool) {
 		if !bind("bridgeDeliver", bridge.postResult) ||
 			!bind("bridgeSessionState", bridge.reportSessionState) ||
 			!bind("bridgeOpenerStatus", bridge.reportOpenerStatus) ||
-			!bind("bridgeReportPull", bridge.reportPull) {
+			!bind("bridgeReportPull", bridge.reportPull) ||
+			!bind("bridgeGetCredentials", bridge.credentialsForPage) {
 			return
 		}
 		_ = bridge.reportSessionState(false)
@@ -239,15 +318,64 @@ func runBrowser(addr, key string, _ bool) {
 
 	// The site can take time to finish login and its normal browser check.
 	// The bundled opener is added only after the page exposes its live session.
+	loginInject := buildBrowserLoginInjection()
 	inject := buildBrowserOpenerInjection(capsuleOpenerScript)
 	go func() {
 		ticker := time.NewTicker(800 * time.Millisecond)
 		defer ticker.Stop()
 		for range ticker.C {
-			w.Dispatch(func() { installBrowserCloseToTray(); w.Eval(inject) })
+			w.Dispatch(func() {
+				installBrowserCloseToTray()
+				w.Eval(loginInject)
+				w.Eval(inject)
+			})
 		}
 	}()
 	w.Run()
+}
+
+// startBrowserOpenerWhenReady refreshes the dashboard from the signed-in
+// website and starts Bmincs once the dashboard target is available.
+func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge) {
+	if !h.cfg().AutoStart {
+		return
+	}
+	go func() {
+		p := h.primary
+		if !browserSessionAvailable() {
+			return
+		}
+		if err := p.LoadCapsules(); err != nil {
+			p.logf("auto-open: could not load capsules: %v", err)
+			return
+		}
+		if err := p.SyncInventory(); err != nil {
+			p.logf("auto-open: could not load inventory: %v", err)
+			return
+		}
+		h.sync()
+		capsule := h.cfg().Capsule
+		if capsule == "" {
+			p.mu.Lock()
+			available := append([]string(nil), p.capsules...)
+			p.mu.Unlock()
+			if len(available) == 0 {
+				p.logf("auto-open: no capsules are available")
+				return
+			}
+			h.SelectCapsule(available[0])
+			capsule = available[0]
+		}
+		deadline := time.Now().Add(60 * time.Second)
+		for time.Now().Before(deadline) && browserSessionAvailable() {
+			if bridge.setCapsule(capsule) && bridge.setRunning(true) {
+				p.logf("auto-open: started Bmincs with capsule %s", capsule)
+				return
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+		p.logf("auto-open: Bmincs was not ready before the startup timeout")
+	}()
 }
 
 func setBrowserOpenerRunning(running bool) bool {

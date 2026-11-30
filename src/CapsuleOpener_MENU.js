@@ -50,6 +50,7 @@
     let inFlight = false;
     let renewalPending = false;
     let selectedPack = null;
+    let appRequestedRunning = null;
     let minimized = false;
 
     // === CREATE UI ===
@@ -240,6 +241,7 @@
         const token = currentSiteToken();
         if (!token) {
             running = false;
+            reportOpenerStatus(false);
             startBtn.disabled = false;
             stopBtn.disabled = true;
             throw new Error('No active Triangulet website session. Sign in in this window.');
@@ -258,6 +260,12 @@
         }
         return response;
     }
+
+    packSelect.addEventListener('change', () => {
+        selectedPack = packSelect.value || null;
+        addLogLine(selectedPack ? ('Selected pack: ' + selectedPack) : 'Pack cleared.');
+        if (selectedPack) applyAppRunningRequest();
+    });
 
     // FETCH PACKS
     try {
@@ -289,10 +297,7 @@
         return;
     }
 
-    packSelect.addEventListener('change', () => {
-        selectedPack = packSelect.value || null;
-        addLogLine(selectedPack ? `Selected pack: ${selectedPack}` : 'Pack cleared.');
-    });
+
 
     function renderCounts() {
         counts.innerHTML = '';
@@ -366,6 +371,7 @@
     openLoop();
 
     startBtn.addEventListener('click', () => {
+        appRequestedRunning = null;
         if (!selectedPack) return addLogLine('Select a capsule first.', 'error');
         running = true;
         reportOpenerStatus(true);
@@ -375,12 +381,28 @@
     });
 
     stopBtn.addEventListener('click', () => {
+        appRequestedRunning = null;
         running = false;
         reportOpenerStatus(false);
         startBtn.disabled = false;
         stopBtn.disabled = true;
         addLogLine('Opener stopped.');
     });
+
+    // Dashboard start/stop commands wait for a capsule if its selection is still syncing.
+    function applyAppRunningRequest() {
+        if (appRequestedRunning === null || !selectedPack) return false;
+        const wanted = appRequestedRunning;
+        appRequestedRunning = null;
+        if (wanted && !running) startBtn.click();
+        else if (!wanted && running) stopBtn.click();
+        return running === wanted;
+    }
+    window.__triPlusSetRunning = function(on) {
+        appRequestedRunning = !!on;
+        if (!selectedPack) return true;
+        return applyAppRunningRequest();
+    };
 
     // === DRAG BOX ===
     (function drag(el) {

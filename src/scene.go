@@ -159,8 +159,6 @@ func (p *painter) account() {
 	p.button("pastetoken", Rect{r.X + 232, r.Y + 64, 96, 24}, "Paste token", colCard, 1, 12)
 }
 
-}
-
 func (p *painter) modeCard() {
 	s, st := p.s, p.st
 	r := Rect{16, 170, 340, 172}

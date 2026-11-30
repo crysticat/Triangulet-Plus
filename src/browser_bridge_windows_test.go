@@ -31,6 +31,7 @@ func TestBrowserOpenerInjectionSupportsSignedInPageSession(t *testing.T) {
 		"typeof triangulet !== \"undefined\"",
 		"waiting-for-session",
 		"bridgeSessionState(tokenReady)",
+		"w.location.hostname.toLowerCase() !== \"tri.pengpowers.xyz\"",
 		"return (async function TrianguletOpener() { return true; })()",
 		"__triPlusOpenerUI",
 		".catch(reportFailure)",

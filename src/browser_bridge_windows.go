@@ -85,8 +85,9 @@ type browserBridge struct {
 	mu            sync.Mutex
 	pending       map[string]chan bridgeResult
 	readyAt       time.Time
-	sessionReady  bool
-	openerRunning bool
+	sessionReady       bool
+	openerRunning     bool
+	resumeAfterSession bool
 	openerStarted time.Time
 	nextID        atomic.Uint64
 
@@ -276,6 +277,9 @@ func (b *browserBridge) handleSession(w http.ResponseWriter, r *http.Request) {
 	changed := b.sessionReady != state.Ready
 	b.sessionReady = state.Ready
 	if !state.Ready {
+		if b.openerRunning {
+			b.resumeAfterSession = true
+		}
 		b.openerRunning = false
 		b.openerStarted = time.Time{}
 	}
@@ -329,6 +333,14 @@ func (b *browserBridge) handlePull(w http.ResponseWriter, r *http.Request) {
 		callback(event.Capsule, openResp{Rarity: event.Rarity, Trian: event.Trian, New: event.New})
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (b *browserBridge) takeResumeAfterSession() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	resume := b.resumeAfterSession
+	b.resumeAfterSession = false
+	return resume
 }
 
 func (b *browserBridge) isReady() bool {

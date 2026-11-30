@@ -444,7 +444,7 @@
     const footer = document.createElement('div');
     footer.style.marginTop = '6px';
     footer.style.fontSize = '11px';
-    footer.innerHTML = `Owned and maintained by <a href="https://github.com/crysticatt" target="_blank" style="color:#6cf">crysticatt</a> · original code by <a href="https://github.com/bmincsfr/Triangulet" target="_blank" style="color:#6cf">Bmincs</a>`;
+    footer.innerHTML = `Owned and maintained by <a href="https://github.com/crysticatt" target="_blank" style="color:#6cf">crysticatt</a>`;
     content.appendChild(footer);
 
     console.log('%cTriangulet opener loaded', 'font-size:16px;color:green');

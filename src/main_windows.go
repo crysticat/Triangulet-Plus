@@ -489,7 +489,9 @@ func main() {
 	go RunDiscord(hub, dialDiscord, 15*time.Second, stopDiscord)
 	go KeepAwakeLoop(hub, 20*time.Second, make(chan struct{}))
 
-	// start opening on launch if there is a saved login
+	// Capsule opening is handled by the original website script in the embedded browser.
+	// Do not auto-login or run the legacy native API opener in the background.
+
 	go func() {
 		c := hub.cfg()
 		if c.Username == "" && c.Token == "" {

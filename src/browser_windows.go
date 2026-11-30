@@ -3,13 +3,14 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"sync"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -34,12 +35,6 @@ func buildBrowserOpenerInjection(script string) string {
 	return `(function() {
 		if (!document.body) return;
 		var w = window;
-		if (w.__triPlusOpenerUI && w.__triPlusOpenerUI.isConnected) {
-			w.__triPlusOpenerStatus = "ready";
-			return;
-		}
-		if (w.__triPlusOpenerInjected) return;
-
 		var tokenReady = false;
 		try {
 			var site = w.triangulet || (typeof triangulet !== "undefined" ? triangulet : null);
@@ -53,10 +48,28 @@ func buildBrowserOpenerInjection(script string) string {
 				});
 			} catch (_) {}
 		}
+
+		// Keep the dashboard informed when the website session appears or expires.
+		if (w.__triPlusSessionReady !== tokenReady) {
+			w.__triPlusSessionReady = tokenReady;
+			try {
+				if (typeof w.bridgeSessionState === "function") {
+					var stateResult = w.bridgeSessionState(tokenReady);
+					if (stateResult && typeof stateResult.catch === "function") stateResult.catch(console.error);
+				}
+			} catch (e) {
+				console.warn("Could not report the Triangulet website session", e);
+			}
+		}
 		if (!tokenReady) {
 			w.__triPlusOpenerStatus = "waiting-for-session";
 			return;
 		}
+		if (w.__triPlusOpenerUI && w.__triPlusOpenerUI.isConnected) {
+			w.__triPlusOpenerStatus = "ready";
+			return;
+		}
+		if (w.__triPlusOpenerInjected) return;
 
 		w.__triPlusOpenerInjected = true;
 		w.__triPlusOpenerStatus = "starting";

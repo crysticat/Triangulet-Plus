@@ -172,9 +172,19 @@ func (h *Hub) Refresh() {
 			return
 		}
 		if p.hasToken() || browserSessionAvailable() {
-			_ = p.LoadCapsules()
-			_ = p.SyncInventory()
-			h.sync()
+			loadErr := p.LoadCapsules()
+			syncErr := p.SyncInventory()
+			if loadErr == nil && syncErr == nil {
+				h.mu.Lock()
+				ws := append([]*App(nil), h.workers...)
+				h.mu.Unlock()
+				for _, w := range ws {
+					w.mu.Lock()
+					w.wrongLogin = false
+					w.mu.Unlock()
+				}
+				h.sync()
+			}
 		}
 	}()
 }

@@ -38,12 +38,16 @@ func DrawScene(c *Canvas, s Snapshot, st *UIState) Frame {
 
 	p.header()
 	p.account()
-	p.modeCard()
-	p.speedCard()
-	p.startRow()
-
-	p.tiles()
-	p.tabs()
+	if websiteOpenerMode() {
+		p.websitePage()
+		p.startRow()
+	} else {
+		p.modeCard()
+		p.speedCard()
+		p.startRow()
+		p.tiles()
+		p.tabs()
+	}
 	return f
 }
 
@@ -95,15 +99,66 @@ func (p *painter) header() {
 }
 
 func (p *painter) account() {
+	if websiteOpenerMode() {
+		r := Rect{16, 66, 340, 96}
+		p.card(r, colCard)
+		p.label(r.X+12, r.Y+8, "website session")
+		p.text(Rect{r.X + 12, r.Y + 28, r.W - 24, 18},
+			"sign in on triangulet in the website window", 12, false, colMuted, 0)
+		p.text(Rect{r.X + 12, r.Y + 47, r.W - 24, 14},
+			"the original capsule opener runs there", 11, false, colDim, 0)
+		p.button("login", Rect{r.X + 12, r.Y + 66, r.W - 24, 22},
+			"open website", colAccent, 0, 12)
+		return
+	}
+	s, st := p.s, p.st
 	r := Rect{16, 66, 340, 96}
 	p.card(r, colCard)
-	p.label(r.X+12, r.Y+8, "website session")
-	p.text(Rect{r.X + 12, r.Y + 28, r.W - 24, 18},
-		"sign in on triangulet in the website window", 12, false, colMuted, 0)
-	p.text(Rect{r.X + 12, r.Y + 47, r.W - 24, 14},
-		"the original capsule opener runs there", 11, false, colDim, 0)
-	p.button("login", Rect{r.X + 12, r.Y + 66, r.W - 24, 22},
-		"open website", colAccent, 0, 12)
+	p.label(r.X+12, r.Y+8, "ACCOUNT")
+	desc := "not logged in"
+	switch {
+	case s.TokenDesc != "":
+		desc = s.TokenDesc
+	case s.HasCreds:
+		desc = "token is fetched automatically"
+	}
+	// switcher: < > + - (previous / next saved login, add a new one, remove this one)
+	bw, bx := 22, r.X+r.W-12
+	for i, b := range []struct{ id, txt string }{{"acct-", "-"}, {"acctnew", "+"}, {"acct>", ">"}, {"acct<", "<"}} {
+		rc := Rect{bx - (i+1)*bw - i*3, r.Y + 5, bw, 20}
+		on := b.id == "acct<" || b.id == "acct>"
+		if on && len(s.AcctNames) < 2 {
+			p.c.RoundRect(rc, 6, colCard)
+			p.text(rc, b.txt, 12, false, colDim.Op(0.5), 1)
+			continue
+		}
+		if b.id == "acct-" && s.AcctIdx < 0 {
+			p.c.RoundRect(rc, 6, colCard)
+			p.text(rc, b.txt, 12, false, colDim.Op(0.5), 1)
+			continue
+		}
+		p.button(b.id, rc, b.txt, colCard, 1, 12)
+	}
+	if len(s.AcctNames) > 1 && s.AcctIdx >= 0 {
+		desc = fmt.Sprintf("login %d of %d", s.AcctIdx+1, len(s.AcctNames))
+	}
+	p.text(Rect{r.X + 70, r.Y + 8, r.W - 70 - 12 - 4*bw - 12, 16}, desc, 11, false, colDim, 2)
+	uf := Rect{r.X + 12, r.Y + 28, 150, 30}
+	pf := Rect{uf.X + 158, uf.Y, 158, 30}
+	p.field(uf, "user")
+	p.field(pf, "pass")
+	p.f.Edits["user"] = Rect{uf.X + 9, uf.Y + 7, uf.W - 18, 16}
+	p.f.Edits["pass"] = Rect{pf.X + 9, pf.Y + 7, pf.W - 18 - 36, 16}
+	show := Rect{pf.X + pf.W - 40, pf.Y + 3, 36, 24}
+	if h := st.hv("show"); h > 0.01 {
+		p.c.RoundRect(show, 6, colAccent.Op(0.25*h))
+	}
+	p.text(show, map[bool]string{false: "show", true: "hide"}[st.ShowPass], 11, false, colMuted, 1)
+	p.f.hit(show, "show")
+	p.button("login", Rect{r.X + 12, r.Y + 64, 216, 24}, "Sign in on website", colAccent, 0, 13)
+	p.button("pastetoken", Rect{r.X + 232, r.Y + 64, 96, 24}, "Paste token", colCard, 1, 12)
+}
+
 }
 
 func (p *painter) modeCard() {
@@ -320,4 +375,57 @@ func (p *painter) tabs() {
 func trimFloat(v float64) string {
 	s := fmt.Sprintf("%.3f", v)
 	return strings.TrimRight(strings.TrimRight(s, "0"), ".")
+}
+
+
+func (p *painter) websitePage() {
+	r := Rect{388, 14, 556, 514}
+	p.card(r, colCard)
+	if p.st.Settings {
+		p.websiteSettings(r)
+		return
+	}
+	x := r.X + 24
+	w := r.W - 48
+	p.text(Rect{x, r.Y + 32, w, 30}, "the website is the opener", 21, true, colText, 0)
+	p.text(Rect{x, r.Y + 80, w, 42},
+		"sign in to triangulet in the website window, then choose a capsule and start opening in the original capsule opener panel.", 13, false, colMuted, 0)
+	p.text(Rect{x, r.Y + 150, w, 18}, "session handling", 13, true, colGood, 0)
+	p.text(Rect{x, r.Y + 176, w, 50},
+		"the opener reads the current website token for every request. when the site asks for a session reset, it stops and opens the site's logout page.", 12, false, colMuted, 0)
+	p.text(Rect{x, r.Y + 260, w, 18}, "this window", 13, true, colGood, 0)
+	p.text(Rect{x, r.Y + 286, w, 42},
+		"use this panel for app appearance and updates. capsule selection, opening speed, and pull logs stay in the website window.", 12, false, colMuted, 0)
+	p.button("login", Rect{x, r.Y + 378, 170, 34}, "show website", colAccent, 0, 13)
+}
+
+func (p *painter) websiteSettings(r Rect) {
+	if p.st.ThemeEdit {
+		p.viewThemeEditor(r)
+		return
+	}
+	x, w := r.X+24, r.W-48
+	p.text(Rect{x, r.Y + 24, 240, 24}, "app settings", 18, true, colText, 0)
+	p.text(Rect{r.X + r.W - 214, r.Y + 30, 190, 16}, "version "+appVersion, 11, false, colDim, 2)
+
+	p.label(x, r.Y+82, "appearance")
+	p.seg("theme", Rect{x, r.Y + 108, 220, 30}, []string{"dark", "light", "blue"}, themeIndex(p.s.Theme))
+	p.button("themeedit", Rect{x + 232, r.Y + 108, 150, 30}, "custom themes", colCard, 1, 11)
+
+	p.label(x, r.Y+172, "updates")
+	note := p.s.UpdateNote
+	switch {
+	case p.s.UpdateVer != "":
+		note = "version " + p.s.UpdateVer + " is available"
+	case note == "":
+		note = "you are on version " + appVersion
+	}
+	p.text(Rect{x, r.Y + 196, w, 18}, note, 11, false, colMuted, 0)
+	p.button("chkupd", Rect{x, r.Y + 226, 140, 28}, "check for updates", colCard, 1, 11)
+	p.toggle("updcheck", Rect{x, r.Y + 270, 210, 28}, "look for updates", !p.s.NoUpdateCheck)
+	p.toggle("autoupd", Rect{x + 220, r.Y + 270, 250, 28}, "install updates when hidden", p.s.AutoUpdate)
+
+	p.label(x, r.Y+332, "diagnostics")
+	p.text(Rect{x, r.Y + 356, w, 32}, "export a local support log if something is not working.", 11, false, colMuted, 0)
+	p.button("exportdebug", Rect{x, r.Y + 394, 150, 28}, "export debug log", colCard, 1, 11)
 }

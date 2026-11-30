@@ -364,6 +364,7 @@ func trayWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		case 4:
 			launchBrowser()
 		case 3:
+			terminateBrowserProcess()
 			hub.Close()
 			hub.primary.SaveStats()
 			pDestroyWindow.Call(hwnd)

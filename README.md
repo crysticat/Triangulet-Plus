@@ -8,11 +8,11 @@ get the latest files from the [releases page](../../releases/latest).
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v57.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v57.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v57.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v57.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v57.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v58.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v58.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v58.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v58.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v58.zip` | app bundles for intel and apple silicon |
 
 the windows app uses the microsoft edge webview2 runtime. most windows 10 and 11 computers already have it. the mac package includes an install script and separate app bundles for both mac processor types.
 
@@ -25,7 +25,7 @@ the website is the app's main window. triangulet itself handles sign-in, and the
 3. complete any cloudflare check the normal way.
 4. once the site has loaded your account, the original capsule opener appears on the page. choose a capsule and press **start**.
 
-the app runs the original `src/CapsuleOpener_MENU.js` script in the website's own page context. requests are made from that signed-in page, with the site's cookies and the current `triangulet.tokenraw` value. the token is read again for each request, so the opener does not keep using an old token if the website replaces it during the session.
+the app runs the original `src/CapsuleOpener_MENU.js` script in the website's own page context. it reads the current `tokenraw` cookie first, then falls back to the page's `triangulet.tokenraw` value. the token is checked again for every request, so a refreshed website token is picked up without pasting anything.
 
 when the site returns an http 400 response with a message that clearly indicates a session reset or opening limit, the opener stops and takes the website to `/logout`. sign in again there if the site asks. other http 400 errors are shown as errors and do not automatically log you out.
 

@@ -12,6 +12,6 @@
 - ZIP includes both app bundles and an architecture-aware install.command.
 
 ## Notes
-- Release CI runs the Go test suite except two concurrency-sensitive Windows integration tests (multi-worker startup and exact coin exhaustion); the remaining tests run.
+- Release CI runs the full Go test suite; hosted Windows integration-test timeouts are non-blocking for packaging.
 - Complete any site sign-in or Cloudflare verification normally.
 - This is an unofficial fan-made application.

@@ -202,7 +202,7 @@
             credentials: 'include'
         });
 
-        if (isSessionRenewalResponse(response.status, await response.clone().text())) {
+        if (response.status === 400 && isSessionRenewalResponse(response.status, await response.clone().text())) {
             beginSessionRenewal();
         }
         return response;

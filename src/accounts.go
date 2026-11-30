@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 )
 
@@ -36,6 +37,21 @@ func (p *CoinPool) reset() {
 	p.mu.Lock()
 	p.v = -1
 	p.mu.Unlock()
+}
+
+// SaveWebsiteCredentials saves the login used to fill the real website sign-in form.
+// The config writer protects the password with DPAPI on Windows and Keychain on macOS.
+func (h *Hub) SaveWebsiteCredentials(user, pass string) error {
+	user = strings.TrimSpace(user)
+	if user == "" || pass == "" {
+		return errors.New("enter both a username and a password")
+	}
+	h.update(func(c *Config) {
+		c.Username = user
+		c.Password = pass
+		c.Accounts = upsertAccount(c.Accounts, user, pass)
+	})
+	return nil
 }
 
 // Accounts returns the saved logins and which one is active.

@@ -8,8 +8,8 @@ import (
 	"runtime"
 )
 
-// The release file for a Mac is a bare program named like TrianguletOpener-mac-arm64-v36
-// (or -amd64-) next to the .zip that people download by hand.
+// The release file for a Mac is a bare program named like TrianguletPlus-mac-arm64-v61
+// (or -amd64-) alongside the .app bundle ZIP.
 var macAsset = regexp.MustCompile(`^Triangulet(Opener|Plus)-mac-` + runtime.GOARCH + `-v[0-9.]+$`)
 
 var assetMatch = func(name string) bool { return macAsset.MatchString(name) }

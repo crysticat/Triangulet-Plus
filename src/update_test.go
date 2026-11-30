@@ -42,6 +42,39 @@ func assetFor() string {
 	return "TrianguletOpener-mac-" + runtime.GOARCH + "-v99"
 }
 
+func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
+	switch runtime.GOOS {
+	case "windows":
+		for _, name := range []string{"TrianguletOpener-v61.exe", "TrianguletPlus-v61.exe"} {
+			if !assetMatch(name) {
+				t.Errorf("Windows updater does not recognize release asset %q", name)
+			}
+		}
+	case "darwin":
+		name := "TrianguletPlus-mac-" + runtime.GOARCH + "-v61"
+		if !assetMatch(name) {
+			t.Fatalf("Mac updater does not recognize release asset %q", name)
+		}
+	}
+}
+
+func TestAllowedUpdateHost(t *testing.T) {
+	for _, host := range []string{
+		"https://github.com/crysticatt/Triangulet-Plus/releases/download/v61/TrianguletPlus-v61.exe",
+		"https://release-assets.githubusercontent.com/file",
+		"https://objects.githubusercontent.com/file",
+	} {
+		if !allowedUpdateHost(host) {
+			t.Errorf("expected GitHub asset host to be allowed: %s", host)
+		}
+	}
+	for _, host := range []string{"http://github.com/file", "https://example.com/file"} {
+		if allowedUpdateHost(host) {
+			t.Errorf("unexpected update host allowed: %s", host)
+		}
+	}
+}
+
 func TestUpdateCheckAndDownload(t *testing.T) {
 	prog := fakeProgram()
 	sum := sha256.Sum256(prog)

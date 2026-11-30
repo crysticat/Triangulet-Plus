@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const appVersion = "60"
+const appVersion = "61"
 
 var tabNames = []string{"Trians", "Stats", "Hunt", "Log", "History", "Auction", "Luck", "Wishlist"}
 

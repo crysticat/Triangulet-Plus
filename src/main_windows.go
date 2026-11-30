@@ -488,8 +488,8 @@ func main() {
 	createPanel()
 	stopBrowserSync := make(chan struct{})
 	go syncBrowserCapsule(hub, stopBrowserSync)
-	// The dashboard is the app window; the signed-in website hosts Bmincs' opener.
-	launchBrowser()
+	// The dashboard is the app window; keep the signed-in website hidden in the background.
+	launchBrowserHidden()
 
 	go func() { // after an update: show what is new, once
 		time.Sleep(2500 * time.Millisecond)

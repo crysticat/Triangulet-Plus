@@ -15,6 +15,7 @@ import (
 
 // loginServer only knows POST <path> with {<field>: user, password: pass}.
 func loginServer(path, field, user, pass, token string, opens *int64) *httptest.Server {
+	resetCloudflareGate()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == path && r.Method == "POST":

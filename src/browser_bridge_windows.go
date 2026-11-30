@@ -451,7 +451,7 @@ func (b *browserBridge) postResult(id, payload string) error {
 	return nil
 }
 
-// setCapsule changes Bmincs' actual capsule selection in the signed-in website.
+// setCapsule changes website opener' actual capsule selection in the signed-in website.
 // The script stores the requested value if its capsule list has not loaded yet.
 func (b *browserBridge) setCapsule(capsule string) bool {
 	if capsule == "" || !b.isReady() || !b.hasSession() {
@@ -482,7 +482,7 @@ func (b *browserBridge) setCapsule(capsule string) bool {
 	return result.Status >= 200 && result.Status < 300 && result.Error == ""
 }
 
-// setRunning controls Bmincs' own Start/Stop buttons from the restored dashboard.
+// setRunning controls website opener' own Start/Stop buttons from the restored dashboard.
 func (b *browserBridge) setRunning(running bool) bool {
 	if !b.isReady() || !b.hasSession() {
 		return false

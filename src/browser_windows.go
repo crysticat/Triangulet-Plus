@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	_ "embed"
 	"os"
 	"os/exec"
@@ -141,7 +143,7 @@ func buildBrowserLoginInjection() string {
 			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
 			if (typeof window.bridgeGetCredentials !== "function") return;
 			window.__triPlusAutoLoginInFlight = true;
-			Promise.resolve(window.bridgeGetCredentials(window.location.origin)).then(function(creds) {
+			Promise.resolve(window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || "")).then(function(creds) {
 				if (!creds || !creds.username || !creds.password) {
 					window.__triPlusAutoLoginInFlight = false;
 					return;
@@ -278,7 +280,14 @@ func runBrowser(addr, key string, _ bool) {
 
 	var bridge *browserBridge
 	if addr != "" && key != "" {
-		bridge = &browserBridge{addr: addr, key: key}
+		nonceBytes := make([]byte, 32)
+		if _, err := rand.Read(nonceBytes); err != nil {
+			messageBox("Triangulet Plus - Website", "Could not prepare secure sign-in autofill.", mbOK|mbIconWarning)
+			return
+		}
+		pageNonce := hex.EncodeToString(nonceBytes)
+		bridge = &browserBridge{addr: addr, key: key, pageNonce: pageNonce}
+		w.Init(`if (window.location.origin === "https://tri.pengpowers.xyz") { window.__triPlusLoginNonce = "` + pageNonce + `"; }`)
 		bind := func(name string, fn any) bool {
 			if err := w.Bind(name, fn); err != nil {
 				messageBox("Triangulet Plus - Website", "Could not initialize the app connection ("+name+"): "+err.Error(), mbOK|mbIconWarning)

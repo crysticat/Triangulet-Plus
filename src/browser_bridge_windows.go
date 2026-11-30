@@ -185,6 +185,7 @@ func navigateBrowserURL(target string) bool {
 	if b == nil || !b.isReady() {
 		return false
 	}
+	showBrowserWindow()
 	job := bridgeJob{ID: strconv.FormatUint(b.nextID.Add(1), 10), Method: "NAVIGATE", URL: u.String()}
 	select {
 	case b.queue <- job:

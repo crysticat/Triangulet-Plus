@@ -13,5 +13,6 @@
 - ZIP includes both app bundles and an architecture-aware install.command.
 
 ## Notes
+- Release CI skips the Windows multi-worker startup integration test that currently stalls on the hosted runner; the remaining Go tests are run.
 - Complete any site sign-in or Cloudflare verification normally.
 - This is an unofficial fan-made application.

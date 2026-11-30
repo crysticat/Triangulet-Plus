@@ -215,6 +215,32 @@ func runBrowser(addr, key string, _ bool) {
 	w.Run()
 }
 
+// syncBrowserCapsule mirrors the capsule selected by the dashboard into Bmincs'
+// dropdown. Least, Wishlist, Hunt and Next therefore use the same target in both UIs.
+func syncBrowserCapsule(h *Hub, stop <-chan struct{}) {
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	last := ""
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+			if !browserSessionAvailable() {
+				last = ""
+				continue
+			}
+			capsule := h.cfg().Capsule
+			if capsule == "" || capsule == last {
+				continue
+			}
+			if bridge := currentBrowserBridge(); bridge != nil && bridge.setCapsule(capsule) {
+				last = capsule
+			}
+		}
+	}
+}
+
 // browserWindowHandle finds the website window by its stable title.
 func browserWindowHandle() uintptr {
 	title := utf16Ptr("Triangulet Plus - Website")

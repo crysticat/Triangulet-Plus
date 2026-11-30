@@ -129,9 +129,9 @@ func TestCredentialsForPageRequiresTheWebViewNonce(t *testing.T) {
 	}
 }
 
-func TestBmincsTimerAndOwnershipCredit(t *testing.T) {
+func Testwebsite openerTimerAndOwnershipCredit(t *testing.T) {
 	if !strings.Contains(capsuleOpenerScript, "const OPEN_DELAY = 0.01;") {
-		t.Fatal("Bmincs delay must be configured to 0.01 ms")
+		t.Fatal("website opener delay must be configured to 0.01 ms")
 	}
 	if !strings.Contains(capsuleOpenerScript, "Owned and maintained by") ||
 		!strings.Contains(capsuleOpenerScript, "crysticatt") {

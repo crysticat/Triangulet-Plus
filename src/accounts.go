@@ -46,14 +46,26 @@ func (h *Hub) SaveWebsiteCredentials(user, pass string) error {
 	if user == "" || pass == "" {
 		return errors.New("enter both a username and a password")
 	}
+	current := h.cfg()
+	changed := !strings.EqualFold(current.Username, user) || current.Password != pass
 	h.update(func(c *Config) {
-		if !strings.EqualFold(c.Username, user) || c.Password != pass {
+		if changed {
 			c.Token = "" // do not keep using a token from a different or outdated saved login
 		}
 		c.Username = user
 		c.Password = pass
 		c.Accounts = upsertAccount(c.Accounts, user, pass)
 	})
+	if changed {
+		p := h.primary
+		p.mu.Lock()
+		p.inv = nil
+		p.hasAcct, p.acctCoins, p.acctOpened = false, 0, 0
+		p.wrongLogin = false
+		p.mu.Unlock()
+		h.pool.reset()
+		h.sync()
+	}
 	return nil
 }
 

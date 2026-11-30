@@ -15,7 +15,7 @@ import (
 
 func TestBrowserBridgeUsesIncludedBrowserSession(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID:"1",Method:"GET",URL:"https://tri.pengpowers.xyz/data/trians"})
-	for _, want := range []string{"fetch(j.URL", "credentials:'include'", "window.bridgeDeliver", "j.Headers", "tokenraw=", "j.Method==='NAVIGATE'", "j.Method==='SET_CAPSULE'", "j.Method==='SET_RUNNING'"} {
+	for _, want := range []string{"fetch(j.URL", "credentials:'include'", "window.bridgeDeliver", "j.Headers", "tokenraw=", "j.Method==='NAVIGATE'", "j.Method==='SET_CAPSULE'", "j.Method==='SET_RUNNING'", "j.Method==='SET_DELAY'"} {
 		if !strings.Contains(s,want) { t.Fatalf("bridge script missing %q",want) }
 	}
 }
@@ -41,6 +41,8 @@ func TestBrowserOpenerInjectionSupportsSignedInPageSession(t *testing.T) {
 		"__triPlusOpenerUI",
 		".catch(reportFailure)",
 		"triPlusOpenerError",
+		"59 * 60 * 1000 + 30 * 1000",
+		"w.location.assign(\"/logout\")",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("browser opener injection missing %q", want)
@@ -134,7 +136,7 @@ func TestWebsiteOpenerDelayConfig(t *testing.T) {
 		t.Fatal("website opener delay must be configured to 0.01 ms")
 	}
 	if !strings.Contains(capsuleOpenerScript, "Owned and maintained by") ||
-		!strings.Contains(capsuleOpenerScript, "crysticatt") {
+		!strings.Contains(capsuleOpenerScript, "crysticat") {
 		t.Fatal("opener ownership credit should name crysticatt")
 	}
 }

@@ -3,11 +3,28 @@
     const OPEN_DELAY = 1150;
     const API_PACKS = '/data/trians';
     const API_OPEN = '/api/open';
-    const AUTH = typeof triangulet !== 'undefined' ? triangulet.tokenraw : null;
+    const SESSION_RENEWAL_MESSAGES = [
+        'cannot open more', "can't open more", 'cannot open any more', "can't open any more",
+        'no more capsules', 'no more opens', 'open limit reached', 'opening limit reached',
+        'maximum opens reached', 'session expired', 'session has expired', 're-login',
+        'relogin', 'logout and login', 'log out and log in', 'please logout', 'login again'
+    ];
 
-    if (!AUTH) {
+    // Read the token from the live website object for each request. The site can
+    // replace tokenraw while this opener is running, so never cache it here.
+    function currentSiteToken() {
+        try {
+            const site = window.triangulet || (typeof triangulet !== 'undefined' ? triangulet : null);
+            const token = site && site.tokenraw;
+            return token ? String(token).trim() : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    if (!currentSiteToken()) {
         console.error('triangulet.tokenraw not found. Aborting.');
-        alert('triangulet.tokenraw not found. Make sure you run this where triangulet is defined.');
+        alert('triangulet.tokenraw not found. Make sure you are signed in to Triangulet in this window.');
         return;
     }
 
@@ -18,6 +35,7 @@
     let opened = 0;
     let running = false;
     let inFlight = false;
+    let renewalPending = false;
     let selectedPack = null;
     let minimized = false;
 
@@ -150,9 +168,49 @@
         logs.scrollTop = logs.scrollHeight;
     }
 
+    function isSessionRenewalResponse(status, body) {
+        if (status !== 400) return false;
+        const message = String(body || '').toLowerCase();
+        return SESSION_RENEWAL_MESSAGES.some(phrase => message.includes(phrase));
+    }
+
+    function beginSessionRenewal() {
+        if (renewalPending) return;
+        renewalPending = true;
+        running = false;
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        addLogLine('The site requested a session reset. Opening /logout…', 'error');
+        console.warn('Triangulet requested a website session reset; navigating to /logout.');
+        window.setTimeout(() => window.location.assign('/logout'), 600);
+    }
+
+    async function websiteRequest(url, options = {}) {
+        const token = currentSiteToken();
+        if (!token) {
+            running = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            throw new Error('No active Triangulet website session. Sign in in this window.');
+        }
+
+        const headers = new Headers(options.headers || {});
+        headers.set('authorization', token);
+        const response = await fetch(url, {
+            ...options,
+            headers,
+            credentials: 'include'
+        });
+
+        if (isSessionRenewalResponse(response.status, await response.clone().text())) {
+            beginSessionRenewal();
+        }
+        return response;
+    }
+
     // FETCH PACKS
     try {
-        const res = await fetch(API_PACKS, { headers: { Accept: 'application/json', authorization: AUTH, 'Content-Type': 'application/json' } });
+        const res = await websiteRequest(API_PACKS, { headers: { Accept: 'application/json', 'Content-Type': 'application/json' } });
         if (!res.ok) throw new Error(`Failed to fetch packs: ${res.status}`);
         const data = await res.json();
         packSelect.innerHTML = '';
@@ -214,9 +272,9 @@
         if (inFlight) return;
         inFlight = true;
         try {
-            const res = await fetch(API_OPEN, {
+            const res = await websiteRequest(API_OPEN, {
                 method: 'POST',
-                headers: { Accept: 'application/json', authorization: AUTH, 'Content-Type': 'application/json' },
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
                 body: JSON.stringify({ capsule: selectedPack })
             });
             if (!res.ok) throw new Error('Open failed: ' + res.status);
@@ -234,7 +292,7 @@
                 console.log(response);
             }
         } catch (err) {
-            addLogLine('Open error: ' + err.message, 'error');
+            if (!renewalPending) addLogLine('Open error: ' + err.message, 'error');
             console.error(err);
         } finally {
             inFlight = false;

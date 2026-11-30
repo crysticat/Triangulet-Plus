@@ -618,20 +618,39 @@ func doLogin() {
 }
 
 func doToggle() {
-	launchBrowser()
-	if !browserSessionAvailable() {
-		messageBox("Triangulet Plus", "Sign in to Triangulet in the website window first. The app will then start and stop Bmincs' opener from this button.", mbOK|mbIconInformation)
+	if browserOpenerRunning() {
+		if !setBrowserOpenerRunning(false) {
+			messageBox("Triangulet Plus", "The website opener could not be stopped. Show the website window and try again.", mbOK|mbIconWarning)
+		}
 		return
 	}
-	bridge := currentBrowserBridge()
-	if bridge == nil {
-		messageBox("Triangulet Plus", "The website connection is not ready yet. Reopen the website window and try again.", mbOK|mbIconWarning)
-		return
-	}
-	start := !browserOpenerRunning()
-	if !bridge.setRunning(start) {
-		messageBox("Triangulet Plus", "Bmincs' opener is still loading or has no capsule selected. Choose a capsule in the app and try again.", mbOK|mbIconInformation)
-	}
+	// Start against the hidden website session. If login is needed, reveal
+	// the same website window so the user can sign in, then click Start again.
+	launchBrowserHidden()
+	go func() {
+		deadline := time.Now().Add(45 * time.Second)
+		for time.Now().Before(deadline) {
+			bridge := currentBrowserBridge()
+			if bridge != nil && bridge.isReady() {
+				if !bridge.hasSession() {
+					launchBrowser()
+					messageBox("Triangulet Plus", "Sign in to Triangulet in the website window, then click Start opening again.", mbOK|mbIconInformation)
+					return
+				}
+				capsule := hub.cfg().Capsule
+				if capsule != "" {
+					bridge.setCapsule(capsule)
+				}
+				if bridge.setRunning(true) {
+					render()
+					return
+				}
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		launchBrowser()
+		messageBox("Triangulet Plus", "The website opener is still loading. Its window has been shown; wait for the opener panel, then click Start opening again.", mbOK|mbIconInformation)
+	}()
 }
 
 func toggleShowPassword() {

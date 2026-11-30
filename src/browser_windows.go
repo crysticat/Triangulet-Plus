@@ -19,6 +19,8 @@ import (
 
 const trianguletSiteURL = "https://tri.pengpowers.xyz"
 
+func websiteOpenerMode() bool { return true }
+
 //go:embed CapsuleOpener_MENU.js
 var capsuleOpenerScript string
 

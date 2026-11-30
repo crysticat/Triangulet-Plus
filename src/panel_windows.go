@@ -614,10 +614,7 @@ func setHover(id string) {
 // ---------- actions ----------
 
 func doLogin() {
-	applyDelay()
-	hub.Login(strings.TrimSpace(getText(edits["user"])), getText(edits["pass"]))
-	dirty = true
-	render()
+	launchBrowser()
 }
 
 func doToggle() {
@@ -665,17 +662,12 @@ func handleClick(id string) {
 	case id == "login":
 		launchBrowser()
 	case id == "pastetoken":
-		if desc, err := hub.PasteToken(getClipboardText()); err != nil {
-			messageBox("Triangulet Plus", "Copy your token first, then press Paste token.\n\nOn the site (logged in): press F12, open Console, type  copy(triangulet.tokenraw)  and press Enter.\n\n"+err.Error(), mbOK|mbIconInformation)
-		} else {
-			messageBox("Triangulet Plus", "Token saved ("+desc+").", mbOK|mbIconInformation)
-		}
-		dirty = true
-		render()
+		launchBrowser()
+		messageBox("Triangulet Plus", "No token paste is needed. Sign in to Triangulet in the website window; the opener reads the current website session itself.", mbOK|mbIconInformation)
 	case id == "show":
 		toggleShowPassword()
 	case id == "refresh":
-		hub.Refresh()
+		launchBrowser()
 	case id == "start":
 		doToggle()
 	case id == "hide":

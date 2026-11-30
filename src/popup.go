@@ -1,7 +1,5 @@
 package main
 
-import "fmt"
-
 // The tray icon's pop-up: a small flat card instead of the plain Windows menu.
 
 const (

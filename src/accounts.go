@@ -47,6 +47,9 @@ func (h *Hub) SaveWebsiteCredentials(user, pass string) error {
 		return errors.New("enter both a username and a password")
 	}
 	h.update(func(c *Config) {
+		if !strings.EqualFold(c.Username, user) || c.Password != pass {
+			c.Token = "" // do not keep using a token from a different or outdated saved login
+		}
 		c.Username = user
 		c.Password = pass
 		c.Accounts = upsertAccount(c.Accounts, user, pass)

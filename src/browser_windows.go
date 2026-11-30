@@ -402,8 +402,8 @@ func runBrowser(addr, key string, hidden bool) {
 
 // startBrowserOpenerWhenReady refreshes the dashboard from the signed-in
 // website and starts website opener once the dashboard target is available.
-func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge) {
-	if !h.cfg().AutoStart {
+func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge, force bool) {
+	if !force && !h.cfg().AutoStart {
 		return
 	}
 	go func() {

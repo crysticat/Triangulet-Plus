@@ -171,7 +171,7 @@ func (h *Hub) Refresh() {
 		if err := p.EnsureToken(); err != nil {
 			return
 		}
-		if p.hasToken() {
+		if p.hasToken() || browserSessionAvailable() {
 			_ = p.LoadCapsules()
 			_ = p.SyncInventory()
 			h.sync()

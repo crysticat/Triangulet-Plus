@@ -119,7 +119,7 @@ func (h *Hub) MeasureLimits() {
 	}
 	h.bg(func() {
 		p := h.primary
-		if err := p.EnsureToken(); err != nil || !p.hasToken() {
+		if err := p.EnsureToken(); err != nil || (!p.hasToken() && !browserSessionAvailable()) {
 			set("Log in first.", false)
 			return
 		}

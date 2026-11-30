@@ -1,11 +1,6 @@
 name: Build and publish Triangulet Plus v50
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs/release-notes-v50.md"
-      - ".github/workflows/v50-release.yml"
   workflow_dispatch:
 
 permissions:

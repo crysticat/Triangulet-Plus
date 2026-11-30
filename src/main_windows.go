@@ -425,6 +425,29 @@ func main() {
 	applyTheme(hub.cfg().Theme)
 	hub.applyUpd = applyUpdate
 	hub.canAuto = func() bool { return !panelVisible() } // never restart under someone who is looking at the window
+	bridge, bridgeErr := ensureBrowserBridge()
+	if bridgeErr != nil {
+		messageBox("Triangulet Plus", "Could not initialize the website connection: "+bridgeErr.Error(), mbOK|mbIconWarning)
+	} else {
+		bridge.onSession = func(ready bool) {
+			if ready {
+				go hub.Refresh() // load inventory, capsule odds and coins from the signed-in page
+			}
+		}
+		bridge.onPull = func(capsule string, result openResp) {
+			hub.primary.record(result, capsule)
+			hub.sync()
+			if result.New {
+				hub.bg(func() {
+					if err := hub.primary.SyncInventory(); err != nil {
+						hub.primary.logf("inventory refresh after new trian: %v", err)
+					}
+					hub.sync()
+				})
+			}
+		}
+	}
+	hub.StartMonitoring() // refresh dashboard data without launching a second opener
 	requestTakeover(hub.primary.dir)                     // if the boot-time copy is running, it hands over to this one
 	taskbarCreated, _, _ = pRegisterWindowMessage.Call(uintptr(unsafe.Pointer(utf16Ptr("TaskbarCreated"))))
 
@@ -455,7 +478,9 @@ func main() {
 		hub.primary.MarkStartupInit()
 	}
 	createPanel()
-	// The website/opener is the primary window; the native dashboard stays available from the tray menu.
+	stopBrowserSync := make(chan struct{})
+	go syncBrowserCapsule(hub, stopBrowserSync)
+	// The dashboard is the app window; the signed-in website hosts Bmincs' opener.
 	launchBrowser()
 
 	go func() { // after an update: show what is new, once
@@ -499,6 +524,7 @@ func main() {
 		pDispatchMessage.Call(uintptr(unsafe.Pointer(&m)))
 	}
 	close(stopDiscord)
+	close(stopBrowserSync)
 	hub.Close()
 	hub.primary.SaveStats()
 }

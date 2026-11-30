@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const appVersion = "58"
+const appVersion = "59"
 
 var tabNames = []string{"Trians", "Stats", "Hunt", "Log", "History", "Auction", "Luck", "Wishlist"}
 
@@ -38,16 +38,11 @@ func DrawScene(c *Canvas, s Snapshot, st *UIState) Frame {
 
 	p.header()
 	p.account()
-	if websiteOpenerMode() {
-		p.websitePage()
-		p.startRow()
-	} else {
-		p.modeCard()
-		p.speedCard()
-		p.startRow()
-		p.tiles()
-		p.tabs()
-	}
+	p.modeCard()
+	p.speedCard()
+	p.startRow()
+	p.tiles()
+	p.tabs()
 	return f
 }
 
@@ -103,10 +98,14 @@ func (p *painter) account() {
 		r := Rect{16, 66, 340, 96}
 		p.card(r, colCard)
 		p.label(r.X+12, r.Y+8, "website session")
-		p.text(Rect{r.X + 12, r.Y + 28, r.W - 24, 18},
-			"sign in on triangulet in the website window", 12, false, colMuted, 0)
-		p.text(Rect{r.X + 12, r.Y + 47, r.W - 24, 14},
-			"the original capsule opener runs there", 11, false, colDim, 0)
+		sessionLine := "sign in on triangulet in the website window"
+		detailLine := "the original bmincs opener runs there"
+		if browserSessionAvailable() {
+			sessionLine = "website session connected"
+			detailLine = "inventory, odds and auctions are synced"
+		}
+		p.text(Rect{r.X + 12, r.Y + 28, r.W - 24, 18}, sessionLine, 12, false, colMuted, 0)
+		p.text(Rect{r.X + 12, r.Y + 47, r.W - 24, 14}, detailLine, 11, false, colDim, 0)
 		p.button("login", Rect{r.X + 12, r.Y + 66, r.W - 24, 22},
 			"open website", colAccent, 0, 12)
 		return
@@ -232,6 +231,22 @@ func shorten(s string, n int) string {
 }
 
 func (p *painter) speedCard() {
+	if websiteOpenerMode() {
+		r := Rect{16, 350, 340, 134}
+		p.card(r, colCard)
+		p.label(r.X+12, r.Y+8, "OPENER SPEED")
+		p.text(Rect{r.X + 12, r.Y + 28, 170, 34}, "100 ms", 26, true, colText, 0)
+		p.text(Rect{r.X + 12, r.Y + 62, 210, 16}, "Bmincs delay · 0.1 seconds", 11, false, colMuted, 0)
+		p.text(Rect{r.X + 12, r.Y + 82, 220, 14}, "capsule selection follows the app mode", 10, false, colDim, 0)
+		label := "Test limits"
+		if p.s.SpeedBusy {
+			label = "Testing..."
+		}
+		p.button("speedtest", Rect{r.X + r.W - 12 - 92, r.Y + 36, 92, 24}, label, colCard, 1, 11)
+		p.toggle("startup", Rect{r.X + 12, r.Y + 104, 154, 24}, "Run at startup", p.st.StartupOn)
+		return
+	}
+
 	s, st := p.s, p.st
 	r := Rect{16, 350, 340, 134}
 	p.card(r, colCard)
@@ -262,9 +277,12 @@ func (p *painter) speedCard() {
 	p.toggle("startup", Rect{x0, r.Y + 98, tw, 26}, "Run at startup", st.StartupOn)
 	p.toggle("boot", Rect{x0 + tw + 8, r.Y + 98, tw, 26}, "Before sign-in", st.BootOn)
 }
-
 func (p *painter) startRow() {
-	p.button("start", Rect{16, 492, 140, 36}, "Open website", colAccent, 0, 14)
+	label := "Start opening"
+	if p.s.Running {
+		label = "Stop opening"
+	}
+	p.button("start", Rect{16, 492, 140, 36}, label, colAccent, 0, 14)
 	p.button("hide", Rect{164, 492, 88, 36}, "Hide to tray", colCard, 1, 12)
 	p.button("settings", Rect{260, 492, 96, 36}, "Settings", lerpCol(colCard, colAccent, b2f(p.st.Settings)*0.5), 1, 12)
 }

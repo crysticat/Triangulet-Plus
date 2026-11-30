@@ -1,6 +1,6 @@
 # triangulet plus
 
-an unofficial companion for legacy triangulet. on windows, the real website is the main window and the capsule opener runs inside its signed-in browser session. on mac, the app still uses its separate dashboard.
+an unofficial companion for legacy triangulet. the windows app has its own dashboard, while the real triangulet website runs in a separate embedded browser window for sign-in and bmincs' capsule opener.
 
 ## download
 
@@ -8,34 +8,46 @@ get the latest files from the [releases page](../../releases/latest).
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v58.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v58.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v58.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v58.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v58.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v59.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v59.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v59.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v59.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v59.zip` | app bundles for intel and apple silicon |
 
 the windows app uses the microsoft edge webview2 runtime. most windows 10 and 11 computers already have it. the mac package includes an install script and separate app bundles for both mac processor types.
 
-## windows: how it works
+## windows: dashboard and website opener
 
-the website is the app's main window. triangulet itself handles sign-in, and the app does not ask you to paste a token or sign in through a separate native login form.
+the app dashboard is the main app window. it brings back the trians, stats, hunt, log, history, auction, luck, and wishlist pages. the luck page includes the eta estimates.
+
+the separate website window is where you sign in to triangulet and where bmincs' original capsule opener runs.
 
 1. open triangulet plus.
-2. sign in to triangulet in the website window.
-3. complete any cloudflare check the normal way.
-4. once the site has loaded your account, the original capsule opener appears on the page. choose a capsule and press **start**.
+2. use **open website** in the account card.
+3. sign in to triangulet and complete any cloudflare check normally.
+4. wait for the capsule opener to appear in the website window.
 
-the app runs the original `src/CapsuleOpener_MENU.js` script in the website's own page context. it reads the current `tokenraw` cookie first, then falls back to the page's `triangulet.tokenraw` value. the token is checked again for every request, so a refreshed website token is picked up without pasting anything.
+the dashboard and website share the signed-in session. the app reads inventory, coins, capsule odds, and auction data through the website window, and bmincs' successful pulls are synced back into the app's stats, history, luck, and wishlist calculations. there is no separate token paste or second app-side login.
 
-when the site returns an http 400 response with a message that clearly indicates a session reset or opening limit, the opener stops and takes the website to `/logout`. sign in again there if the site asks. other http 400 errors are shown as errors and do not automatically log you out.
+the app's **start opening** and **stop opening** button controls bmincs' own opener. its delay is set to 100 ms (0.1 seconds). actual opening speed also depends on the site's response time and account limits.
 
-closing the website window hides it in the system tray; it does not quit the app. click the tray icon to bring it back. right-click the tray icon for **website / sign in**, **open app settings**, and **quit**.
+## capsule modes
 
-the small native panel is secondary on windows. it only handles app appearance, updates, and diagnostics. its old capsule, worker, and statistics controls are not used by the website opener.
+the mode selector in the dashboard also updates the capsule selected in bmincs' website opener.
+
+- **fixed** uses the capsule you select in the dashboard.
+- **next** advances to the next capsule after a mystical.
+- **hunt** chooses capsules using the app's mystical-odds ranking.
+- **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, bmincs is switched to Space.
+- **wish** does the same for trians on your wishlist.
+
+the dashboard keeps the existing coin, inventory, stats, history, and mystical-goal behavior. the auction page submits listings through the same signed-in website session. when the mystical goal is reached, the app stops bmincs' opener.
+
+closing the website window hides it in the system tray; it does not quit the app. reopen it from the account card or the tray menu.
 
 ## mac: how it works
 
-the mac build is separate from the windows webview version. it starts the existing local dashboard and opens that dashboard in your default browser. capsule opening and the dashboard controls continue to use the mac build's existing app-side engine; the embedded website script integration described above is windows-only.
+the mac build is separate from the windows webview version. it starts the existing local dashboard and opens that dashboard in your default browser. capsule opening and the dashboard controls continue to use the mac build's existing app-side engine; the embedded website opener bridge described above is windows-only.
 
 the zip contains both app bundles:
 
@@ -44,23 +56,11 @@ the zip contains both app bundles:
 
 to install, unzip the package and run `install.command`. it copies the matching app to `/Applications`. because the app is not notarized, macos may ask you to confirm the first launch: control-click the app, choose **open**, and confirm.
 
-## what's included
-
-- the original capsule opener interface by bmincs, running on the actual triangulet website on windows
-- normal website sign-in and cloudflare verification
-- live reading of the site's current token for each opener request
-- specific session-reset handling that stops and opens the site's logout page
-- a system tray app that can keep the website window tucked away
-- a secondary settings window and local app preferences
-- mac builds for intel and apple silicon
-
-opening speed and account limits are controlled by the site and your connection. using automation or opening too quickly may cause the site to limit your account. use it at your own risk.
-
 ## files and privacy
 
 the app stores its settings and local logs on your computer. do not share your app data folder or diagnostic logs without checking them first. they may contain account names, settings, or other details about your use.
 
-the windows website opener uses the site session you create by signing in to the real website. it does not bypass cloudflare or use a hidden login. complete browser checks yourself.
+the windows website opener uses the session you create by signing in to the real website. the app does not bypass cloudflare or automate website sign-in. complete browser checks yourself.
 
 ## build from source
 
@@ -72,7 +72,7 @@ go test ./...
 go build -trimpath -o triangulet-plus .
 ```
 
-the windows release workflow also builds the installer and packages the windows and mac files.
+the github release workflow builds the windows installer and portable files, plus mac app bundles for intel and apple silicon.
 
 ## credits and disclaimer
 

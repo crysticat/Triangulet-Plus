@@ -265,6 +265,23 @@ func (h *Hub) sync() {
 
 // ---------- start / stop ----------
 
+// StartMonitoring keeps inventory, odds, history and dashboard data current
+// without starting the retired native capsule-opening loop. Bmincs remains the
+// only opener on Windows.
+func (h *Hub) StartMonitoring() {
+	h.mu.Lock()
+	if !h.supOn {
+		h.supOn = true
+		h.wg.Add(1)
+		go func() {
+			defer h.wg.Done()
+			h.supervise()
+		}()
+	}
+	h.mu.Unlock()
+	h.sync()
+}
+
 func (h *Hub) Start() {
 	h.mu.Lock()
 	h.want = true
@@ -357,7 +374,7 @@ func (h *Hub) tick() {
 	if time.Since(h.lastSync) >= syncEvery {
 		h.lastSync = time.Now()
 		h.bg(func() {
-			if p.hasToken() && !cloudflarePaused() {
+			if (p.hasToken() || browserSessionAvailable()) && !cloudflarePaused() {
 				if err := p.SyncInventory(); err != nil {
 					p.logf("inventory sync: %v", err)
 				}
@@ -542,11 +559,14 @@ func (h *Hub) onPull(a *App, capsule string, r openResp) {
 	if isMyst {
 		h.mu.Lock()
 		h.mystRun++
-		reached := h.cfg().StopAfterMystical > 0 && h.mystRun >= h.cfg().StopAfterMystical && h.want
+		reached := h.cfg().StopAfterMystical > 0 && h.mystRun >= h.cfg().StopAfterMystical && (h.want || browserOpenerRunning())
 		h.mu.Unlock()
 		if reached {
 			h.bg(func() {
 				h.Stop()
+				if browserOpenerRunning() {
+					setBrowserOpenerRunning(false)
+				}
 				h.alert("rare", "Goal reached", fmt.Sprintf("%d Mystical pulled - opening stopped.", h.cfg().StopAfterMystical))
 			})
 		}
@@ -656,7 +676,7 @@ func (h *Hub) Snapshot() Snapshot {
 		}
 	}
 	s.WorkersRunning = run
-	s.Running = want || run > 0
+	s.Running = want || run > 0 || browserOpenerRunning()
 	if len(s.Series) >= 2 {
 		n := len(s.Series)
 		span := 12

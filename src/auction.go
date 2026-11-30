@@ -168,8 +168,10 @@ func (h *Hub) Refresh() {
 	}
 	p.logf("manual refresh requested")
 	go func() {
-		if err := p.EnsureToken(); err != nil {
-			return
+		if !browserSessionAvailable() {
+			if err := p.EnsureToken(); err != nil {
+				return
+			}
 		}
 		if p.hasToken() || browserSessionAvailable() {
 			loadErr := p.LoadCapsules()

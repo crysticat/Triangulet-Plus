@@ -251,7 +251,7 @@ func startBrowserWindow(hidden bool) {
 			time.Sleep(50 * time.Millisecond)
 		}
 	}
-	if browserStartedByThisApp && browserProcess != nil && browserProcess.ProcessState == nil {
+	if browserStartedByThisApp && browserProcess != nil && browserProcess != nil {
 		if hidden {
 			return // it is already being created in the background
 		}
@@ -262,12 +262,12 @@ func startBrowserWindow(hidden bool) {
 				pSetForegroundWindow.Call(h)
 				return
 			}
-			if browserProcess == nil || browserProcess.ProcessState != nil {
+			if browserProcess == nil || browserProcess == nil {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		if browserProcess != nil && browserProcess.ProcessState == nil {
+		if browserProcess != nil && browserProcess != nil {
 			return // avoid spawning a second website process while the first is alive
 		}
 	}
@@ -387,9 +387,6 @@ func runBrowser(addr, key string, hidden bool) {
 				installBrowserCloseToTray()
 				w.Eval(loginInject)
 				w.Eval(inject)
-				if hidden {
-					pShowWindow.Call(uintptr(w.Window()), swHide)
-				}
 			})
 		}
 	}()

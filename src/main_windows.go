@@ -391,8 +391,8 @@ func main() {
 		return
 	}
 	if hasArg("--headless") {
-		// v57 uses the signed-in website as the only Windows opener. This no-op
-		// prevents pre-v57 scheduled tasks from starting the retired native API loop.
+		// The signed-in website is the Windows opener. This no-op prevents older
+		// scheduled tasks from starting the retired native API loop.
 		return
 	}
 	runtime.LockOSThread()

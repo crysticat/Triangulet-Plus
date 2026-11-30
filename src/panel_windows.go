@@ -722,11 +722,11 @@ func handleClick(id string) {
 		ui.StartupOn = startupEnabled()
 	case id == "boot":
 		if bootEnabledCached() {
-			if messageBox2("Triangulet Plus", "The old before-sign-in task starts the retired native opener. The v57 website opener needs the signed-in website window, so this task should be removed. Remove it now?", mbOKCancel|mbIconInformation) {
+			if messageBox2("Triangulet Plus", "The old before-sign-in task starts the retired native opener. The website opener needs a signed-in website window, so this task should be removed. Remove it now?", mbOKCancel|mbIconInformation) {
 				setBoot(false)
 			}
 		} else {
-			messageBox("Triangulet Plus", "Before-sign-in opening is no longer available. Sign in to Triangulet in the website window and use Bmincs' opener there.", mbOK|mbIconInformation)
+			messageBox("Triangulet Plus", "Before-sign-in opening is no longer available. Sign in to Triangulet in the website window and use the website opener there.", mbOK|mbIconInformation)
 		}
 	case id == "auction":
 		doAuction()

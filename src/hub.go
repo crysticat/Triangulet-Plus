@@ -559,11 +559,14 @@ func (h *Hub) onPull(a *App, capsule string, r openResp) {
 	if isMyst {
 		h.mu.Lock()
 		h.mystRun++
-		reached := h.cfg().StopAfterMystical > 0 && h.mystRun >= h.cfg().StopAfterMystical && h.want
+		reached := h.cfg().StopAfterMystical > 0 && h.mystRun >= h.cfg().StopAfterMystical && (h.want || browserOpenerRunning())
 		h.mu.Unlock()
 		if reached {
 			h.bg(func() {
 				h.Stop()
+				if browserOpenerRunning() {
+					setBrowserOpenerRunning(false)
+				}
 				h.alert("rare", "Goal reached", fmt.Sprintf("%d Mystical pulled - opening stopped.", h.cfg().StopAfterMystical))
 			})
 		}

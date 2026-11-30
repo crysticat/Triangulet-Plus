@@ -1,6 +1,6 @@
 # triangulet plus
 
-an unofficial companion for legacy triangulet. the windows app has its own dashboard, while the real triangulet website runs in a separate embedded browser window for sign-in and bmincs' capsule opener.
+triangulet plus is an unofficial companion for legacy triangulet. the windows app has its own dashboard, while the real triangulet website runs in an embedded browser for sign-in and the capsule opener.
 
 ## download
 
@@ -8,48 +8,50 @@ get the latest files from the [releases page](../../releases/latest).
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v59.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v59.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v59.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v59.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v59.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v60.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v60.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v60.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v60.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v60.zip` | app bundles for intel and apple silicon |
 
 the windows app uses the microsoft edge webview2 runtime. most windows 10 and 11 computers already have it. the mac package includes an install script and separate app bundles for both mac processor types.
 
-## windows: dashboard and website opener
+## windows: save your website login
 
-the app dashboard is the main app window. it brings back the trians, stats, hunt, log, history, auction, luck, and wishlist pages. the luck page includes the eta estimates.
+the dashboard has username and password fields in the **website sign-in** card.
 
-the separate website window is where you sign in to triangulet and where bmincs' original capsule opener runs.
+1. enter your Triangulet username and password in the app.
+2. select **save login**.
+3. open the website window. triangulet plus fills and submits the real Triangulet sign-in form for you.
+4. complete any Cloudflare verification yourself if it appears.
 
-1. open triangulet plus.
-2. use **open website** in the account card.
-3. sign in to triangulet and complete any cloudflare check normally.
-4. wait for the capsule opener to appear in the website window.
+the app saves the password locally using Windows DPAPI protection. the sign-in helper only runs on `https://tri.pengpowers.xyz` and fills the site's actual login form; it does not send your password to a separate login API. credentials are not sent to ChatGPT or a third-party service.
 
-the dashboard and website share the signed-in session. the app reads inventory, coins, capsule odds, and auction data through the website window, and bmincs' successful pulls are synced back into the app's stats, history, luck, and wishlist calculations. there is no separate token paste or second app-side login.
+## auto open
 
-the app's **start opening** and **stop opening** button controls bmincs' own opener. its delay is set to 100 ms (0.1 seconds). actual opening speed also depends on the site's response time and account limits.
+**auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts Bmincs' opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
 
-## capsule modes
+## dashboard and capsule modes
 
-the mode selector in the dashboard also updates the capsule selected in bmincs' website opener.
+the app dashboard includes trians, stats, hunt, log, history, auction, luck with eta, and wishlist.
+
+the mode selector also updates the capsule selected in the website opener:
 
 - **fixed** uses the capsule you select in the dashboard.
 - **next** advances to the next capsule after a mystical.
 - **hunt** chooses capsules using the app's mystical-odds ranking.
-- **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, bmincs is switched to Space.
+- **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, Bmincs switches to Space.
 - **wish** does the same for trians on your wishlist.
 
-the dashboard keeps the existing coin, inventory, stats, history, and mystical-goal behavior. the auction page submits listings through the same signed-in website session. when the mystical goal is reached, the app stops bmincs' opener.
+Bmincs' opener delay is configured as **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
+
+successful Bmincs pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops Bmincs' opener. the auction page submits through the same signed-in website session.
 
 closing the website window hides it in the system tray; it does not quit the app. reopen it from the account card or the tray menu.
 
 ## mac: how it works
 
-the mac build is separate from the windows webview version. it starts the existing local dashboard and opens that dashboard in your default browser. capsule opening and the dashboard controls continue to use the mac build's existing app-side engine; the embedded website opener bridge described above is windows-only.
-
-the zip contains both app bundles:
+the mac build keeps its separate local dashboard and app-side opener. the Windows embedded website sign-in bridge is Windows-only. the Mac package includes both app bundles:
 
 - `Triangulet Plus (Intel).app` for intel macs
 - `Triangulet Plus (Apple Silicon).app` for apple silicon macs
@@ -58,9 +60,9 @@ to install, unzip the package and run `install.command`. it copies the matching 
 
 ## files and privacy
 
-the app stores its settings and local logs on your computer. do not share your app data folder or diagnostic logs without checking them first. they may contain account names, settings, or other details about your use.
+the app stores settings and local logs on your computer. on Windows, saved sign-in details are protected with DPAPI. do not share your app data folder or diagnostic logs without checking them first; they may contain account names, settings, or other details about your use.
 
-the windows website opener uses the session you create by signing in to the real website. the app does not bypass cloudflare or automate website sign-in. complete browser checks yourself.
+the Windows website helper only fills the real Triangulet login form on the Triangulet origin. it does not bypass Cloudflare. complete browser checks yourself.
 
 ## build from source
 
@@ -74,8 +76,8 @@ go build -trimpath -o triangulet-plus .
 
 the github release workflow builds the windows installer and portable files, plus mac app bundles for intel and apple silicon.
 
-## credits and disclaimer
+## ownership and credits
 
-the original capsule opener script is by bmincs and is included as `src/CapsuleOpener_MENU.js`. this project is an unofficial fan-made application and is not affiliated with triangulet or its owner. use it responsibly and follow the site's rules.
+the project is owned and maintained by **crysticatt**. Bmincs transferred ownership to crysticatt; the original capsule opener implementation is still credited to Bmincs and is included as `src/CapsuleOpener_MENU.js`.
 
-the source is available under the mit license.
+this is an unofficial fan-made application and is not affiliated with triangulet or its owner. use it responsibly and follow the site's rules. the source is available under the mit license.

@@ -1,6 +1,6 @@
 (async function TrianguletOpener() {
     // === CONFIG ===
-    const OPEN_DELAY = 100;
+    const OPEN_DELAY = 0.01;
     const API_PACKS = '/data/trians';
     const API_OPEN = '/api/open';
     const SESSION_RENEWAL_MESSAGES = [
@@ -75,7 +75,7 @@
     box.appendChild(headerContainer);
 
     const header = document.createElement('h4');
-    header.textContent = 'Capsule Opener by Bmincs';
+    header.textContent = 'Triangulet Plus Opener';
     header.style.margin = '0';
     header.style.flex = '1';
     header.style.fontSize = '14px';
@@ -444,7 +444,7 @@
     const footer = document.createElement('div');
     footer.style.marginTop = '6px';
     footer.style.fontSize = '11px';
-    footer.innerHTML = `Coded by <a href="https://github.com/bmincsfr/Triangulet" target="_blank" style="color:#6cf">Bmincs</a>`;
+    footer.innerHTML = `Owned and maintained by <a href="https://github.com/crysticatt" target="_blank" style="color:#6cf">crysticatt</a> · original code by <a href="https://github.com/bmincsfr/Triangulet" target="_blank" style="color:#6cf">Bmincs</a>`;
     content.appendChild(footer);
 
     console.log('%cTriangulet opener loaded', 'font-size:16px;color:green');

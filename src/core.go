@@ -888,6 +888,9 @@ func (a *App) lane(gen, lane, lanes int, fails *int64, q chan<- recItem) {
 			switch {
 			case errors.Is(err, errBrowserSessionRenewal):
 				a.logf("site requested browser session renewal after HTTP 400")
+				a.mu.Lock()
+				a.wrongLogin = true // keep Hub.supervise from restarting until Refresh succeeds
+				a.mu.Unlock()
 				a.halt(gen, "Website sign-in needs renewal", false)
 				a.pushBalloon("Website sign-in needed", "The site requested a session reset. Sign in in the website window, then click Refresh.")
 				return

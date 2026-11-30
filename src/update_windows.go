@@ -49,21 +49,21 @@ func quoteWindowsArg(s string) string {
 	b.WriteByte('"')
 	slashes := 0
 	for _, r := range s {
-		if r == '\\\\' {
+		if r == '\\' {
 			slashes++
 			continue
 		}
 		if r == '"' {
-			b.WriteString(strings.Repeat("\\\\", slashes*2+1))
+			b.WriteString(strings.Repeat("\\", slashes*2+1))
 			b.WriteRune(r)
 			slashes = 0
 			continue
 		}
-		b.WriteString(strings.Repeat("\\\\", slashes))
+		b.WriteString(strings.Repeat("\\", slashes))
 		slashes = 0
 		b.WriteRune(r)
 	}
-	b.WriteString(strings.Repeat("\\\\", slashes*2))
+	b.WriteString(strings.Repeat("\\", slashes*2))
 	b.WriteByte('"')
 	return b.String()
 }
@@ -87,9 +87,9 @@ for ($i = 0; $i -lt 90; $i++) {
         if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force }
         if (Test-Path -LiteralPath $plan.Target) { [System.IO.File]::Move($plan.Target, $old) }
         [System.IO.File]::Move($plan.Staged, $plan.Target)
-        Remove-Item -LiteralPath $plan.Source -Force -ErrorAction SilentlyContinue
         $argString = [string]::Join(' ', @($plan.Args))
         Start-Process -FilePath $plan.Target -ArgumentList $argString -WorkingDirectory (Split-Path -Parent $plan.Target) -WindowStyle Hidden
+        Remove-Item -LiteralPath $plan.Source -Force -ErrorAction SilentlyContinue
         exit 0
     } catch {
         if ((Test-Path -LiteralPath $old) -and !(Test-Path -LiteralPath $plan.Target)) {

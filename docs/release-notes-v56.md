@@ -5,6 +5,7 @@
 - Sign in to Triangulet in the embedded WebView and let the bundled original opener script run in the authenticated page context.
 - Closing the website window hides it to the system tray; use **Exit** in the tray menu to quit.
 - Includes the portable executable and installer.
+- Fixes stale coin-balance reporting when the shared coin pool reaches zero.
 
 ## macOS
 - Adds a macOS package for both Intel (x86_64) and Apple Silicon (arm64).

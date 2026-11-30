@@ -676,20 +676,32 @@ func handleClick(id string) {
 		launchBrowser()
 	case id == "savecreds":
 		user, pass := getText(edits["user"]), getText(edits["pass"])
-		oldUser := hub.cfg().Username
+		old := hub.cfg()
+		changed := !strings.EqualFold(strings.TrimSpace(old.Username), strings.TrimSpace(user)) || old.Password != pass
 		if err := hub.SaveWebsiteCredentials(user, pass); err != nil {
 			messageBox("Triangulet Plus", err.Error(), mbOK|mbIconWarning)
 			return
 		}
-		setText(edits["pass"], pass)
-		if browserSessionAvailable() && !strings.EqualFold(strings.TrimSpace(oldUser), strings.TrimSpace(user)) {
-			navigateBrowserURL(trianguletSiteURL + "/logout")
+		if changed {
+			if browserSessionAvailable() {
+				navigateBrowserURL(trianguletSiteURL + "/logout")
+			} else if b := currentBrowserBridge(); b != nil && b.isReady() {
+				navigateBrowserURL(trianguletSiteURL + "/login")
+			} else {
+				launchBrowser()
+			}
 		} else {
 			launchBrowser()
 		}
 		messageBox("Triangulet Plus", "Login saved securely. The website window will fill and submit Triangulet's sign-in form automatically.", mbOK|mbIconInformation)
 	case id == "autoopen":
-		hub.SetAutoStart(!c.AutoStart)
+		on := !c.AutoStart
+		hub.SetAutoStart(on)
+		if on && browserSessionAvailable() {
+			if b := currentBrowserBridge(); b != nil {
+				startBrowserOpenerWhenReady(hub, b)
+			}
+		}
 	case id == "pastetoken":
 		launchBrowser()
 		messageBox("Triangulet Plus", "No token paste is needed. Sign in to Triangulet in the website window; the opener reads the current website session itself.", mbOK|mbIconInformation)

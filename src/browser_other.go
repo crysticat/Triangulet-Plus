@@ -12,6 +12,8 @@ func launchBrowser() {}
 
 func browserSessionAvailable() bool { return false }
 
+func browserOpenerRunning() bool { return false }
+
 func navigateBrowserURL(string) bool { return false }
 
 func newBrowserAwareTransport(native *http.Transport) http.RoundTripper { return native }

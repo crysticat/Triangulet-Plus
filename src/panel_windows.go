@@ -621,25 +621,7 @@ func doLogin() {
 }
 
 func doToggle() {
-	s := hub.Snapshot()
-	if s.Running {
-		hub.Stop()
-		dirty = true
-		render()
-		return
-	}
-	applyDelay()
-	if s.Mode != "hunt" && s.Capsule == "" {
-		messageBox("Triangulet Plus", "Pick a capsule first (or switch Mode to Hunt).", mbOK|mbIconInformation)
-		return
-	}
-	if !s.HasToken && !s.HasCreds && !browserSessionAvailable() {
-		messageBox("Triangulet Plus", "Sign in first: click Sign in in website, log in to Triangulet, then click Refresh.", mbOK|mbIconInformation)
-		return
-	}
-	hub.Start()
-	dirty = true
-	render()
+	launchBrowser()
 }
 
 func toggleShowPassword() {
@@ -702,10 +684,13 @@ func handleClick(id string) {
 		setStartup(!startupEnabled())
 		ui.StartupOn = startupEnabled()
 	case id == "boot":
-		if !bootEnabledCached() && !messageBox2("Triangulet Plus", "This makes a Windows startup task that runs the opener with no window before you sign in.\n\nBecause the app is not code-signed, Windows Defender or other antivirus may flag it. That is a false alarm, but if it happens: restore the file in Windows Security > Protection history, then send it to Microsoft as \"I believe this file is clean\".\n\nTurn it on?", mbOKCancel|mbIconInformation) {
-			break
+		if bootEnabledCached() {
+			if messageBox2("Triangulet Plus", "The old before-sign-in task starts the retired native opener. The v57 website opener needs the signed-in website window, so this task should be removed. Remove it now?", mbOKCancel|mbIconInformation) {
+				setBoot(false)
+			}
+		} else {
+			messageBox("Triangulet Plus", "Before-sign-in opening is no longer available. Sign in to Triangulet in the website window and use Bmincs' opener there.", mbOK|mbIconInformation)
 		}
-		setBoot(!bootEnabledCached())
 	case id == "auction":
 		doAuction()
 	case id == "workers-":

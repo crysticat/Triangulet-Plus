@@ -671,6 +671,9 @@ func (h *Hub) Snapshot() Snapshot {
 	s.Inv = append([]InvItem(nil), p.inv...)
 	if c := h.pool.get(); c >= 0 {
 		s.Coins = int(c)
+		if p.hasAcct && c == 0 && p.acctCoins > 0 {
+			s.Coins = p.acctCoins
+		}
 	}
 	p.mu.Unlock()
 	if s.HasAcct && cfg.CoinCost > 0 {

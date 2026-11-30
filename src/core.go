@@ -224,6 +224,13 @@ func NewApp(dir string) *App {
 	} else {
 		a.saveConfigLocked()
 	}
+	// v60 makes auto-opening after website sign-in the default; the user can
+	// still turn it off from the dashboard.
+	if a.cfg.CfgVer < 60 {
+		a.cfg.AutoStart = true
+		a.cfg.CfgVer = 60
+		a.saveConfigLocked()
+	}
 	a.cfg.BaseURL = strings.TrimRight(a.cfg.BaseURL, "/")
 	if a.cfg.BaseURL == "" {
 		a.cfg.BaseURL = defaultBase

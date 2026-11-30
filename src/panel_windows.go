@@ -674,6 +674,34 @@ func handleClick(id string) {
 	switch {
 	case id == "login":
 		launchBrowser()
+	case id == "savecreds":
+		user, pass := getText(edits["user"]), getText(edits["pass"])
+		old := hub.cfg()
+		changed := !strings.EqualFold(strings.TrimSpace(old.Username), strings.TrimSpace(user)) || old.Password != pass
+		if err := hub.SaveWebsiteCredentials(user, pass); err != nil {
+			messageBox("Triangulet Plus", err.Error(), mbOK|mbIconWarning)
+			return
+		}
+		if changed {
+			if browserSessionAvailable() {
+				navigateBrowserURL(trianguletSiteURL + "/logout")
+			} else if b := currentBrowserBridge(); b != nil && b.isReady() {
+				navigateBrowserURL(trianguletSiteURL + "/login")
+			} else {
+				launchBrowser()
+			}
+		} else {
+			launchBrowser()
+		}
+		messageBox("Triangulet Plus", "Login saved securely. The website window will fill and submit Triangulet's sign-in form automatically.", mbOK|mbIconInformation)
+	case id == "autoopen":
+		on := !c.AutoStart
+		hub.SetAutoStart(on)
+		if on && browserSessionAvailable() {
+			if b := currentBrowserBridge(); b != nil {
+				startBrowserOpenerWhenReady(hub, b)
+			}
+		}
 	case id == "pastetoken":
 		launchBrowser()
 		messageBox("Triangulet Plus", "No token paste is needed. Sign in to Triangulet in the website window; the opener reads the current website session itself.", mbOK|mbIconInformation)
@@ -694,11 +722,11 @@ func handleClick(id string) {
 		ui.StartupOn = startupEnabled()
 	case id == "boot":
 		if bootEnabledCached() {
-			if messageBox2("Triangulet Plus", "The old before-sign-in task starts the retired native opener. The v57 website opener needs the signed-in website window, so this task should be removed. Remove it now?", mbOKCancel|mbIconInformation) {
+			if messageBox2("Triangulet Plus", "The old before-sign-in task starts the retired native opener. The website opener needs a signed-in website window, so this task should be removed. Remove it now?", mbOKCancel|mbIconInformation) {
 				setBoot(false)
 			}
 		} else {
-			messageBox("Triangulet Plus", "Before-sign-in opening is no longer available. Sign in to Triangulet in the website window and use Bmincs' opener there.", mbOK|mbIconInformation)
+			messageBox("Triangulet Plus", "Before-sign-in opening is no longer available. Sign in to Triangulet in the website window and use the website opener there.", mbOK|mbIconInformation)
 		}
 	case id == "auction":
 		doAuction()

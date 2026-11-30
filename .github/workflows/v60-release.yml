@@ -1,0 +1,208 @@
+name: Build and publish Triangulet Plus v60
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "README.md"
+      - "docs/release-notes-v60.md"
+      - ".github/workflows/v60-release.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "README.md"
+      - "docs/release-notes-v60.md"
+      - ".github/workflows/v60-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: triangulet-v60-release
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install icon generator dependency
+        run: python -m pip install --upgrade pillow
+      - name: Generate Windows icon and version resources
+        working-directory: src
+        run: python tools/genres.py 60
+      - name: Resolve Go module dependencies
+        working-directory: src
+        run: go mod tidy
+      - name: Check embedded opener JavaScript
+        run: node --check src/CapsuleOpener_MENU.js
+      - name: Run website bridge and opener tests
+        working-directory: src
+        timeout-minutes: 2
+        run: go test -run 'Test(Browser|Credential|Credentials|Bmincs|SaveWebsite)' ./...
+      - name: Build portable Windows x64 executable
+        working-directory: src
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v60.exe .
+      - name: Build versioned installer and portable alias
+        working-directory: src
+        shell: pwsh
+        run: |
+          Copy-Item ../dist/TrianguletPlus-v60.exe installer/TrianguletOpener.exe -Force
+          Push-Location installer
+          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=60" -o ../../dist/TrianguletPlus-Setup-v60.exe .
+          Pop-Location
+          Copy-Item ../dist/TrianguletPlus-v60.exe ../dist/TrianguletOpener-v60.exe -Force
+      - name: Package Windows release ZIP
+        shell: pwsh
+        run: |
+          Copy-Item docs/release-notes-v60.md dist/release-notes-v60.md
+          Compress-Archive -Path dist/TrianguletPlus-v60.exe,dist/TrianguletPlus-Setup-v60.exe,dist/release-notes-v60.md -DestinationPath dist/TrianguletPlus-Windows-v60.zip -Force
+      - name: Upload Windows release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            dist/TrianguletPlus-v60.exe
+            dist/TrianguletPlus-Setup-v60.exe
+            dist/TrianguletOpener-v60.exe
+            dist/TrianguletPlus-Windows-v60.zip
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+      - name: Resolve Go module dependencies
+        working-directory: src
+        run: go mod tidy
+      - name: Compile Go test packages (skip legacy integration tests)
+        working-directory: src
+        timeout-minutes: 4
+        run: go test -run '^$' ./...
+      - name: Build Intel and Apple Silicon app bundles
+        working-directory: src
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../dist/mac
+          for arch in amd64 arm64; do
+            if [ "$arch" = "amd64" ]; then label="Intel"; else label="Apple Silicon"; fi
+            app="../dist/mac/Triangulet Plus ($label).app"
+            mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+            GOOS=darwin GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$app/Contents/MacOS/TrianguletPlus" .
+            chmod +x "$app/Contents/MacOS/TrianguletPlus"
+            cat > "$app/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Triangulet Plus</string>
+            <key>CFBundleDisplayName</key><string>Triangulet Plus</string>
+            <key>CFBundleIdentifier</key><string>xyz.triangulet.plus</string>
+            <key>CFBundleExecutable</key><string>TrianguletPlus</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>60</string>
+            <key>CFBundleVersion</key><string>60</string>
+            <key>LSMinimumSystemVersion</key><string>10.15</string>
+          </dict></plist>
+          PLIST
+          done
+          cat > ../dist/mac/install.command <<'INSTALL'
+          #!/bin/bash
+          set -e
+          DIR="$(cd "$(dirname "$0")" && pwd)"
+          case "$(uname -m)" in
+            arm64) APP="$DIR/Triangulet Plus (Apple Silicon).app" ;;
+            x86_64) APP="$DIR/Triangulet Plus (Intel).app" ;;
+            *) echo "Unsupported Mac architecture: $(uname -m)"; exit 1 ;;
+          esac
+          DEST="/Applications/Triangulet Plus.app"
+          if [ -w /Applications ]; then
+            rm -rf "$DEST"
+            cp -R "$APP" "$DEST"
+          else
+            sudo rm -rf "$DEST"
+            sudo cp -R "$APP" "$DEST"
+          fi
+          echo "Installed to $DEST"
+          open "$DEST"
+          INSTALL
+          chmod +x ../dist/mac/install.command
+          cat > ../dist/mac/README-mac.txt <<'README'
+          triangulet plus v60 for mac
+
+          1. unzip this package.
+          2. run install.command to copy the app into /Applications.
+          3. if macos blocks the unsigned app, control-click the app in Applications,
+             choose open, then confirm.
+
+          this mac build uses the existing dashboard and opens it in your default
+          browser. the embedded website opener is windows-only in v60.
+
+          included app bundles:
+          - Triangulet Plus (Intel).app: intel macs (x86_64)
+          - Triangulet Plus (Apple Silicon).app: apple silicon macs (arm64)
+          README
+          cd ../dist/mac
+          zip -qr ../../dist/TrianguletPlus-mac-v60.zip .
+      - name: Upload macOS release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: dist/TrianguletPlus-mac-v60.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    needs: [windows-x64, macos]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Windows assets
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: dist
+      - name: Download macOS asset
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-release
+          path: dist
+      - name: Publish GitHub release v60
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v60
+          name: v60
+          body_path: docs/release-notes-v60.md
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            dist/TrianguletPlus-v60.exe
+            dist/TrianguletPlus-Setup-v60.exe
+            dist/TrianguletOpener-v60.exe
+            dist/TrianguletPlus-Windows-v60.zip
+            dist/TrianguletPlus-mac-v60.zip

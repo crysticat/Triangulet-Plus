@@ -3,6 +3,11 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"net/url"
 	"strings"
 	"testing"
@@ -55,6 +60,107 @@ func TestBrowserBridgeSetRunningTargetsTheWebsiteOpener(t *testing.T) {
 	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("set-running script missing %q", want)
+		}
+	}
+}
+
+
+func TestBrowserLoginInjectionOnlyRunsOnTheTrianguletOrigin(t *testing.T) {
+	s := buildBrowserLoginInjection()
+	for _, want := range []string{
+		"window.location.origin !== \"https://tri.pengpowers.xyz\"",
+		"window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || \"\")",
+		`input[type="password"]`,
+		"checking your browser",
+		"form.requestSubmit()",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("login injection missing %q", want)
+		}
+	}
+}
+
+func TestCredentialBridgeRejectsOtherOrigins(t *testing.T) {
+	calls := 0
+	b := &browserBridge{
+		key: "test-key",
+		getCredentials: func() (string, string) {
+			calls++
+			return "test-user", "test-password"
+		},
+	}
+	bad := httptest.NewRequest(http.MethodPost, "/bridge/credentials", strings.NewReader(`{"origin":"https://example.com"}`))
+	bad.Header.Set("X-Bridge-Key", "test-key")
+	badRec := httptest.NewRecorder()
+	b.handleCredentials(badRec, bad)
+	if badRec.Code != http.StatusForbidden {
+		t.Fatalf("bad origin status = %d, want %d", badRec.Code, http.StatusForbidden)
+	}
+	if calls != 0 {
+		t.Fatal("credentials callback ran for an untrusted origin")
+	}
+
+	good := httptest.NewRequest(http.MethodPost, "/bridge/credentials", strings.NewReader(`{"origin":"https://tri.pengpowers.xyz"}`))
+	good.Header.Set("X-Bridge-Key", "test-key")
+	goodRec := httptest.NewRecorder()
+	b.handleCredentials(goodRec, good)
+	if goodRec.Code != http.StatusOK {
+		t.Fatalf("trusted origin status = %d, want %d", goodRec.Code, http.StatusOK)
+	}
+	var got bridgeCredentialsResponse
+	if err := json.Unmarshal(goodRec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Username != "test-user" || got.Password != "test-password" {
+		t.Fatalf("credentials = %#v", got)
+	}
+	if got := goodRec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("cache-control = %q, want no-store", got)
+	}
+}
+
+func TestCredentialsForPageRequiresTheWebViewNonce(t *testing.T) {
+	b := &browserBridge{addr: "127.0.0.1:1", key: "key", pageNonce: "expected"}
+	if _, err := b.credentialsForPage("https://example.com", "expected"); err == nil {
+		t.Fatal("expected an untrusted origin to be rejected")
+	}
+	if _, err := b.credentialsForPage("https://tri.pengpowers.xyz", "wrong"); err == nil {
+		t.Fatal("expected a wrong page nonce to be rejected")
+	}
+}
+
+func TestBmincsTimerAndOwnershipCredit(t *testing.T) {
+	if !strings.Contains(capsuleOpenerScript, "const OPEN_DELAY = 0.01;") {
+		t.Fatal("Bmincs delay must be configured to 0.01 ms")
+	}
+	if !strings.Contains(capsuleOpenerScript, "Owned and maintained by") ||
+		!strings.Contains(capsuleOpenerScript, "crysticatt") {
+		t.Fatal("opener ownership credit should name crysticatt")
+	}
+}
+
+func TestSaveWebsiteCredentialsProtectsAndListsLogin(t *testing.T) {
+	dir := t.TempDir()
+	h := NewHub(dir)
+	defer h.Close()
+	if err := h.SaveWebsiteCredentials("test-user", "test-password"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := h.cfg()
+	if cfg.Username != "test-user" || cfg.Password != "test-password" {
+		t.Fatalf("saved login not active: %#v", cfg)
+	}
+	accounts, idx := h.Accounts()
+	if idx != 0 || len(accounts) != 1 || accounts[0].Name != "test-user" || accounts[0].Password != "test-password" {
+		t.Fatalf("saved accounts = %#v, index %d", accounts, idx)
+	}
+	if sealImpl != nil {
+		raw, err := os.ReadFile(filepath.Join(dir, "config.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), "test-password") {
+			t.Fatal("config.json contains the plaintext password")
 		}
 	}
 }

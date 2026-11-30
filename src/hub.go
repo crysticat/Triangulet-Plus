@@ -173,6 +173,7 @@ func (h *Hub) SetWorkers(n int)       { h.update(func(c *Config) { c.Workers = n
 func (h *Hub) SetMode(m string)       { h.update(func(c *Config) { c.Mode = m }) }
 func (h *Hub) SetSpread(n int)        { h.update(func(c *Config) { c.HuntSpread = n }) }
 func (h *Hub) SelectCapsule(n string) { h.update(func(c *Config) { c.Capsule = n }) }
+func (h *Hub) SetAutoStart(on bool) { h.update(func(c *Config) { c.AutoStart = on }) }
 func (h *Hub) SetGoal(n int) {
 	h.update(func(c *Config) { c.StopAfterMystical = maxi(0, mini(n, 999)) })
 }

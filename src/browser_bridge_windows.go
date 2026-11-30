@@ -24,6 +24,8 @@ import (
 
 const bridgeMaxBody = 4 << 20
 
+const trianguletSiteOrigin = "https://tri.pengpowers.xyz"
+
 type bridgeJob struct {
 	ID      string
 	Method  string
@@ -48,6 +50,15 @@ type bridgeResultEnvelope struct {
 	Result bridgeResult
 }
 
+type bridgeCredentialsRequest struct {
+	Origin string `json:"origin"`
+}
+
+type bridgeCredentialsResponse struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
 type bridgeSessionEnvelope struct {
 	Ready bool
 }
@@ -64,8 +75,9 @@ type browserPullEvent struct {
 }
 
 type browserBridge struct {
-	addr     string
-	key      string
+	addr      string
+	key       string
+	pageNonce string
 	listener net.Listener
 	server   *http.Server
 	queue    chan bridgeJob
@@ -78,8 +90,9 @@ type browserBridge struct {
 	openerStarted time.Time
 	nextID        atomic.Uint64
 
-	onSession func(bool)
-	onPull    func(string, openResp)
+	onSession     func(bool)
+	onPull        func(string, openResp)
+	getCredentials func() (string, string)
 }
 
 var (
@@ -118,6 +131,7 @@ func ensureBrowserBridge() (*browserBridge, error) {
 	mux.HandleFunc("/bridge/session", b.handleSession)
 	mux.HandleFunc("/bridge/status", b.handleStatus)
 	mux.HandleFunc("/bridge/pull", b.handlePull)
+	mux.HandleFunc("/bridge/credentials", b.handleCredentials)
 	b.server = &http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second}
 	go func() { _ = b.server.Serve(ln) }()
 	browserBridgeInstance = b
@@ -218,6 +232,34 @@ func (b *browserBridge) handleResult(w http.ResponseWriter, r *http.Request) {
 	default:
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleCredentials releases saved sign-in details only to the local WebView
+// bridge after it identifies the exact Triangulet origin.
+func (b *browserBridge) handleCredentials(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost || !b.authorized(r) {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	var req bridgeCredentialsRequest
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req) != nil {
+		http.Error(w, "invalid credential request", http.StatusBadRequest)
+		return
+	}
+	if req.Origin != trianguletSiteOrigin {
+		http.Error(w, "origin not allowed", http.StatusForbidden)
+		return
+	}
+	b.mu.Lock()
+	get := b.getCredentials
+	b.mu.Unlock()
+	var out bridgeCredentialsResponse
+	if get != nil {
+		out.Username, out.Password = get()
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 func (b *browserBridge) handleSession(w http.ResponseWriter, r *http.Request) {
@@ -350,6 +392,37 @@ func (b *browserBridge) reportPull(capsule, rarity, trian string, isNew bool) er
 		Trian:   trian,
 		New:     isNew,
 	})
+}
+
+// credentialsForPage requests the locally saved login. The page caller must
+// identify itself as the exact HTTPS Triangulet origin.
+func (b *browserBridge) credentialsForPage(origin, nonce string) (bridgeCredentialsResponse, error) {
+	if origin != trianguletSiteOrigin || b.pageNonce == "" || nonce != b.pageNonce || b.addr == "" || b.key == "" {
+		return bridgeCredentialsResponse{}, errors.New("website origin not allowed")
+	}
+	raw, err := json.Marshal(bridgeCredentialsRequest{Origin: origin})
+	if err != nil {
+		return bridgeCredentialsResponse{}, err
+	}
+	req, err := http.NewRequest(http.MethodPost, b.endpoint("/bridge/credentials"), bytes.NewReader(raw))
+	if err != nil {
+		return bridgeCredentialsResponse{}, err
+	}
+	req.Header.Set("X-Bridge-Key", b.key)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		return bridgeCredentialsResponse{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return bridgeCredentialsResponse{}, fmt.Errorf("credential bridge HTTP %d", resp.StatusCode)
+	}
+	var out bridgeCredentialsResponse
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&out); err != nil {
+		return bridgeCredentialsResponse{}, err
+	}
+	return out, nil
 }
 
 func (b *browserBridge) postResult(id, payload string) error {

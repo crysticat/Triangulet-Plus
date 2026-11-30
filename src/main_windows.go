@@ -391,8 +391,8 @@ func main() {
 		return
 	}
 	if hasArg("--headless") {
-		// v57 uses the signed-in website as the only Windows opener. This no-op
-		// prevents pre-v57 scheduled tasks from starting the retired native API loop.
+		// The signed-in website is the Windows opener. This no-op prevents older
+		// scheduled tasks from starting the retired native API loop.
 		return
 	}
 	runtime.LockOSThread()
@@ -429,9 +429,17 @@ func main() {
 	if bridgeErr != nil {
 		messageBox("Triangulet Plus", "Could not initialize the website connection: "+bridgeErr.Error(), mbOK|mbIconWarning)
 	} else {
+		bridge.getCredentials = func() (string, string) {
+			cfg := hub.cfg()
+			return cfg.Username, cfg.Password
+		}
 		bridge.onSession = func(ready bool) {
 			if ready {
-				go hub.Refresh() // load inventory, capsule odds and coins from the signed-in page
+				if hub.cfg().AutoStart {
+					startBrowserOpenerWhenReady(hub, bridge)
+				} else {
+					go hub.Refresh()
+				}
 			}
 		}
 		bridge.onPull = func(capsule string, result openResp) {

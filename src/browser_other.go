@@ -7,6 +7,7 @@ import "net/http"
 // launchBrowser is intentionally a no-op on non-Windows builds for this
 // Windows-only WebView2 feature. Those platforms already use their system
 // browser for the dashboard.
+func websiteOpenerMode() bool { return false }
 func launchBrowser() {}
 
 func browserSessionAvailable() bool { return false }

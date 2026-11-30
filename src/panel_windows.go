@@ -614,32 +614,11 @@ func setHover(id string) {
 // ---------- actions ----------
 
 func doLogin() {
-	applyDelay()
-	hub.Login(strings.TrimSpace(getText(edits["user"])), getText(edits["pass"]))
-	dirty = true
-	render()
+	launchBrowser()
 }
 
 func doToggle() {
-	s := hub.Snapshot()
-	if s.Running {
-		hub.Stop()
-		dirty = true
-		render()
-		return
-	}
-	applyDelay()
-	if s.Mode != "hunt" && s.Capsule == "" {
-		messageBox("Triangulet Plus", "Pick a capsule first (or switch Mode to Hunt).", mbOK|mbIconInformation)
-		return
-	}
-	if !s.HasToken && !s.HasCreds && !browserSessionAvailable() {
-		messageBox("Triangulet Plus", "Sign in first: click Sign in in website, log in to Triangulet, then click Refresh.", mbOK|mbIconInformation)
-		return
-	}
-	hub.Start()
-	dirty = true
-	render()
+	launchBrowser()
 }
 
 func toggleShowPassword() {
@@ -683,17 +662,12 @@ func handleClick(id string) {
 	case id == "login":
 		launchBrowser()
 	case id == "pastetoken":
-		if desc, err := hub.PasteToken(getClipboardText()); err != nil {
-			messageBox("Triangulet Plus", "Copy your token first, then press Paste token.\n\nOn the site (logged in): press F12, open Console, type  copy(triangulet.tokenraw)  and press Enter.\n\n"+err.Error(), mbOK|mbIconInformation)
-		} else {
-			messageBox("Triangulet Plus", "Token saved ("+desc+").", mbOK|mbIconInformation)
-		}
-		dirty = true
-		render()
+		launchBrowser()
+		messageBox("Triangulet Plus", "No token paste is needed. Sign in to Triangulet in the website window; the opener reads the current website session itself.", mbOK|mbIconInformation)
 	case id == "show":
 		toggleShowPassword()
 	case id == "refresh":
-		hub.Refresh()
+		launchBrowser()
 	case id == "start":
 		doToggle()
 	case id == "hide":
@@ -702,10 +676,13 @@ func handleClick(id string) {
 		setStartup(!startupEnabled())
 		ui.StartupOn = startupEnabled()
 	case id == "boot":
-		if !bootEnabledCached() && !messageBox2("Triangulet Plus", "This makes a Windows startup task that runs the opener with no window before you sign in.\n\nBecause the app is not code-signed, Windows Defender or other antivirus may flag it. That is a false alarm, but if it happens: restore the file in Windows Security > Protection history, then send it to Microsoft as \"I believe this file is clean\".\n\nTurn it on?", mbOKCancel|mbIconInformation) {
-			break
+		if bootEnabledCached() {
+			if messageBox2("Triangulet Plus", "The old before-sign-in task starts the retired native opener. The v57 website opener needs the signed-in website window, so this task should be removed. Remove it now?", mbOKCancel|mbIconInformation) {
+				setBoot(false)
+			}
+		} else {
+			messageBox("Triangulet Plus", "Before-sign-in opening is no longer available. Sign in to Triangulet in the website window and use Bmincs' opener there.", mbOK|mbIconInformation)
 		}
-		setBoot(!bootEnabledCached())
 	case id == "auction":
 		doAuction()
 	case id == "workers-":

@@ -1,12 +1,10 @@
 package main
 
-import "fmt"
-
 // The tray icon's pop-up: a small flat card instead of the plain Windows menu.
 
 const (
 	popW = 264
-	popH = 330
+	popH = 256
 )
 
 type PopupState struct {
@@ -39,7 +37,7 @@ func (ps *PopupState) h(id string) float64 {
 	return ps.hov[id]
 }
 
-func DrawPopup(c *Canvas, s Snapshot, ps *PopupState) Frame {
+func DrawPopup(c *Canvas, _ Snapshot, ps *PopupState) Frame {
 	f := Frame{Edits: map[string]Rect{}, MaxScroll: map[string]int{}}
 	c.ResetClip()
 	c.Gradient(Rect{0, 0, popW, popH}, colPanel, colPanel)
@@ -47,34 +45,12 @@ func DrawPopup(c *Canvas, s Snapshot, ps *PopupState) Frame {
 
 	c.Image(appLogo(), Rect{14, 14, 34, 34}, 9)
 	f.text(Rect{56, 12, 190, 22}, "Triangulet Plus", 15, true, colText, 0)
-	state, sc := "Idle", colMuted
-	if s.Running {
-		state, sc = fmt.Sprintf("Opening - %d/%d workers", s.WorkersRunning, s.Workers), colGood
-		c.Circle(61, 43, 3.5, colGood)
-		f.text(Rect{70, 34, 180, 18}, state, 12, false, sc, 0)
-	} else {
-		c.Circle(61, 43, 3.5, colDim)
-		f.text(Rect{70, 34, 180, 18}, state, 12, false, sc, 0)
-	}
-	if s.Notice != "" {
-		f.text(Rect{14, 56, popW - 28, 16}, s.Notice, 11, false, colWarn, 0)
-	}
+	f.text(Rect{14, 52, popW - 28, 18}, "Website-based capsule opener", 12, true, colGood, 0)
 
-	// three numbers
-	box := Rect{12, 76, popW - 24, 58}
-	c.RoundRect(box, 9, colCard)
-	cw := box.W / 3
-	vals := []struct{ l, v string }{
-		{"OPENED", fmtInt(s.Opened)},
-		{"PER MIN", fmtInt(int(s.PerMin))},
-		{"COINS", map[bool]string{true: fmtInt(s.Coins), false: "-"}[s.HasAcct]},
-	}
-	for i, v := range vals {
-		f.text(Rect{box.X + i*cw, box.Y + 8, cw, 14}, v.l, 9, true, colMuted, 1)
-		f.text(Rect{box.X + i*cw, box.Y + 24, cw, 26}, v.v, 16, true, colText, 1)
-	}
-	mode := map[string]string{"fixed": "Fixed capsule", "advance": "Next on Mystical", "hunt": "Mystical hunt", "least": "Least owned", "wish": "Wishlist"}[s.Mode]
-	f.text(Rect{14, 140, popW - 28, 16}, fmt.Sprintf("%s  -  %s", mode, s.Capsule), 11, false, colDim, 0)
+	card := Rect{12, 78, popW - 24, 34}
+	c.RoundRect(card, 8, colCard)
+	f.text(Rect{card.X + 10, card.Y, card.W - 20, card.H},
+		"Bmincs' original opener runs in the signed-in site.", 10, false, colText, 1)
 
 	btn := func(id string, y int, label string, fill Col) {
 		r := Rect{12, y, popW - 24, 34}
@@ -83,13 +59,8 @@ func DrawPopup(c *Canvas, s Snapshot, ps *PopupState) Frame {
 		f.text(r, label, 13, true, colText, 1)
 		f.hit(r, id)
 	}
-	if s.Running {
-		btn("toggle", 162, "Stop opening", colBadD)
-	} else {
-		btn("toggle", 162, "Start opening", colAccent)
-	}
-	btn("show", 202, "Open window", colCardHi)
-	btn("browser", 242, "Website / Sign in", colCard)
-	btn("quit", 282, "Quit", colCard)
+	btn("browser", 122, "Website / Sign in", colAccent)
+	btn("show", 164, "Open app settings", colCardHi)
+	btn("quit", 206, "Quit", colCard)
 	return f
 }

@@ -19,6 +19,8 @@ import (
 
 const trianguletSiteURL = "https://tri.pengpowers.xyz"
 
+func websiteOpenerMode() bool { return true }
+
 //go:embed CapsuleOpener_MENU.js
 var capsuleOpenerScript string
 
@@ -52,7 +54,7 @@ func runBrowser(_ string, _ string, _ bool) {
 		return
 	}
 	defer w.Destroy()
-	w.SetTitle("Triangulet Plus")
+	w.SetTitle("Triangulet Plus - Website")
 	w.SetSize(1100, 760, webview.HintNone)
 	w.Navigate(trianguletSiteURL)
 
@@ -72,7 +74,7 @@ func runBrowser(_ string, _ string, _ bool) {
 
 // browserWindowHandle finds the website window by its stable title.
 func browserWindowHandle() uintptr {
-	title := utf16Ptr("Triangulet Plus")
+	title := utf16Ptr("Triangulet Plus - Website")
 	h, _, _ := pFindWindow.Call(uintptr(unsafe.Pointer(title)), 0)
 	runtime.KeepAlive(title)
 	return h
@@ -103,9 +105,34 @@ func hideBrowserWindow() {
 	}
 }
 
+// The website runs in its own process so the tray app can stay responsive.
+// Selecting Quit must stop that process too, otherwise the opener would keep running.
+func terminateBrowserProcess() {
+	h := browserWindowHandle()
+	if h == 0 {
+		return
+	}
+	var pid uint32
+	pBrowserGetPID.Call(h, uintptr(unsafe.Pointer(&pid)))
+	if pid == 0 {
+		return
+	}
+	process, _, _ := pBrowserOpenProcess.Call(0x0001 /* PROCESS_TERMINATE */, 0, uintptr(pid))
+	if process == 0 {
+		return
+	}
+	pBrowserTerminate.Call(process, 0)
+	pBrowserCloseHandle.Call(process)
+}
+
 // Keep the WebView process and website session alive when its close button is
 // clicked. Closing the window hides it; Exit in the tray menu stops the app.
 var (
+	pBrowserGetPID      = user32.NewProc("GetWindowThreadProcessId")
+	pBrowserOpenProcess = kernel32.NewProc("OpenProcess")
+	pBrowserTerminate   = kernel32.NewProc("TerminateProcess")
+	pBrowserCloseHandle = kernel32.NewProc("CloseHandle")
+
 	browserOldWndProc uintptr
 	browserWndProcCB   = syscall.NewCallback(func(hwnd, msg, wparam, lparam uintptr) uintptr {
 		if msg == 0x0010 { // WM_CLOSE -> hide, do not terminate the browser process

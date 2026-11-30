@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const appVersion = "56"
+const appVersion = "57"
 
 var tabNames = []string{"Trians", "Stats", "Hunt", "Log", "History", "Auction", "Luck", "Wishlist"}
 
@@ -38,12 +38,16 @@ func DrawScene(c *Canvas, s Snapshot, st *UIState) Frame {
 
 	p.header()
 	p.account()
-	p.modeCard()
-	p.speedCard()
-	p.startRow()
-
-	p.tiles()
-	p.tabs()
+	if websiteOpenerMode() {
+		p.websitePage()
+		p.startRow()
+	} else {
+		p.modeCard()
+		p.speedCard()
+		p.startRow()
+		p.tiles()
+		p.tabs()
+	}
 	return f
 }
 
@@ -95,6 +99,18 @@ func (p *painter) header() {
 }
 
 func (p *painter) account() {
+	if websiteOpenerMode() {
+		r := Rect{16, 66, 340, 96}
+		p.card(r, colCard)
+		p.label(r.X+12, r.Y+8, "website session")
+		p.text(Rect{r.X + 12, r.Y + 28, r.W - 24, 18},
+			"sign in on triangulet in the website window", 12, false, colMuted, 0)
+		p.text(Rect{r.X + 12, r.Y + 47, r.W - 24, 14},
+			"the original capsule opener runs there", 11, false, colDim, 0)
+		p.button("login", Rect{r.X + 12, r.Y + 66, r.W - 24, 22},
+			"open website", colAccent, 0, 12)
+		return
+	}
 	s, st := p.s, p.st
 	r := Rect{16, 66, 340, 96}
 	p.card(r, colCard)
@@ -248,12 +264,7 @@ func (p *painter) speedCard() {
 }
 
 func (p *painter) startRow() {
-	s := p.s
-	if s.Running {
-		p.button("start", Rect{16, 492, 140, 36}, "Stop opening", colBadD, 0, 14)
-	} else {
-		p.button("start", Rect{16, 492, 140, 36}, "Start opening", colAccent, 0, 14)
-	}
+	p.button("start", Rect{16, 492, 140, 36}, "Open website", colAccent, 0, 14)
 	p.button("hide", Rect{164, 492, 88, 36}, "Hide to tray", colCard, 1, 12)
 	p.button("settings", Rect{260, 492, 96, 36}, "Settings", lerpCol(colCard, colAccent, b2f(p.st.Settings)*0.5), 1, 12)
 }
@@ -361,4 +372,57 @@ func (p *painter) tabs() {
 func trimFloat(v float64) string {
 	s := fmt.Sprintf("%.3f", v)
 	return strings.TrimRight(strings.TrimRight(s, "0"), ".")
+}
+
+
+func (p *painter) websitePage() {
+	r := Rect{388, 14, 556, 514}
+	p.card(r, colCard)
+	if p.st.Settings {
+		p.websiteSettings(r)
+		return
+	}
+	x := r.X + 24
+	w := r.W - 48
+	p.text(Rect{x, r.Y + 32, w, 30}, "the website is the opener", 21, true, colText, 0)
+	p.text(Rect{x, r.Y + 80, w, 42},
+		"sign in to triangulet in the website window, then choose a capsule and start opening in the original capsule opener panel.", 13, false, colMuted, 0)
+	p.text(Rect{x, r.Y + 150, w, 18}, "session handling", 13, true, colGood, 0)
+	p.text(Rect{x, r.Y + 176, w, 50},
+		"the opener reads the current website token for every request. when the site asks for a session reset, it stops and opens the site's logout page.", 12, false, colMuted, 0)
+	p.text(Rect{x, r.Y + 260, w, 18}, "this window", 13, true, colGood, 0)
+	p.text(Rect{x, r.Y + 286, w, 42},
+		"use this panel for app appearance and updates. capsule selection, opening speed, and pull logs stay in the website window.", 12, false, colMuted, 0)
+	p.button("login", Rect{x, r.Y + 378, 170, 34}, "show website", colAccent, 0, 13)
+}
+
+func (p *painter) websiteSettings(r Rect) {
+	if p.st.ThemeEdit {
+		p.viewThemeEditor(r)
+		return
+	}
+	x, w := r.X+24, r.W-48
+	p.text(Rect{x, r.Y + 24, 240, 24}, "app settings", 18, true, colText, 0)
+	p.text(Rect{r.X + r.W - 214, r.Y + 30, 190, 16}, "version "+appVersion, 11, false, colDim, 2)
+
+	p.label(x, r.Y+82, "appearance")
+	p.seg("theme", Rect{x, r.Y + 108, 220, 30}, []string{"dark", "light", "blue"}, themeIndex(p.s.Theme))
+	p.button("themeedit", Rect{x + 232, r.Y + 108, 150, 30}, "custom themes", colCard, 1, 11)
+
+	p.label(x, r.Y+172, "updates")
+	note := p.s.UpdateNote
+	switch {
+	case p.s.UpdateVer != "":
+		note = "version " + p.s.UpdateVer + " is available"
+	case note == "":
+		note = "you are on version " + appVersion
+	}
+	p.text(Rect{x, r.Y + 196, w, 18}, note, 11, false, colMuted, 0)
+	p.button("chkupd", Rect{x, r.Y + 226, 140, 28}, "check for updates", colCard, 1, 11)
+	p.toggle("updcheck", Rect{x, r.Y + 270, 210, 28}, "look for updates", !p.s.NoUpdateCheck)
+	p.toggle("autoupd", Rect{x + 220, r.Y + 270, 250, 28}, "install updates when hidden", p.s.AutoUpdate)
+
+	p.label(x, r.Y+332, "diagnostics")
+	p.text(Rect{x, r.Y + 356, w, 32}, "export a local support log if something is not working.", 11, false, colMuted, 0)
+	p.button("exportdebug", Rect{x, r.Y + 394, 150, 28}, "export debug log", colCard, 1, 11)
 }

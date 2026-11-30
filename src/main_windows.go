@@ -353,7 +353,7 @@ func trayWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	case wmTray:
 		switch uint32(lparam) {
 		case wmLButtonUp, wmLButtonDbl:
-			showPanel() // clicking the tray icon opens the window
+			if browserWindowHandle() != 0 { showBrowserWindow() } else { launchBrowser() }
 		case wmRButtonUp:
 			showPopup(hwnd)
 		}
@@ -468,9 +468,8 @@ func main() {
 		hub.primary.MarkStartupInit()
 	}
 	createPanel()
-	if !hasArg("--tray") { // started by Windows at sign-in: stay hidden in the tray
-		showPanel()
-	}
+	// The website/opener is the primary window; the native dashboard stays available from the tray menu.
+	launchBrowser()
 
 	go func() { // after an update: show what is new, once
 		time.Sleep(2500 * time.Millisecond)
@@ -490,7 +489,9 @@ func main() {
 	go RunDiscord(hub, dialDiscord, 15*time.Second, stopDiscord)
 	go KeepAwakeLoop(hub, 20*time.Second, make(chan struct{}))
 
-	// start opening on launch if there is a saved login
+	// Capsule opening is handled by the original website script in the embedded browser.
+	// Do not auto-login or run the legacy native API opener in the background.
+
 	go func() {
 		c := hub.cfg()
 		if c.Username == "" && c.Token == "" {

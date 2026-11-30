@@ -3,11 +3,13 @@
 package main
 
 import (
-	"context"
+	_ "embed"
+	"encoding/json"
 	"os"
 	"os/exec"
-	"runtime"
 	"path/filepath"
+	"runtime"
+	"syscall"
 	"time"
 	"unsafe"
 
@@ -17,16 +19,14 @@ import (
 
 const trianguletSiteURL = "https://tri.pengpowers.xyz"
 
-// launchBrowser opens the embedded site only when requested. The browser normally
-// starts hidden so the pack opener remains the main interface.
+//go:embed CapsuleOpener_MENU.js
+var capsuleOpenerScript string
+
+// launchBrowser starts or reveals the persistent website/opener window.
 func launchBrowser() {
-	b, err := ensureBrowserBridge()
-	if err != nil {
-		messageBox("Triangulet Plus - Browser", "Could not start the local browser-session bridge: "+err.Error(), mbOK|mbIconWarning)
-		return
-	}
-	if b.isReady() {
-		toggleBrowserWindow()
+	if h := browserWindowHandle(); h != 0 {
+		pShowWindow.Call(h, 5)
+		pSetForegroundWindow.Call(h)
 		return
 	}
 	exe, err := os.Executable()
@@ -34,59 +34,45 @@ func launchBrowser() {
 		messageBox("Triangulet Plus", "Could not locate the application executable: "+err.Error(), mbOK|mbIconWarning)
 		return
 	}
-	cmd := exec.Command(filepath.Clean(exe), "--browser",
-		"--browser-bridge-addr", b.addr, "--browser-bridge-key", b.key)
+	cmd := exec.Command(filepath.Clean(exe), "--browser")
 	if err := cmd.Start(); err != nil {
-		messageBox("Triangulet Plus", "Could not start the website browser: "+err.Error(), mbOK|mbIconWarning)
+		messageBox("Triangulet Plus", "Could not start the embedded website: "+err.Error(), mbOK|mbIconWarning)
 		return
 	}
 	go func() { _ = cmd.Wait() }()
 }
 
-// runBrowser is a visible, user-controlled browser. App API requests are sent
-// to the page's same-origin fetch only while this browser is connected.
-func runBrowser(addr, key string, hidden bool) {
+// runBrowser is the real website page. The original CapsuleOpener_MENU.js is
+// evaluated in this page's JavaScript context after the user has signed in.
+func runBrowser(_ string, _ string, _ bool) {
+	runtime.LockOSThread()
 	w, err := webview.New(false)
 	if err != nil {
-		messageBox("Triangulet Plus - Browser", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)
+		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)
 		return
 	}
 	defer w.Destroy()
-	w.SetTitle("Triangulet Plus - Browser Session")
+	w.SetTitle("Triangulet Plus")
 	w.SetSize(1100, 760, webview.HintNone)
-	if addr != "" && key != "" {
-		b := &browserBridge{addr: addr, key: key}
-		if err := w.Bind("bridgeDeliver", func(id, payload string) error {
-			return b.postResult(id, payload)
-		}); err != nil {
-			messageBox("Triangulet Plus - Browser", "Could not initialize browser-session communication: "+err.Error(), mbOK|mbIconWarning)
-			return
-		}
-		go func() {
-			for {
-				job, err := bridgePoll(context.Background(), addr, key)
-				if err != nil {
-					time.Sleep(time.Second)
-					continue
-				}
-				if job == nil {
-					continue
-				}
-				script := bridgeScript(*job)
-				w.Dispatch(func() { w.Eval(script) })
-			}
-		}()
-	}
 	w.Navigate(trianguletSiteURL)
-	if hidden {
-		w.Dispatch(func() { hideBrowserWindow() })
-	}
+
+	// Poll from the UI thread so page redirects, login and Cloudflare's normal
+	// browser check can finish before the script needs triangulet.tokenraw.
+	encoded, _ := json.Marshal(capsuleOpenerScript)
+	inject := "(function(){if(!document.body||!window.triangulet||!window.triangulet.tokenraw||window.__triPlusOpenerInjected)return;window.__triPlusOpenerInjected=true;try{(new Function(" + string(encoded) + "))();}catch(e){window.__triPlusOpenerInjected=false;console.error('Triangulet Plus opener injection failed',e);}})();"
+	go func() {
+		ticker := time.NewTicker(800 * time.Millisecond)
+		defer ticker.Stop()
+		for range ticker.C {
+			w.Dispatch(func() { installBrowserCloseToTray(); w.Eval(inject) })
+		}
+	}()
 	w.Run()
 }
 
-// browserWindowHandle finds the dedicated website window by its stable title.
+// browserWindowHandle finds the website window by its stable title.
 func browserWindowHandle() uintptr {
-	title := utf16Ptr("Triangulet Plus - Browser Session")
+	title := utf16Ptr("Triangulet Plus")
 	h, _, _ := pFindWindow.Call(uintptr(unsafe.Pointer(title)), 0)
 	runtime.KeepAlive(title)
 	return h
@@ -94,7 +80,7 @@ func browserWindowHandle() uintptr {
 
 func showBrowserWindow() {
 	if h := browserWindowHandle(); h != 0 {
-		pShowWindow.Call(h, swShow)
+		pShowWindow.Call(h, 5)
 		pSetForegroundWindow.Call(h)
 	}
 }
@@ -102,15 +88,38 @@ func showBrowserWindow() {
 func toggleBrowserWindow() {
 	if h := browserWindowHandle(); h != 0 {
 		if visible, _, _ := pIsWindowVisible.Call(h); visible != 0 {
-			pShowWindow.Call(h, swHide)
+			pShowWindow.Call(h, 0)
 		} else {
 			showBrowserWindow()
 		}
+	} else {
+		launchBrowser()
 	}
 }
 
 func hideBrowserWindow() {
 	if h := browserWindowHandle(); h != 0 {
-		pShowWindow.Call(h, swHide)
+		pShowWindow.Call(h, 0)
+	}
+}
+
+// Keep the WebView process and website session alive when its close button is
+// clicked. Closing the window hides it; Exit in the tray menu stops the app.
+var (
+	browserOldWndProc uintptr
+	browserWndProcCB   = syscall.NewCallback(func(hwnd, msg, wparam, lparam uintptr) uintptr {
+		if msg == 0x0010 { // WM_CLOSE -> hide, do not terminate the browser process
+			pShowWindow.Call(hwnd, 0)
+			return 0
+		}
+		return pCallWindowProc.Call(browserOldWndProc, hwnd, msg, wparam, lparam)
+	})
+	pBrowserSetWndProc = syscall.NewLazyDLL("user32.dll").NewProc("SetWindowLongPtrW")
+	pCallWindowProc    = syscall.NewLazyDLL("user32.dll").NewProc("CallWindowProcW")
+)
+
+func installBrowserCloseToTray() {
+	if h := browserWindowHandle(); h != 0 && browserOldWndProc == 0 {
+		browserOldWndProc, _, _ = pBrowserSetWndProc.Call(h, ^uintptr(3), browserWndProcCB) // GWLP_WNDPROC = -4
 	}
 }

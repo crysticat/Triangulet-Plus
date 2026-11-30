@@ -31,7 +31,7 @@ the app saves the password locally using Windows DPAPI protection. the sign-in h
 
 ## auto open
 
-**auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts website opener' opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
+**auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts website opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
 
 ## dashboard and capsule modes
 
@@ -45,9 +45,9 @@ the mode selector also updates the capsule selected in the website opener:
 - **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, website opener switches to Space.
 - **wish** does the same for trians on your wishlist.
 
-website opener' opener delay is configured as **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
+website opener delay is configured as **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
 
-successful website opener pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops website opener' opener. the auction page submits through the same signed-in website session.
+successful website opener pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops website opener. the auction page submits through the same signed-in website session.
 
 closing the website window hides it in the system tray; it does not quit the app. reopen it from the account card or the tray menu.
 

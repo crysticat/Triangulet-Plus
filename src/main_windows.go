@@ -486,6 +486,9 @@ func main() {
 		hub.primary.MarkStartupInit()
 	}
 	createPanel()
+	if !hasArg("--tray") {
+		showPanel() // normal launches open the dashboard; startup stays in the tray
+	}
 	stopBrowserSync := make(chan struct{})
 	go syncBrowserCapsule(hub, stopBrowserSync)
 	// The dashboard is the app window; keep the signed-in website hidden in the background.

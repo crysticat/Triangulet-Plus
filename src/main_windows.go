@@ -435,6 +435,7 @@ func main() {
 		}
 		bridge.onSession = func(ready bool) {
 			if ready {
+				resumeOpener := bridge.takeResumeAfterSession()
 				// The opener UI is injected shortly after the session becomes visible.
 				// Retry until its live delay setter is ready.
 				go func() {
@@ -446,8 +447,8 @@ func main() {
 					 time.Sleep(500 * time.Millisecond)
 					}
 				}()
-				if hub.cfg().AutoStart {
-					startBrowserOpenerWhenReady(hub, bridge)
+				if hub.cfg().AutoStart || resumeOpener {
+					startBrowserOpenerWhenReady(hub, bridge, resumeOpener)
 				} else {
 					go hub.Refresh()
 				}

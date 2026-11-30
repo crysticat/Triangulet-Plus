@@ -63,7 +63,7 @@ func runBrowser(_ string, _ string, _ bool) {
 		ticker := time.NewTicker(800 * time.Millisecond)
 		defer ticker.Stop()
 		for range ticker.C {
-			w.Dispatch(func() { w.Eval(inject) })
+			w.Dispatch(func() { installBrowserCloseToTray(); w.Eval(inject) })
 		}
 	}()
 	w.Run()

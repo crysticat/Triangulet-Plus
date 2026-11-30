@@ -1,6 +1,6 @@
 (async function TrianguletOpener() {
     // === CONFIG ===
-    const OPEN_DELAY = 1150;
+    const OPEN_DELAY = 100;
     const API_PACKS = '/data/trians';
     const API_OPEN = '/api/open';
     const SESSION_RENEWAL_MESSAGES = [
@@ -115,6 +115,31 @@
     packSelect.disabled = true;
     content.appendChild(packSelect);
 
+    // The app dashboard owns capsule selection. If its choice arrives before the
+    // website finishes loading the capsule list, keep it and apply it afterward.
+    let appRequestedPack = null;
+    function applyAppCapsule(name) {
+        const wanted = String(name || '').trim();
+        if (!wanted) return false;
+        appRequestedPack = wanted;
+        const option = Array.from(packSelect.options).find(o => o.value.toLowerCase() === wanted.toLowerCase());
+        if (!option) {
+            if (packSelect.disabled || packSelect.options.length <= 1) return true;
+            if (typeof addLogLine === 'function') addLogLine('Capsule not found: ' + wanted, 'error');
+            appRequestedPack = null;
+            return false;
+        }
+        appRequestedPack = null;
+        if (packSelect.value !== option.value) {
+            packSelect.value = option.value;
+            packSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+            selectedPack = option.value;
+        }
+        return true;
+    }
+    window.__triPlusSetCapsule = applyAppCapsule;
+
     // Buttons
     const controls = document.createElement('div');
     controls.style.display = 'flex';
@@ -171,6 +196,8 @@
     });
 
     closeBtn.addEventListener('click', () => {
+        running = false;
+        reportOpenerStatus(false);
         box.remove();
     });
 
@@ -180,6 +207,15 @@
         if (type === 'error') el.style.color = '#f55';
         logs.appendChild(el);
         logs.scrollTop = logs.scrollHeight;
+    }
+
+    function reportOpenerStatus(on) {
+        try {
+            const result = window.bridgeOpenerStatus && window.bridgeOpenerStatus(!!on);
+            if (result && typeof result.catch === 'function') result.catch(console.error);
+        } catch (err) {
+            console.warn('Could not report opener status to Triangulet Plus', err);
+        }
     }
 
     function isSessionRenewalResponse(status, body) {
@@ -192,6 +228,7 @@
         if (renewalPending) return;
         renewalPending = true;
         running = false;
+        reportOpenerStatus(false);
         startBtn.disabled = false;
         stopBtn.disabled = true;
         addLogLine('The site requested a session reset. Opening /logout…', 'error');
@@ -240,6 +277,7 @@
             packSelect.appendChild(opt);
         });
 
+        if (appRequestedPack) applyAppCapsule(appRequestedPack);
         packSelect.disabled = false;
         startBtn.disabled = false;
         stopBtn.disabled = true;
@@ -294,6 +332,12 @@
             if (!res.ok) throw new Error('Open failed: ' + res.status);
             const response = await res.json();
             if (response?.rarity && response?.trian) {
+                try {
+                    const report = window.bridgeReportPull && window.bridgeReportPull(selectedPack, response.rarity, response.trian, !!response.new);
+                    if (report && typeof report.catch === 'function') report.catch(console.error);
+                } catch (reportError) {
+                    console.warn('Could not sync this pull to the app dashboard', reportError);
+                }
                 if (response.new) unique = response.trian;
                 unlocks[response.rarity][response.trian] = (unlocks[response.rarity][response.trian] || 0) + 1;
                 opened++;
@@ -324,6 +368,7 @@
     startBtn.addEventListener('click', () => {
         if (!selectedPack) return addLogLine('Select a capsule first.', 'error');
         running = true;
+        reportOpenerStatus(true);
         startBtn.disabled = true;
         stopBtn.disabled = false;
         addLogLine('Opener started.');
@@ -331,6 +376,7 @@
 
     stopBtn.addEventListener('click', () => {
         running = false;
+        reportOpenerStatus(false);
         startBtn.disabled = false;
         stopBtn.disabled = true;
         addLogLine('Opener stopped.');

@@ -50,6 +50,7 @@ jobs:
         run: node --check src/CapsuleOpener_MENU.js
       - name: Run Go tests (known Windows integration timeouts are non-blocking)
         working-directory: src
+        timeout-minutes: 4
         run: go test ./...
         continue-on-error: true
       - name: Build portable Windows x64 executable
@@ -100,6 +101,7 @@ jobs:
         run: go mod tidy
       - name: Run Go tests (hosted macOS worker scheduling timeout is non-blocking)
         working-directory: src
+        timeout-minutes: 4
         run: go test ./...
         continue-on-error: true
       - name: Build Intel and Apple Silicon app bundles

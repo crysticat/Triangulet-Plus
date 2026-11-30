@@ -35,6 +35,15 @@ func buildBrowserOpenerInjection(script string) string {
 	return `(function() {
 		if (!document.body) return;
 		var w = window;
+		if (!w.__triPlusPageInitialized) {
+			w.__triPlusPageInitialized = true;
+			try {
+				if (typeof w.bridgeOpenerStatus === "function") {
+					var openerState = w.bridgeOpenerStatus(false);
+					if (openerState && typeof openerState.catch === "function") openerState.catch(console.error);
+				}
+			} catch (_) {}
+		}
 		var tokenReady = false;
 		try {
 			var site = w.triangulet || (typeof triangulet !== "undefined" ? triangulet : null);
@@ -239,6 +248,7 @@ func syncBrowserCapsule(h *Hub, stop <-chan struct{}) {
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 	last := ""
+	lastSent := time.Time{}
 	for {
 		select {
 		case <-stop:
@@ -246,14 +256,16 @@ func syncBrowserCapsule(h *Hub, stop <-chan struct{}) {
 		case <-ticker.C:
 			if !browserSessionAvailable() {
 				last = ""
+				lastSent = time.Time{}
 				continue
 			}
 			capsule := h.cfg().Capsule
-			if capsule == "" || capsule == last {
+			if capsule == "" || (capsule == last && time.Since(lastSent) < 5*time.Second) {
 				continue
 			}
 			if bridge := currentBrowserBridge(); bridge != nil && bridge.setCapsule(capsule) {
 				last = capsule
+				lastSent = time.Now()
 			}
 		}
 	}

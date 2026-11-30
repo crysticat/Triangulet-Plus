@@ -228,6 +228,11 @@ func runBrowser(addr, key string, _ bool) {
 	w.Run()
 }
 
+func setBrowserOpenerRunning(running bool) bool {
+	bridge := currentBrowserBridge()
+	return bridge != nil && bridge.setRunning(running)
+}
+
 // syncBrowserCapsule mirrors the capsule selected by the dashboard into Bmincs'
 // dropdown. Least, Wishlist, Hunt and Next therefore use the same target in both UIs.
 func syncBrowserCapsule(h *Hub, stop <-chan struct{}) {

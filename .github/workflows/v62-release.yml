@@ -51,7 +51,7 @@ jobs:
       - name: Run website bridge and opener tests
         working-directory: src
         timeout-minutes: 2
-        run: go test -run 'Test(Browser|Credential|Credentials|Bmincs|SaveWebsite|PublishedReleaseAssetMatchesUpdater|AllowedUpdateHost|WindowsUpdateHelper|QuoteWindowsArg)' ./...
+        run: go test -run 'Test(Browser|Credential|Credentials|website opener|SaveWebsite|PublishedReleaseAssetMatchesUpdater|AllowedUpdateHost|WindowsUpdateHelper|QuoteWindowsArg)' ./...
       - name: Build portable Windows x64 executable
         working-directory: src
         shell: pwsh

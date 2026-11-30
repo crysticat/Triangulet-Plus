@@ -110,6 +110,7 @@ type rateError struct{ wait time.Duration }
 func (e rateError) Error() string { return "rate limited" }
 
 var errNoToken = errors.New("no token set")
+var errBrowserSessionRenewal = errors.New("website session needs renewal")
 
 // App holds all opener state. Safe for use from the UI thread and the open loop.
 type App struct {
@@ -478,7 +479,8 @@ func (a *App) do(method, path string, body []byte) (*http.Response, error) {
 		idx := a.tokenIdx
 		base := a.cfg.BaseURL
 		a.mu.Unlock()
-		if len(cands) == 0 {
+		browserOnly := len(cands) == 0 && browserSessionAvailable()
+		if len(cands) == 0 && !browserOnly {
 			return nil, errNoToken
 		}
 		if idx >= len(cands) {
@@ -494,7 +496,9 @@ func (a *App) do(method, path string, body []byte) (*http.Response, error) {
 		}
 		req.Header.Set("Accept", "application/json")
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("authorization", cands[idx])
+		if len(cands) > 0 {
+			req.Header.Set("authorization", cands[idx])
+		}
 		resp, err := a.client.Do(req)
 		if err != nil {
 			return nil, err
@@ -613,6 +617,10 @@ func (a *App) openOnce(capsule string) (openResp, error) {
 		return openResp{}, rateError{}
 	}
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode == 400 && isSessionRenewalResponse(raw) && navigateBrowserURL(defaultBase+"/logout") {
+		a.setNotice("The website requested a session reset. Sign in again in the website window, then click Refresh.")
+		return openResp{}, errBrowserSessionRenewal
+	}
 	if isAuthFailure(resp.StatusCode, raw) {
 		return openResp{}, authError{resp.StatusCode}
 	}
@@ -627,6 +635,23 @@ func (a *App) openOnce(capsule string) (openResp, error) {
 		return openResp{}, fmt.Errorf("unexpected response%s", snippet(raw))
 	}
 	return r, nil
+}
+
+// isSessionRenewalResponse recognizes only explicit logout/session-reset wording.
+// A generic HTTP 400 is not enough to log the user out.
+func isSessionRenewalResponse(body []byte) bool {
+	s := strings.ToLower(string(body))
+	for _, phrase := range []string{
+		"cannot open more", "can't open more", "cannot open any more", "can't open any more",
+		"no more capsules", "no more opens", "open limit reached", "opening limit reached",
+		"maximum opens reached", "session expired", "session has expired", "re-login",
+		"relogin", "logout and login", "log out and log in", "please logout", "login again",
+	} {
+		if strings.Contains(s, phrase) {
+			return true
+		}
+	}
+	return false
 }
 
 // isAuthFailure reports whether a reply means "your token isn't accepted": an HTTP
@@ -861,6 +886,11 @@ func (a *App) lane(gen, lane, lanes int, fails *int64, q chan<- recItem) {
 			var re rateError
 			var be blockedError
 			switch {
+			case errors.Is(err, errBrowserSessionRenewal):
+				a.logf("site requested browser session renewal after HTTP 400")
+				a.halt(gen, "Website sign-in needs renewal", false)
+				a.pushBalloon("Website sign-in needed", "The site requested a session reset. Sign in in the website window, then click Refresh.")
+				return
 			case errors.As(err, &be):
 				a.logf("blocked: %v", err)
 				a.halt(gen, be.Error(), true)

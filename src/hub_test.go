@@ -106,6 +106,10 @@ func itoa(n int64) string { b, _ := json.Marshal(n); return string(b) }
 
 func newTestHub(t *testing.T, f *fakeSite) *Hub {
 	t.Helper()
+	// The Cloudflare gate is process-wide in production. Isolate fake-site
+	// tests so an earlier challenge cannot pause unrelated httptest requests.
+	resetCloudflareGate()
+	t.Cleanup(resetCloudflareGate)
 	t.Setenv("TRIOPENER_DIR", t.TempDir())
 	h := NewHub(dataDir())
 	h.primary.cfg.BaseURL = f.srv.URL

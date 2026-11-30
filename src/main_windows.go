@@ -435,7 +435,7 @@ func main() {
 			}
 		}
 		bridge.onPull = func(capsule string, result openResp) {
-			hub.onPull(hub.primary, capsule, result)
+			hub.primary.record(result, capsule)
 			hub.sync()
 			if result.New {
 				hub.bg(func() {

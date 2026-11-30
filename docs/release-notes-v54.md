@@ -4,7 +4,7 @@
 
 - Added a browser-session sign-in path: log in and complete any site verification in the embedded Triangulet website window.
 - When the browser is connected, the app's existing opener UI and account data use same-origin browser requests with the site's signed-in session.
-- The website window starts hidden after launch and can be brought forward from the tray's **Website / Sign in** item. The browser remains available for verification and manual sign-in.
+- The website window opens visibly for sign-in; the tray's **Website / Sign in** item toggles it hidden or visible while the session remains connected.
 - Browser session credentials remain in the browser context; the app does not need a manually pasted token for browser-backed requests.
 - The native opener continues to use its existing API client when a browser session is not available and a saved token is configured.
 
@@ -19,7 +19,7 @@
 
 1. Open Triangulet Plus v54 and choose **Website / Sign in** from the tray menu.
 2. Sign in to Triangulet in the embedded website and complete any Cloudflare verification.
-3. Hide the website window; the opener interface continues showing capsule, account, coin and inventory data.
+3. Use the tray's **Website / Sign in** item to hide the website window; the opener continues showing capsule, account, coin and inventory data.
 4. If a session reset is requested, sign in again in the website window and click **Refresh**.
 
 ## Notes

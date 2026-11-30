@@ -186,7 +186,7 @@ func popWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	case wmLButtonUp2:
 		id := popHit(lparam)
 		hidePopup()
-		code := map[string]uintptr{"toggle": 1, "show": 2, "quit": 3, "browser": 4}[id]
+		code := map[string]uintptr{"show": 2, "quit": 3, "browser": 4}[id]
 		if code != 0 {
 			pPostMessage.Call(popOwner, wmPopupCmd, code, 0)
 		}

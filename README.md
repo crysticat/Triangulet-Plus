@@ -8,15 +8,15 @@ get the latest files from the [releases page](../../releases/latest).
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v62.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v62.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v62.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v62.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v62.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v64.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v64.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v64.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v64.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v64.zip` | app bundles for intel and apple silicon |
 
 the windows app uses the microsoft edge webview2 runtime. most windows 10 and 11 computers already have it. the mac package includes an install script and separate app bundles for both mac processor types.
 
-v62 keeps the signed-in Triangulet website window hidden on startup and prevents duplicate embedded website windows. Use the website button in the dashboard or the tray to show the existing window.
+v64 keeps the signed-in Triangulet website window hidden on startup and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. The website session is refreshed at 59 minutes 30 seconds so the app can sign in again before the one-hour token expires.
 
 ## windows: save your website login
 
@@ -45,7 +45,7 @@ the mode selector also updates the capsule selected in the website opener:
 - **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, website opener switches to Space.
 - **wish** does the same for trians on your wishlist.
 
-website opener delay is configured as **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
+the website opener delay is customizable in the dashboard and syncs to the live website opener. The default is **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
 
 successful website opener pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops website opener. the auction page submits through the same signed-in website session.
 
@@ -80,6 +80,6 @@ the github release workflow builds the windows installer and portable files, plu
 
 ## ownership and credits
 
-the project is maintained by **crysticatt**. the website opener is bundled in `src/CapsuleOpener_MENU.js`.
+the project is maintained by **crysticat**. the website opener is bundled in `src/CapsuleOpener_MENU.js`.
 
 this is an unofficial fan-made application and is not affiliated with triangulet or its owner. use it responsibly and follow the site's rules. the source is available under the mit license.

@@ -674,6 +674,22 @@ func handleClick(id string) {
 	switch {
 	case id == "login":
 		launchBrowser()
+	case id == "savecreds":
+		user, pass := getText(edits["user"]), getText(edits["pass"])
+		oldUser := hub.cfg().Username
+		if err := hub.SaveWebsiteCredentials(user, pass); err != nil {
+			messageBox("Triangulet Plus", err.Error(), mbOK|mbIconWarning)
+			return
+		}
+		setText(edits["pass"], pass)
+		if browserSessionAvailable() && !strings.EqualFold(strings.TrimSpace(oldUser), strings.TrimSpace(user)) {
+			navigateBrowserURL(trianguletSiteURL + "/logout")
+		} else {
+			launchBrowser()
+		}
+		messageBox("Triangulet Plus", "Login saved securely. The website window will fill and submit Triangulet's sign-in form automatically.", mbOK|mbIconInformation)
+	case id == "autoopen":
+		hub.SetAutoStart(!c.AutoStart)
 	case id == "pastetoken":
 		launchBrowser()
 		messageBox("Triangulet Plus", "No token paste is needed. Sign in to Triangulet in the website window; the opener reads the current website session itself.", mbOK|mbIconInformation)

@@ -4,7 +4,6 @@ on:
   push:
     branches: [main, v55-webview-opener]
     paths:
-      - "src/**"
       - "docs/release-notes-v55.md"
       - ".github/workflows/v55-release.yml"
   workflow_dispatch:

@@ -1,10 +1,6 @@
 name: Archived v54 release workflow (disabled)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/v54-release.yml"
   workflow_dispatch:
 
 permissions:

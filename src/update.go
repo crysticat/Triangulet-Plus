@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	defaultUpdateRepo = "crysticatt/triangulet-plus"
-	oldUpdateRepo     = "crysticatt/crysticat-triangulet-opener" // looked at too when the new repo has no release yet
+	defaultUpdateRepo = "crysticat/Triangulet-Plus"
+	oldUpdateRepo     = "crysticatt/triangulet-plus" // legacy release repo fallback
 	updateEvery       = 6 * time.Hour
 	maxUpdateSize     = 64 << 20
 )

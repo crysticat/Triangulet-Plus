@@ -4,16 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v64.md"
-      - ".github/workflows/v64-release.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v64.md"
       - ".github/workflows/v64-release.yml"
   workflow_dispatch:
 
@@ -184,7 +174,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name != 'pull_request'
+    if: false
     runs-on: ubuntu-latest
     needs: [windows-x64, macos]
     steps:

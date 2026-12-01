@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const appVersion = "64"
+const appVersion = "65"
 
 var tabNames = []string{"Trians", "Stats", "Hunt", "Log", "History", "Auction", "Luck", "Wishlist"}
 
@@ -240,14 +240,17 @@ func (p *painter) speedCard() {
 		r := Rect{16, 350, 340, 134}
 		p.card(r, colCard)
 		p.label(r.X+12, r.Y+8, "OPENER SPEED")
-		p.text(Rect{r.X + 12, r.Y + 25, 170, 34}, "0.01 ms", 26, true, colText, 0)
-		p.text(Rect{r.X + 12, r.Y + 60, 220, 16}, "10 microseconds requested", 10, false, colMuted, 0)
-		p.text(Rect{r.X + 12, r.Y + 78, 224, 14}, "browser timers may round this up", 10, false, colDim, 0)
+		p.text(Rect{r.X + 12, r.Y + 26, 96, 14}, "Delay (ms)", 11, false, colMuted, 0)
+		df := Rect{r.X + 12, r.Y + 42, 112, 28}
+		p.field(df, "delay")
+		p.f.Edits["delay"] = Rect{df.X + 8, df.Y + 6, df.W - 16, 16}
+		p.text(Rect{df.X + df.W + 8, df.Y, 36, df.H}, "ms", 12, false, colMuted, 0)
 		label := "Test limits"
 		if p.s.SpeedBusy {
 			label = "Testing..."
 		}
-		p.button("speedtest", Rect{r.X + r.W - 12 - 92, r.Y + 36, 92, 24}, label, colCard, 1, 11)
+		p.button("speedtest", Rect{r.X + r.W - 12 - 92, r.Y + 42, 92, 24}, label, colCard, 1, 11)
+		p.text(Rect{r.X + 12, r.Y + 74, r.W - 24, 14}, "edit the value; it applies when you leave the field", 10, false, colDim, 0)
 		p.toggle("startup", Rect{r.X + 12, r.Y + 104, 154, 24}, "Run at startup", p.st.StartupOn)
 		p.toggle("autoopen", Rect{r.X + 174, r.Y + 104, 154, 24}, "Auto open", p.s.AutoStart)
 		return

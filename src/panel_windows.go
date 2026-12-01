@@ -42,6 +42,7 @@ var (
 	pReleaseDC        = user32.NewProc("ReleaseDC")
 	pDrawText         = user32.NewProc("DrawTextW")
 	pTrackMouseEvent  = user32.NewProc("TrackMouseEvent")
+	pScreenToClient   = user32.NewProc("ScreenToClient")
 	pSetCapture       = user32.NewProc("SetCapture")
 	pReleaseCapture   = user32.NewProc("ReleaseCapture")
 	pKillTimer        = user32.NewProc("KillTimer")
@@ -211,6 +212,7 @@ var (
 	lastSnap  Snapshot
 	snapAt    time.Time
 	hoverOn   bool
+	wheelRemainder int
 
 	viewScale    = 1.0
 	viewX, viewY int
@@ -1037,8 +1039,13 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		}
 		return 0
 	case wmMouseWheel:
-		delta := int(int16((wparam >> 16) & 0xFFFF))
-		h := ui.Hover
+		// WM_MOUSEWHEEL coordinates are screen coordinates. Resolve the item
+		// under the pointer rather than relying on a possibly stale hover value.
+		sx, sy := int(int16(lparam&0xFFFF)), int(int16((lparam>>16)&0xFFFF))
+		pt := [2]int32{int32(sx), int32(sy)}
+		pScreenToClient.Call(hwnd, uintptr(unsafe.Pointer(&pt[0])))
+		x, y := toScene(int(pt[0]), int(pt[1]))
+		h := hitAt(x, y)
 		key := ""
 		switch {
 		case strings.HasPrefix(h, "inv:"), h == "scroll:inv":
@@ -1050,8 +1057,13 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		case strings.HasPrefix(h, "log:"), h == "scroll:log":
 			key = "log"
 		}
-		if key != "" {
-			ui.Scroll[key] = maxi(0, mini(lastFrame.MaxScroll[key], ui.Scroll[key]-delta/120*scrollStep))
+		// High-resolution wheels often send less than 120 per message.
+		// Keep the remainder so those small movements are not discarded.
+		wheelRemainder += int(int16((wparam >> 16) & 0xFFFF))
+		steps := wheelRemainder / 120
+		wheelRemainder -= steps * 120
+		if key != "" && steps != 0 {
+			ui.Scroll[key] = maxi(0, mini(lastFrame.MaxScroll[key], ui.Scroll[key]-steps*scrollStep))
 			dirty = true
 			render()
 		}

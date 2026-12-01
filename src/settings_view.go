@@ -65,13 +65,10 @@ func (p *painter) viewSettings(r Rect) {
 	p.button("ntfytest", Rect{tf.X + 280, r.Y + 238, 52, 28}, "Test", colCard, 1, 11)
 	p.toggle("ntfyon", Rect{tf.X + 340, r.Y + 238, w - 340, 28}, "Send to phone", s.NtfyOn)
 
-	// Discord webhook
-	row(268, "DISCORD WEBHOOK")
-	soft(286, "Rare pulls post to your server. URL is protected in this app's local settings.", colMuted)
-	wf := Rect{x, r.Y + 306, 350, 28}
-	p.field(wf, "webhook")
-	p.f.Edits["webhook"] = Rect{wf.X + 9, wf.Y + 6, wf.W - 18, 16}
-	p.button("webhooktest", Rect{x + 358, r.Y + 306, 92, 28}, "Test webhook", colAccent, 0, 11)
+	// Discord relay
+	row(268, "DISCORD ALERTS")
+	soft(286, "Mystical and Chroma pulls are sent automatically through the private Cloudflare relay.", colMuted)
+	p.button("webhooktest", Rect{x, r.Y + 306, 150, 28}, "Send test message", colAccent, 0, 11)
 
 	// backup
 	row(342, "BACKUP")

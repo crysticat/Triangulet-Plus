@@ -631,14 +631,12 @@ var (
 func doToggle() {
 	if browserOpenerRunning() {
 		if !setBrowserOpenerRunning(false) {
-			messageBox("Triangulet Plus", "The website opener could not be stopped. Show the website window and try again.", mbOK|mbIconWarning)
+			launchBrowser()
+			messageBox("Triangulet Plus", "The website opener could not be stopped yet. Its website window has been opened so you can check it.", mbOK|mbIconWarning)
 		}
 		return
 	}
 
-	// A single start request may take a while while WebView2 and the website
-	// session initialize. Ignore repeated button clicks instead of spawning
-	// parallel waiters and stacking identical modal error dialogs.
 	startOpeningMu.Lock()
 	if startOpeningPending {
 		startOpeningMu.Unlock()
@@ -647,42 +645,50 @@ func doToggle() {
 	startOpeningPending = true
 	startOpeningMu.Unlock()
 
-	launchBrowserHidden()
+	// Always reveal the website immediately. Starting invisibly made a slow
+	// WebView launch look like a dead button and hid sign-in/capsule loading.
+	launchBrowser()
 	go func() {
 		defer func() {
 			startOpeningMu.Lock()
 			startOpeningPending = false
 			startOpeningMu.Unlock()
 		}()
-		deadline := time.Now().Add(60 * time.Second)
-		capsule := hub.cfg().Capsule
-		capsuleLoaded := capsule != ""
+		deadline := time.Now().Add(90 * time.Second)
+		capsule := ""
+		capsulesLoaded := false
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
 				if !bridge.hasSession() {
 					launchBrowser()
-					messageBox("Triangulet Plus", "Sign in to Triangulet in the website window, then click Start opening again.", mbOK|mbIconInformation)
+					messageBox("Triangulet Plus", "Sign in to Triangulet in the website window. Start opening will retry after you sign in.", mbOK|mbIconInformation)
 					return
 				}
-				if !capsuleLoaded {
+				if !capsulesLoaded {
 					p := hub.primary
 					if err := p.LoadCapsules(); err != nil {
 						p.logf("start: could not load capsules: %v", err)
-						launchBrowser()
-					messageBox("Triangulet Plus", "Couldn't load your capsules from Triangulet. The website window is open; check your sign-in and try again.", mbOK|mbIconWarning)
-					return
+						time.Sleep(750 * time.Millisecond)
+						continue
 					}
 					p.mu.Lock()
 					available := append([]string(nil), p.capsules...)
 					p.mu.Unlock()
-					if len(available) > 0 {
+					selected := hub.cfg().Capsule
+					for _, name := range available {
+						if strings.EqualFold(name, selected) {
+							capsule = name
+							break
+						}
+					}
+					if capsule == "" && len(available) > 0 {
 						capsule = available[0]
 						hub.SelectCapsule(capsule)
 					}
-					capsuleLoaded = true
+					capsulesLoaded = len(available) > 0
 				}
-				if capsule != "" && bridge.setCapsule(capsule) {
+				if capsulesLoaded && capsule != "" && bridge.setCapsule(capsule) {
 					bridge.setDelay(hub.cfg().DelayMs)
 					if bridge.setRunning(true) {
 						render()
@@ -690,10 +696,10 @@ func doToggle() {
 					}
 				}
 			}
-			time.Sleep(500 * time.Millisecond)
+			time.Sleep(350 * time.Millisecond)
 		}
 		launchBrowser()
-		messageBox("Triangulet Plus", "The website opener did not become ready. Its window is open; sign in, wait for the capsule list to load, select a capsule, then click Start opening once.", mbOK|mbIconWarning)
+		messageBox("Triangulet Plus", "Start opening timed out while waiting for the website. The website window is open—check that you are signed in and that its capsule list has loaded, then try again.", mbOK|mbIconWarning)
 	}()
 }
 
@@ -1164,8 +1170,19 @@ func messageBox2(title, text string, flags uintptr) bool {
 
 func shortNotes(s string) string {
 	s = strings.TrimSpace(s)
-	if r := []rune(s); len(r) > 400 {
-		s = string(r[:400]) + "..."
+	s = strings.NewReplacer("**", "", "__", "", "`", "", "~~", "").Replace(s)
+	lines := strings.Split(s, "\n")
+	for i, line := range lines {
+		line = strings.TrimSpace(line)
+		line = strings.TrimLeft(line, "# ")
+		if strings.HasPrefix(line, "- ") || strings.HasPrefix(line, "* ") {
+			line = "• " + strings.TrimSpace(line[2:])
+		}
+		lines[i] = line
+	}
+	s = strings.Join(lines, "\n")
+	if r := []rune(s); len(r) > 600 {
+		s = string(r[:600]) + "…"
 	}
 	return s
 }

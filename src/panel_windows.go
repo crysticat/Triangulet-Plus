@@ -122,6 +122,7 @@ const (
 	ctlTCard = 217
 	ctlTAcc  = 218
 	ctlTText = 219
+	ctlWebhook = 220
 
 	panelStyle = wsCaption | wsSysMenu | wsMinimizeBox | wsMaximizeBox | wsThickFrame | wsClipChildren
 )

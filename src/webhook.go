@@ -15,7 +15,7 @@ const discordRelayURL = "https://broken-forest-fa61.adrianromothescratcher.worke
 // Discord message and keeps the actual Discord webhook secret server-side.
 func webhookPayload(username string, r openResp, capsule string) map[string]any {
 	username = strings.TrimSpace(username)
-	username = strings.NewReplacer("\\n", "", "\\r", "", "@everyone", "@ everyone", "@here", "@ here").Replace(username)
+	username = strings.NewReplacer("\n", "", "\r", "", "@everyone", "@ everyone", "@here", "@ here").Replace(username)
 	if username == "" {
 		username = "Triangulet player"
 	}

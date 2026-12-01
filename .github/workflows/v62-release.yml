@@ -1,20 +1,6 @@
 name: Build and publish Triangulet Plus v62
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v62.md"
-      - ".github/workflows/v62-release.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v62.md"
-      - ".github/workflows/v62-release.yml"
   workflow_dispatch:
 
 permissions:

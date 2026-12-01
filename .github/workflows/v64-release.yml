@@ -209,6 +209,7 @@ jobs:
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
+          overwrite_files: true
           files: |
             dist/TrianguletPlus-v64.exe
             dist/TrianguletPlus-Setup-v64.exe

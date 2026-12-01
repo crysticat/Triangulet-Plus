@@ -679,9 +679,11 @@ func doToggle() {
 		deadline := time.Now().Add(90 * time.Second)
 		loginRequested := false
 		capsuleSent := false
+		capsuleAttempts := 0
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
+				showBrowserWindow()
 				if !bridge.hasSession() {
 					if !loginRequested {
 						loginRequested = navigateBrowserURL(trianguletSiteURL + "/login")
@@ -693,18 +695,34 @@ func doToggle() {
 
 				if !capsuleSent {
 					capsule := strings.TrimSpace(hub.cfg().Capsule)
-					if capsule == "" || bridge.setCapsule(capsule) {
+					if capsule == "" {
 						capsuleSent = true
+					} else if bridge.setCapsule(capsule) {
+						capsuleSent = true
+					} else {
+						capsuleAttempts++
+						if capsuleAttempts >= 8 {
+							// A stale or renamed saved capsule must not block Start.
+							// The website opener will use its current selection or
+							// choose the first available capsule when asked to run.
+							capsuleSent = true
+							hub.primary.setNotice("Saved capsule unavailable; starting with the website's available capsule...")
+						}
 					}
 				}
-				// The website UI may still be loading its capsule list. SET_RUNNING
-				// is retained by the page and retried until a real capsule is ready.
-				if capsuleSent && bridge.setRunning(true) {
-					hub.primary.setNotice("Website opener started.")
-					render()
-					return
+
+				if capsuleSent {
+					// A successful bridge response only means the request was
+					// delivered. Keep retrying until the website reports it is
+					// actually running, instead of claiming success too early.
+					bridge.setRunning(true)
+					if bridge.isOpening() {
+						hub.primary.setNotice("Website opener started.")
+						render()
+						return
+					}
+					hub.primary.setNotice("Waiting for the website opener to start...")
 				}
-				hub.primary.setNotice("Waiting for the website capsule opener...")
 			}
 			time.Sleep(350 * time.Millisecond)
 		}

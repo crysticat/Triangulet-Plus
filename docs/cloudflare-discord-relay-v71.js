@@ -29,7 +29,14 @@ function clean(value, max = 80) {
 
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") return reply(204, {});
+    if (request.method === "OPTIONS") return new Response(null, {
+      status: 204,
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "POST, OPTIONS",
+        "access-control-allow-headers": "content-type",
+      },
+    });
     if (request.method === "GET") return new Response("Triangulet Plus Discord relay is online.", {
       headers: { "cache-control": "no-store" },
     });

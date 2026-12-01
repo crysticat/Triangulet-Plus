@@ -748,6 +748,81 @@ func syncLoginBoxes() {
 	setText(edits["pass"], c.Password)
 }
 
+// testWebsiteRelogin runs the same logout -> saved-login path used by the
+// 59m20s renewal timer and reports whether the website session returns.
+func testWebsiteRelogin() {
+	cfg := hub.cfg()
+	if strings.TrimSpace(cfg.Username) == "" || strings.TrimSpace(cfg.Password) == "" {
+		ui.SetMsg = "Save your Triangulet username and password first."
+		dirty = true
+		return
+	}
+	ui.SetMsg = "Preparing relogin test..."
+	dirty = true
+	wasRunning := browserOpenerRunning()
+	if wasRunning {
+		setBrowserOpenerRunning(false)
+	}
+	launchBrowser()
+	go func() {
+		deadline := time.Now().Add(20 * time.Second)
+		var bridge *browserBridge
+		for time.Now().Before(deadline) {
+			bridge = currentBrowserBridge()
+			if bridge != nil && bridge.isReady() {
+				break
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		if bridge == nil || !bridge.isReady() {
+			ui.SetMsg = "Relogin test failed: website bridge did not connect."
+			dirty = true
+			return
+		}
+		showBrowserWindow()
+		hadSession := bridge.hasSession()
+		target := trianguletSiteURL + "/login"
+		if hadSession {
+			target = trianguletSiteURL + "/logout"
+		}
+		if !navigateBrowserURL(target) {
+			ui.SetMsg = "Relogin test failed: could not navigate to the website logout/login page."
+			dirty = true
+			return
+		}
+		ui.SetMsg = "Testing logout and saved sign-in..."
+		dirty = true
+		sawLoggedOut := !hadSession
+		deadline = time.Now().Add(75 * time.Second)
+		for time.Now().Before(deadline) {
+			ready := bridge.hasSession()
+			if !ready {
+				sawLoggedOut = true
+			}
+			if sawLoggedOut && ready {
+				if wasRunning {
+					if cfg.Capsule != "" {
+						bridge.setCapsule(cfg.Capsule)
+					}
+					resumeDeadline := time.Now().Add(15 * time.Second)
+					for time.Now().Before(resumeDeadline) {
+						if bridge.setRunning(true) {
+							break
+						}
+						time.Sleep(300 * time.Millisecond)
+					}
+				}
+				ui.SetMsg = "Relogin test passed: website session restored."
+				dirty = true
+				return
+			}
+			time.Sleep(300 * time.Millisecond)
+		}
+		ui.SetMsg = "Relogin test timed out. Check the website window for Cloudflare or a login error."
+		dirty = true
+	}()
+}
+
 func handleClick(id string) {
 	c := hub.cfg()
 	switch {

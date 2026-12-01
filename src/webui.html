@@ -366,8 +366,8 @@ function vHunt(v,s){
 
 function vLog(v,s){
   const L=s.Log||[];
-  v.innerHTML='<div class="row top"><div><div class="lab">PULL LOG</div><div class="muted">Epic or better, and every new trian</div></div><div class="row"><div class="tog'+(s.AlertSound?" on":"")+'" id="snd" style="flex:none"><b></b>Sound alerts</div><a class="btn" href="/api/log.csv" download style="text-decoration:none">Download CSV</a></div></div>'
-   +(L.length?'<div style="max-height:60vh;overflow:auto"><table>'+L.map(e=>{const d=new Date(e.Time);return '<tr><td class="dim">'+d.toLocaleTimeString([], {hour12:false})+'</td><td style="font-weight:700;color:'+(RC[e.Rarity]||"#fff")+'">'+esc(e.Rarity)+'</td><td style="font-weight:600">'+esc(e.Trian)+'</td><td class="muted">'+esc(e.Capsule)+'</td><td style="text-align:right">'+(e.New?'<span class="badge">NEW</span>':"")+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">Nothing yet. Epic-or-better pulls and new trians show up here.</div>');
+  v.innerHTML='<div class="row top"><div><div class="lab">PULL LOG</div><div class="muted">Chroma or higher only</div></div><div class="row"><div class="tog'+(s.AlertSound?" on":"")+'" id="snd" style="flex:none"><b></b>Sound alerts</div><a class="btn" href="/api/log.csv" download style="text-decoration:none">Download CSV</a></div></div>'
+   +(L.length?'<div style="max-height:60vh;overflow:auto"><table>'+L.map(e=>{const d=new Date(e.Time);return '<tr><td class="dim">'+d.toLocaleTimeString([], {hour12:false})+'</td><td style="font-weight:700;color:'+(RC[e.Rarity]||"#fff")+'">'+esc(e.Rarity)+'</td><td style="font-weight:600">'+esc(e.Trian)+'</td><td class="muted">'+esc(e.Capsule)+'</td><td style="text-align:right">'+(e.New?'<span class="badge">NEW</span>':"")+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">Nothing yet. Chroma-or-better pulls show up here.</div>');
   $("snd").onclick=()=>act("sound",{on:!s.AlertSound});
 }
 

@@ -262,21 +262,11 @@ func startBrowserWindow(hidden bool) {
 		if hidden {
 			return // it is already being created in the background
 		}
-		// A newly launched WebView can take a moment to create its HWND.
-		for i := 0; i < 80; i++ {
-			if h := browserWindowHandle(); h != 0 {
-				pShowWindow.Call(h, swShow)
-				pSetForegroundWindow.Call(h)
-				return
-			}
-			if browserProcess == nil {
-				break
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-		if browserProcess != nil {
-			return // avoid spawning a second website process while its process is tracked
-		}
+		// Startup may create the WebView process before WebView2 creates its
+		// window. Queue the reveal instead of silently dropping this click.
+		cmd := browserProcess
+		go revealBrowserWindow(cmd)
+		return // avoid spawning a second website process while its process is tracked
 	}
 	browserStartedByThisApp = false
 	browserProcess = nil
@@ -310,6 +300,33 @@ func startBrowserWindow(hidden bool) {
 		}
 		browserLaunchMu.Unlock()
 	}()
+}
+
+
+// revealBrowserWindow fulfills a visible-window request even when the hidden
+// WebView is still initializing. It never starts a second browser process.
+func revealBrowserWindow(cmd *exec.Cmd) {
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		if h := browserWindowHandle(); h != 0 {
+			browserLaunchMu.Lock()
+			stillOwned := browserProcess == cmd
+			browserLaunchMu.Unlock()
+			if stillOwned {
+				pShowWindow.Call(h, swShow)
+				pSetForegroundWindow.Call(h)
+			}
+			return
+		}
+		browserLaunchMu.Lock()
+		stillOwned := browserProcess == cmd
+		browserLaunchMu.Unlock()
+		if !stillOwned {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	messageBox("Triangulet Plus", "The website window did not appear yet. Wait a few seconds and click Website / Sign in again. If it still does not open, restart Triangulet Plus.", mbOK|mbIconWarning)
 }
 
 // runBrowser hosts the real website, the original website opener opener, and the

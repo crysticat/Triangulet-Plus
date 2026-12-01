@@ -49,11 +49,6 @@ func relayPost(payload map[string]any) error {
 	return nil
 }
 
-// webhookText sends a relay test; no Discord webhook URL is stored in the app.
-func (h *Hub) webhookText(title, text string) error {
-	return relayPost(map[string]any{"type": "test"})
-}
-
 // webhook forwards Mystical and Chroma pulls to the private Cloudflare relay.
 func (h *Hub) webhook(r openResp, capsule string) {
 	if r.Rarity != "Mystical" && r.Rarity != "Chroma" {

@@ -437,6 +437,10 @@
     }
     window.__triPlusSetRunning = function(on) {
         appRequestedRunning = !!on;
+        if (!selectedPack && on && packSelect.options.length > 1) {
+            packSelect.selectedIndex = 1;
+            packSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (!selectedPack) return false;
         return applyAppRunningRequest();
     };

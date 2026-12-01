@@ -42,7 +42,7 @@ jobs:
         run: python -m pip install --upgrade pillow
       - name: Generate Windows icon and version resources
         working-directory: src
-        run: python tools/genres.py 66
+        run: python tools/genres.py 67
       - name: Resolve Go module dependencies
         working-directory: src
         run: go mod tidy
@@ -67,7 +67,7 @@ jobs:
         run: |
           Copy-Item ../dist/TrianguletPlus-v67.exe installer/TrianguletOpener.exe -Force
           Push-Location installer
-          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=66" -o ../../dist/TrianguletPlus-Setup-v67.exe .
+          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=67" -o ../../dist/TrianguletPlus-Setup-v67.exe .
           Pop-Location
           Copy-Item ../dist/TrianguletPlus-v67.exe ../dist/TrianguletOpener-v67.exe -Force
       - name: Package Windows release ZIP
@@ -129,8 +129,8 @@ jobs:
             <key>CFBundleIdentifier</key><string>xyz.triangulet.plus</string>
             <key>CFBundleExecutable</key><string>TrianguletPlus</string>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>66</string>
-            <key>CFBundleVersion</key><string>66</string>
+            <key>CFBundleShortVersionString</key><string>67</string>
+            <key>CFBundleVersion</key><string>67</string>
             <key>LSMinimumSystemVersion</key><string>10.15</string>
           </dict></plist>
           PLIST

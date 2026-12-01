@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const appVersion = "70"
+const appVersion = "71"
 
 var tabNames = []string{"Trians", "Stats", "Hunt", "Log", "History", "Auction", "Luck", "Wishlist"}
 
@@ -81,7 +81,10 @@ func (p *painter) header() {
 	if s.UpdateVer != "" || s.UpdateMsg != "" {
 		txt := "Update v" + s.UpdateVer
 		if s.UpdateBusy {
-			txt = "Updating..."
+			txt = "Downloading update..."
+			if strings.Contains(strings.ToLower(s.UpdateMsg), "install") {
+				txt = "Installing update..."
+			}
 		}
 		if s.UpdateMsg != "" && !s.UpdateBusy {
 			txt = "Retry update"

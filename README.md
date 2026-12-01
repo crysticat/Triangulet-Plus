@@ -1,10 +1,10 @@
 # triangulet plus
 
-triangulet plus is an unofficial companion for legacy triangulet. the windows app has its own dashboard, while the real triangulet website runs in an embedded browser for sign-in and the capsule opener.
+An unofficial desktop companion for legacy Triangulet. It brings capsule controls, collection tracking, and your opening history into one place, while keeping the Triangulet website at the center of the experience.
 
-## download
+[**Download the latest release**](../../releases/latest) · [Open Triangulet](https://tri.pengpowers.xyz)
 
-get the latest files from the [releases page](../../releases/latest).
+## what you get
 
 | system | file | what it is |
 |---|---|---|
@@ -13,31 +13,44 @@ get the latest files from the [releases page](../../releases/latest).
 | windows | `TrianguletOpener-v64.exe` | compatibility copy of the portable app |
 | windows | `TrianguletPlus-Windows-v64.zip` | portable app, installer, and release notes |
 | mac | `TrianguletPlus-mac-v64.zip` | app bundles for intel and apple silicon |
+- **Collection dashboard** — browse your trians, stats, opening history, and logs.
+- **Capsule controls** — choose a target or let the app pick one based on your goals.
+- **Hunt tools** — check mystical odds, luck, and estimated time to your next goal.
+- **Wishlist** — keep track of the trians you want and target their capsules.
+- **Auction tools** — access the auction section using your signed-in website session.
+- **Background support** — keep the app running in the tray and bring the website window back when you need it.
 
-the windows app uses the microsoft edge webview2 runtime. most windows 10 and 11 computers already have it. the mac package includes an install script and separate app bundles for both mac processor types.
+## downloads
 
 v64 keeps the signed-in Triangulet website window hidden on startup and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. The website session is refreshed at 59 minutes 30 seconds so the app can sign in again before the one-hour token expires.
+Get the newest version from the [releases page](../../releases/latest).
 
-## windows: save your website login
+| platform | download |
+| --- | --- |
+| Windows 10/11 | Installer or portable .exe |
+| macOS — Intel | Included in the macOS app bundle |
+| macOS — Apple Silicon | Included in the macOS app bundle |
 
-the dashboard has username and password fields in the **website sign-in** card.
+The macOS ZIP contains both app bundles. Separate Mac updater binaries may also appear in a release; most users should download the ZIP.
 
-1. enter your Triangulet username and password in the app.
-2. select **save login**.
-3. open the website window. triangulet plus fills and submits the real Triangulet sign-in form for you.
-4. complete any Cloudflare verification yourself if it appears.
+Windows uses Microsoft Edge WebView2. It is already installed on most Windows 10 and 11 computers.
 
-the app saves the password locally using Windows DPAPI protection. the sign-in helper only runs on `https://tri.pengpowers.xyz` and fills the site's actual login form; it does not send your password to a separate login API. credentials are not sent to ChatGPT or a third-party service.
+## getting started on Windows
 
-## auto open
+1. Download and install Triangulet Plus, or use the portable executable.
+2. Open the app and enter your Triangulet username and password in the website sign-in section.
+3. Select **save login** to store your details locally.
+4. Open the website window. Triangulet Plus fills the real Triangulet sign-in form for you.
+5. Complete any Cloudflare check yourself if one appears.
 
 **auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts website opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
+Saved Windows credentials are protected with Windows DPAPI. The sign-in helper is restricted to the Triangulet website and fills its normal login form; it does not use a separate password-submission service.
 
-## dashboard and capsule modes
+## opening capsules
 
-the app dashboard includes trians, stats, hunt, log, history, auction, luck with eta, and wishlist.
+On Windows, the signed-in Triangulet website handles capsule openings. Triangulet Plus reads the session and opening results to keep the dashboard's collection and stats up to date.
 
-the mode selector also updates the capsule selected in the website opener:
+The capsule modes are:
 
 - **fixed** uses the capsule you select in the dashboard.
 - **next** advances to the next capsule after a mystical.
@@ -48,38 +61,49 @@ the mode selector also updates the capsule selected in the website opener:
 the website opener delay is customizable in the dashboard and syncs to the live website opener. The default is **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
 
 successful website opener pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops website opener. the auction page submits through the same signed-in website session.
+- **Fixed** — keep opening the capsule you selected.
+- **Next** — move to the next capsule after a mystical.
+- **Hunt** — choose capsules using their mystical odds.
+- **Least** — target the trian you own the fewest of, then use its capsule.
+- **Wish** — target trians on your wishlist.
 
-closing the website window hides it in the system tray; it does not quit the app. reopen it from the account card or the tray menu.
+**Auto open** can start opening once the website session is ready. The separate **run at startup** setting controls whether the app launches when you sign in to your computer.
 
-## mac: how it works
+The configured opener timer is **0.01 ms**. That is a timer setting, not a guaranteed real-world opening rate. Browser scheduling, site responses, and network speed all affect the actual pace.
 
-the mac build keeps its separate local dashboard and app-side opener. the Windows embedded website sign-in bridge is Windows-only. the Mac package includes both app bundles:
+Closing the Windows website window hides it; Triangulet Plus stays available in the system tray. Use the app or tray menu to bring the window back. The app also prevents a second copy from starting when one is already running.
 
-- `Triangulet Plus (Intel).app` for intel macs
-- `Triangulet Plus (Apple Silicon).app` for apple silicon macs
+## macOS
 
-to install, unzip the package and run `install.command`. it copies the matching app to `/Applications`. because the app is not notarized, macos may ask you to confirm the first launch: control-click the app, choose **open**, and confirm.
+The macOS release includes separate builds for Intel and Apple Silicon. Its dashboard and opener integration are different from the Windows embedded-website flow; the Windows website sign-in helper is Windows-only.
 
-## files and privacy
+To install:
 
-the app stores settings and local logs on your computer. on Windows, saved sign-in details are protected with DPAPI. do not share your app data folder or diagnostic logs without checking them first; they may contain account names, settings, or other details about your use.
+1. Download and unzip the macOS ZIP from the latest release.
+2. Run install.command. It copies the matching app to /Applications.
+3. Open Triangulet Plus from Applications.
 
-the Windows website helper only fills the real Triangulet login form on the Triangulet origin. it does not bypass Cloudflare. complete browser checks yourself.
+The app is not notarized, so macOS may block the first launch. When that happens, Control-click the app, choose **Open**, and confirm.
 
-## build from source
+## privacy and troubleshooting
 
-you need go 1.22 or newer. from the repository folder:
+Settings, logs, and other app data are stored locally on your computer. On Windows, saved sign-in details are protected with DPAPI. Diagnostic logs may include account names or usage details, so check them before sharing.
 
-```sh
-cd src
-go test ./...
-go build -trimpath -o triangulet-plus .
-```
+Cloudflare verification is always manual. Triangulet Plus does not bypass website checks, and sign-in or opening behavior can be affected by changes or downtime on the Triangulet site.
 
-the github release workflow builds the windows installer and portable files, plus mac app bundles for intel and apple silicon.
+## building from source
 
-## ownership and credits
+You need Go 1.22 or newer.
+
+    cd src
+    go test ./...
+    go build -trimpath -o triangulet-plus .
+
+The GitHub Actions release workflow builds the Windows installer and portable app, along with macOS app bundles for Intel and Apple Silicon.
 
 the project is maintained by **crysticat**. the website opener is bundled in `src/CapsuleOpener_MENU.js`.
+## about
 
-this is an unofficial fan-made application and is not affiliated with triangulet or its owner. use it responsibly and follow the site's rules. the source is available under the mit license.
+Maintained by **crysticatt** and released under the MIT License.
+
+Triangulet Plus is an unofficial fan-made project. It is not affiliated with, endorsed by, or operated by Triangulet or its owner. Use it responsibly and follow the website's rules.

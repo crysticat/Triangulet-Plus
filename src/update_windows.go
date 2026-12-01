@@ -79,16 +79,18 @@ func updateHelperScript(plan windowsUpdatePlan) (string, error) {
 	payload := base64.StdEncoding.EncodeToString(raw)
 	return `$ErrorActionPreference = 'Stop'
 $plan = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('` + payload + `')) | ConvertFrom-Json
-try { Wait-Process -Id ([int]$plan.ParentID) -Timeout 45 -ErrorAction Stop } catch {}
+try { Wait-Process -Id ([int]$plan.ParentID) -Timeout 120 -ErrorAction Stop } catch { try { [System.IO.File]::WriteAllText($plan.Log, 'The previous app process did not exit in time: ' + $_.Exception.Message) } catch {}; exit 1 }
 $old = $plan.Target + '.old'
 for ($i = 0; $i -lt 90; $i++) {
     try {
         [System.IO.File]::Copy($plan.Source, $plan.Staged, $true)
+        $sourceHash = (Get-FileHash -LiteralPath $plan.Source -Algorithm SHA256).Hash
+        if ((Get-FileHash -LiteralPath $plan.Staged -Algorithm SHA256).Hash -ne $sourceHash) { throw 'The staged update checksum does not match the download.' }
         if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force }
         if (Test-Path -LiteralPath $plan.Target) { [System.IO.File]::Move($plan.Target, $old) }
         [System.IO.File]::Move($plan.Staged, $plan.Target)
         $argString = [string]::Join(' ', @($plan.Args))
-        Start-Process -FilePath $plan.Target -ArgumentList $argString -WorkingDirectory (Split-Path -Parent $plan.Target) -WindowStyle Hidden
+        Start-Process -FilePath $plan.Target -ArgumentList $argString -WorkingDirectory (Split-Path -Parent $plan.Target) -WindowStyle Hidden -ErrorAction Stop
         Remove-Item -LiteralPath $plan.Source -Force -ErrorAction SilentlyContinue
         exit 0
     } catch {
@@ -98,7 +100,8 @@ for ($i = 0; $i -lt 90; $i++) {
         Start-Sleep -Milliseconds 500
     }
 }
-try { [System.IO.File]::WriteAllText($plan.Log, 'The update helper could not replace the application after 90 attempts.') } catch {}
+try { [System.IO.File]::WriteAllText($plan.Log, 'The update helper could not replace the application after 90 attempts. Check that the app folder is writable and close any running Triangulet Plus processes.') } catch {}
+try { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('The update could not be installed. Your previous version was kept. See update-helper-error.log for details.', 'Triangulet Plus update failed', 'OK', 'Warning') | Out-Null } catch {}
 exit 1
 `, nil
 }

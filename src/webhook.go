@@ -5,42 +5,75 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
+
+// webhookPayload creates the Discord post for a rare pull. The webhook URL is
+// kept in the user's local config and is never embedded in the app or release.
+func webhookPayload(username string, r openResp, capsule string) map[string]any {
+	username = strings.TrimSpace(username)
+	username = strings.NewReplacer("\n", "", "\r", "", "@everyone", "@ everyone", "@here", "@ here").Replace(username)
+	if username == "" {
+		username = "Triangulet player"
+	}
+	content := fmt.Sprintf("**%s** just pulled a **%s**!", username, r.Rarity)
+	details := fmt.Sprintf("**%s** from the **%s** capsule", r.Trian, capsule)
+	color := map[string]int{"Mystical": 0xFF64BE, "Chroma": 0x50F0E6}[r.Rarity]
+	return map[string]any{
+		"username": "Triangulet Plus",
+		"content":  content,
+		"embeds": []map[string]any{{
+			"title":       r.Rarity + " pulled!",
+			"description": details,
+			"color":       color,
+		}},
+	}
+}
+
+func validDiscordWebhook(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme != "https" || u.User != nil {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	if host != "discord.com" && host != "discordapp.com" {
+		return false
+	}
+	return strings.HasPrefix(u.Path, "/api/webhooks/") && len(strings.Trim(strings.TrimPrefix(u.Path, "/api/webhooks/"), "/")) > 10
+}
 
 // webhookText posts a plain message (an embed with a title and text) to the Discord webhook, if one is set.
 func (h *Hub) webhookText(title, text string) {
 	cfg := h.cfg()
-	if cfg.WebhookURL == "" {
+	if !validDiscordWebhook(cfg.WebhookURL) {
 		return
 	}
-	body, _ := json.Marshal(map[string]any{
+	body, err := json.Marshal(map[string]any{
 		"username": "Triangulet Plus",
 		"embeds":   []map[string]any{{"title": title, "description": text, "color": 0x3B8CFF}},
 	})
+	if err != nil {
+		return
+	}
 	resp, err := (&http.Client{Timeout: 10 * time.Second}).Post(cfg.WebhookURL, "application/json", bytes.NewReader(body))
 	if err == nil {
 		resp.Body.Close()
 	}
 }
 
-// webhook posts a rare pull to a Discord webhook address, if one is set in config.json.
+// webhook posts Chroma-or-better pulls to the user's configured Discord webhook.
 func (h *Hub) webhook(r openResp, capsule string) {
 	cfg := h.cfg()
-	if cfg.WebhookURL == "" {
+	if !validDiscordWebhook(cfg.WebhookURL) {
 		return
 	}
-	desc := fmt.Sprintf("**%s** (%s) from the **%s** capsule", r.Trian, r.Rarity, capsule)
-	body, _ := json.Marshal(map[string]any{
-		"username": "Triangulet Plus",
-		"embeds": []map[string]any{{
-			"title":       r.Rarity + " pulled!",
-			"description": desc,
-			"color":       map[string]int{"Mystical": 0xFF64BE, "Chroma": 0x50F0E6}[r.Rarity],
-		}},
-	})
-	c := &http.Client{Timeout: 10 * time.Second}
-	resp, err := c.Post(cfg.WebhookURL, "application/json", bytes.NewReader(body))
+	body, err := json.Marshal(webhookPayload(cfg.Username, r, capsule))
+	if err != nil {
+		return
+	}
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Post(cfg.WebhookURL, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return
 	}

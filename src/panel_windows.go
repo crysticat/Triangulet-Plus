@@ -5,6 +5,7 @@ package main
 import (
 	"runtime"
 	"strconv"
+	"sync"
 	"strings"
 	"syscall"
 	"time"
@@ -622,6 +623,11 @@ func doLogin() {
 	launchBrowser()
 }
 
+var (
+	startOpeningMu sync.Mutex
+	startOpeningPending bool
+)
+
 func doToggle() {
 	if browserOpenerRunning() {
 		if !setBrowserOpenerRunning(false) {
@@ -629,9 +635,28 @@ func doToggle() {
 		}
 		return
 	}
+
+	// A single start request may take a while while WebView2 and the website
+	// session initialize. Ignore repeated button clicks instead of spawning
+	// parallel waiters and stacking identical modal error dialogs.
+	startOpeningMu.Lock()
+	if startOpeningPending {
+		startOpeningMu.Unlock()
+		return
+	}
+	startOpeningPending = true
+	startOpeningMu.Unlock()
+
 	launchBrowserHidden()
 	go func() {
+		defer func() {
+			startOpeningMu.Lock()
+			startOpeningPending = false
+			startOpeningMu.Unlock()
+		}()
 		deadline := time.Now().Add(60 * time.Second)
+		capsule := hub.cfg().Capsule
+		capsuleLoaded := capsule != ""
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
@@ -640,34 +665,35 @@ func doToggle() {
 					messageBox("Triangulet Plus", "Sign in to Triangulet in the website window, then click Start opening again.", mbOK|mbIconInformation)
 					return
 				}
-				capsule := hub.cfg().Capsule
-				if capsule == "" {
+				if !capsuleLoaded {
 					p := hub.primary
 					if err := p.LoadCapsules(); err != nil {
 						p.logf("start: could not load capsules: %v", err)
-					} else {
-						p.mu.Lock()
-						available := append([]string(nil), p.capsules...)
-						p.mu.Unlock()
-						if len(available) > 0 {
-							capsule = available[0]
-							hub.SelectCapsule(capsule)
-						}
+						launchBrowser()
+					messageBox("Triangulet Plus", "Couldn't load your capsules from Triangulet. The website window is open; check your sign-in and try again.", mbOK|mbIconWarning)
+					return
+					}
+					p.mu.Lock()
+					available := append([]string(nil), p.capsules...)
+					p.mu.Unlock()
+					if len(available) > 0 {
+						capsule = available[0]
+						hub.SelectCapsule(capsule)
+					}
+					capsuleLoaded = true
+				}
+				if capsule != "" && bridge.setCapsule(capsule) {
+					bridge.setDelay(hub.cfg().DelayMs)
+					if bridge.setRunning(true) {
+						render()
+						return
 					}
 				}
-				if capsule != "" {
-					bridge.setCapsule(capsule)
-				}
-				bridge.setDelay(hub.cfg().DelayMs)
-				if capsule != "" && bridge.setRunning(true) {
-					render()
-					return
-				}
 			}
-			time.Sleep(250 * time.Millisecond)
+			time.Sleep(500 * time.Millisecond)
 		}
 		launchBrowser()
-		messageBox("Triangulet Plus", "The website opener could not confirm it started. Its window has been shown; check that you are signed in and a capsule is selected, then try again.", mbOK|mbIconWarning)
+		messageBox("Triangulet Plus", "The website opener did not become ready. Its window is open; sign in, wait for the capsule list to load, select a capsule, then click Start opening once.", mbOK|mbIconWarning)
 	}()
 }
 

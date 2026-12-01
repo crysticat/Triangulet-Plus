@@ -179,6 +179,7 @@ func syncThemeRefs() {
 func setThemeNow(name string) {
 	applyTheme(name)
 	syncThemeRefs()
+	setPanelTitlebarTheme()
 	hub.SetTheme(name)
 	for _, h := range edits {
 		pInvalidateRect.Call(h, 0, 1)
@@ -189,6 +190,24 @@ func setThemeNow(name string) {
 }
 
 var editIDs = map[string]uintptr{"ntfy": ctlNtfy, "bpass": ctlBPass, "down": ctlDown, "tname": ctlTName, "tbg": ctlTBg, "tcard": ctlTCard, "tacc": ctlTAcc, "ttext": ctlTText, "user": ctlUser, "pass": ctlPass, "delay": ctlDelay, "search": ctlSearch, "aamount": ctlAAmount, "abid": ctlABid, "apay": ctlAPay}
+
+var pDwmSetWindowAttribute = syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
+
+func setPanelTitlebarTheme() {
+	if panelHwnd == 0 {
+		return
+	}
+	// DWM caption and border use COLORREF values. On Windows 11 also request
+	// rounded corners; older Windows versions simply ignore unsupported attrs.
+	caption := uint32(colorRef(RGB(35, 104, 205)))
+	textColor := uint32(colorRef(RGB(245, 249, 255)))
+	border := uint32(colorRef(RGB(48, 126, 232)))
+	corners := int32(2) // DWMWCP_ROUND
+	pDwmSetWindowAttribute.Call(panelHwnd, 35, uintptr(unsafe.Pointer(&caption)), unsafe.Sizeof(caption))
+	pDwmSetWindowAttribute.Call(panelHwnd, 36, uintptr(unsafe.Pointer(&textColor)), unsafe.Sizeof(textColor))
+	pDwmSetWindowAttribute.Call(panelHwnd, 34, uintptr(unsafe.Pointer(&border)), unsafe.Sizeof(border))
+	pDwmSetWindowAttribute.Call(panelHwnd, 33, uintptr(unsafe.Pointer(&corners)), unsafe.Sizeof(corners))
+}
 
 var (
 	panelClass = utf16Ptr("TrianguletOpenerPanel")
@@ -304,6 +323,7 @@ func createPanel() {
 	if panelHwnd == 0 {
 		return
 	}
+	setPanelTitlebarTheme()
 
 	// off-screen bitmap the scene is painted into
 	dc, _, _ := pGetDC.Call(panelHwnd)

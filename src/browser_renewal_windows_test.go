@@ -1,0 +1,29 @@
+//go:build windows
+
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestBrowserRenewalLoginFlow(t *testing.T) {
+	s := buildBrowserLoginInjection()
+	for _, want := range []string{"/logout", "location.replace(\"/login\")", "bridgeGetCredentials", "password"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("login renewal script missing %q", want)
+		}
+	}
+}
+
+func TestUpdateNotesFormatting(t *testing.T) {
+	got := shortNotes("# v71\n\n- **Fixed** start\n- `Better` update")
+	for _, unwanted := range []string{"**", "`", "# v71"} {
+		if strings.Contains(got, unwanted) {
+			t.Fatalf("update notes retained Markdown %q: %s", unwanted, got)
+		}
+	}
+	if !strings.Contains(got, "• Fixed start") || !strings.Contains(got, "• Better update") {
+		t.Fatalf("update notes bullets were not formatted: %s", got)
+	}
+}

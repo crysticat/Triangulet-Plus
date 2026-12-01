@@ -674,16 +674,25 @@ func doToggle() {
 			startOpeningPending = false
 			startOpeningMu.Unlock()
 		}()
-		deadline := time.Now().Add(90 * time.Second)
+		startedAt := time.Now()
+		deadline := startedAt.Add(90 * time.Second)
 		capsule := ""
 		capsulesLoaded := false
+		sessionNoticeShown := false
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
 				if !bridge.hasSession() {
-					launchBrowser()
-					messageBox("Triangulet Plus", "Sign in to Triangulet in the website window. Start opening will retry after you sign in.", mbOK|mbIconInformation)
-					return
+					// Saved-login autofill and Cloudflare can take a few seconds.
+					// Keep this start request alive so it begins as soon as the
+					// browser reports the session, instead of failing on a race.
+					if !sessionNoticeShown && time.Since(startedAt) > 15*time.Second {
+						sessionNoticeShown = true
+						launchBrowser()
+						messageBox("Triangulet Plus", "Waiting for the Triangulet sign-in to finish. Sign in in the website window and leave it open; Start opening will continue automatically.", mbOK|mbIconInformation)
+					}
+					time.Sleep(350 * time.Millisecond)
+					continue
 				}
 				if !capsulesLoaded {
 					p := hub.primary

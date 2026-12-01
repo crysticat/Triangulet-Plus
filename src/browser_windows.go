@@ -323,7 +323,15 @@ func runBrowser(addr, key string, hidden bool) {
 	}
 	w, err := webview.New(false)
 	if err != nil {
-		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)
+		// WebView2 is a separate Windows runtime and may be missing or damaged.
+		// Open Microsoft's official installer page so the user can repair it
+		// without having to search for the dependency from the error dialog.
+		verb := utf16Ptr("open")
+		target := utf16Ptr("https://developer.microsoft.com/microsoft-edge/webview2/")
+		pShellExecute.Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(target)), 0, 0, 1)
+		runtime.KeepAlive(verb)
+		runtime.KeepAlive(target)
+		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Microsoft WebView2 Runtime may be missing or damaged. The official Microsoft download page has been opened. Install or repair the Evergreen Runtime, then fully restart Triangulet Plus.\n\n"+err.Error(), mbOK|mbIconWarning)
 		return
 	}
 	defer w.Destroy()

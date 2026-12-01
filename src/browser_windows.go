@@ -146,6 +146,16 @@ func buildBrowserLoginInjection() string {
 		try {
 			if (window.location.origin !== "https://tri.pengpowers.xyz") return;
 			var path = window.location.pathname;
+			// The hourly session renewal intentionally visits /logout first.
+			// Force the site back to its sign-in form so the credential helper
+			// can restore the session rather than leaving the opener logged out.
+			if (path === "/logout" || path === "/logout/") {
+				if (!window.__triPlusRenewalRedirected) {
+					window.__triPlusRenewalRedirected = true;
+					window.setTimeout(function() { window.location.replace("/login"); }, 900);
+				}
+				return;
+			}
 			if (path !== "/" && path !== "/login" && path !== "/login/") return;
 			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
 			if (typeof window.bridgeGetCredentials !== "function") return;
@@ -275,6 +285,12 @@ func startBrowserWindow(hidden bool) {
 			time.Sleep(50 * time.Millisecond)
 		}
 		if browserProcess != nil {
+			if !hidden {
+				// WebView startup can take longer than the first HWND lookup.
+				// Keep the existing process and reveal it as soon as it creates
+				// its window instead of silently ignoring Open website.
+				go revealBrowserWindowWhenReady(30 * time.Second)
+			}
 			return // avoid spawning a second website process while its process is tracked
 		}
 	}
@@ -310,6 +326,24 @@ func startBrowserWindow(hidden bool) {
 		}
 		browserLaunchMu.Unlock()
 	}()
+}
+
+func revealBrowserWindowWhenReady(timeout time.Duration) {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if h := browserWindowHandle(); h != 0 {
+			pShowWindow.Call(h, swShow)
+			pSetForegroundWindow.Call(h)
+			return
+		}
+		browserLaunchMu.Lock()
+		alive := browserProcess != nil
+		browserLaunchMu.Unlock()
+		if !alive {
+			return
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
 }
 
 // runBrowser hosts the real website, the original website opener opener, and the

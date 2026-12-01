@@ -734,7 +734,7 @@ func handleClick(id string) {
 		hub.SetAutoStart(on)
 		if on && browserSessionAvailable() {
 			if b := currentBrowserBridge(); b != nil {
-				startBrowserOpenerWhenReady(hub, b)
+				startBrowserOpenerWhenReady(hub, b, false)
 			}
 		}
 	case id == "pastetoken":

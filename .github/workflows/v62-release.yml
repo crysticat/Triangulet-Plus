@@ -1,10 +1,6 @@
 name: Build and publish Triangulet Plus v62
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/v62-release.yml"
   workflow_dispatch:
 
 permissions:

@@ -267,6 +267,7 @@ var (
 	browserLaunchMu sync.Mutex
 	browserStartedByThisApp bool
 	browserProcess *exec.Cmd
+	browserRecoveryPending bool
 )
 
 func launchBrowser() { startBrowserWindow(false) }
@@ -320,8 +321,12 @@ func startBrowserWindow(hidden bool) {
 			return
 		}
 		// Recover a stale window in the background so the dashboard button
-		// never freezes while waiting for the WebView bridge.
-		go recoverStaleBrowserWindow(bridge, hidden)
+		// never freezes while waiting for the WebView bridge. Coalesce repeated
+		// clicks into one recovery attempt.
+		if !browserRecoveryPending {
+			browserRecoveryPending = true
+			go recoverStaleBrowserWindow(bridge, hidden)
+		}
 		return
 	}
 	if browserStartedByThisApp && browserProcess != nil {
@@ -365,6 +370,11 @@ func startBrowserWindow(hidden bool) {
 }
 
 func recoverStaleBrowserWindow(bridge *browserBridge, hidden bool) {
+	defer func() {
+		browserLaunchMu.Lock()
+		browserRecoveryPending = false
+		browserLaunchMu.Unlock()
+	}()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		if bridge.isReady() || browserWindowHandle() == 0 {

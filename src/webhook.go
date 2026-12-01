@@ -45,22 +45,27 @@ func validDiscordWebhook(raw string) bool {
 }
 
 // webhookText posts a plain message (an embed with a title and text) to the Discord webhook, if one is set.
-func (h *Hub) webhookText(title, text string) {
+func (h *Hub) webhookText(title, text string) error {
 	cfg := h.cfg()
 	if !validDiscordWebhook(cfg.WebhookURL) {
-		return
+		return fmt.Errorf("paste a valid Discord webhook URL first")
 	}
 	body, err := json.Marshal(map[string]any{
 		"username": "Triangulet Plus",
 		"embeds":   []map[string]any{{"title": title, "description": text, "color": 0x3B8CFF}},
 	})
 	if err != nil {
-		return
+		return err
 	}
 	resp, err := (&http.Client{Timeout: 10 * time.Second}).Post(cfg.WebhookURL, "application/json", bytes.NewReader(body))
-	if err == nil {
-		resp.Body.Close()
+	if err != nil {
+		return err
 	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("Discord webhook returned HTTP %d", resp.StatusCode)
+	}
+	return nil
 }
 
 // webhook posts Chroma-or-better pulls to the user's configured Discord webhook.

@@ -42,6 +42,7 @@ func openSecret(label, stored string) (string, bool) {
 func sealConfig(cfg Config) Config {
 	cfg.Password = sealSecret("password", cfg.Password)
 	cfg.Token = sealSecret("token", cfg.Token)
+	cfg.WebhookURL = sealSecret("discord-webhook", cfg.WebhookURL)
 	acc := make([]Account, len(cfg.Accounts))
 	for i, a := range cfg.Accounts {
 		acc[i] = Account{Name: a.Name, Password: sealSecret("acct:"+strings.ToLower(a.Name), a.Password)}
@@ -59,6 +60,10 @@ func openConfig(cfg *Config) (failed bool) {
 	if cfg.Token, ok = openSecret("token", cfg.Token); !ok {
 		failed = true
 	}
+	if cfg.WebhookURL, ok = openSecret("discord-webhook", cfg.WebhookURL); !ok {
+		cfg.WebhookURL = ""
+		failed = true
+	}
 	for i := range cfg.Accounts {
 		if cfg.Accounts[i].Password, ok = openSecret("acct:"+strings.ToLower(cfg.Accounts[i].Name), cfg.Accounts[i].Password); !ok {
 			failed = true
@@ -74,7 +79,7 @@ func hasPlainSecret(raw string) bool {
 		return false
 	}
 	plain := func(v string) bool { return v != "" && !strings.HasPrefix(v, secMark) }
-	if plain(c.Password) || plain(c.Token) {
+	if plain(c.Password) || plain(c.Token) || plain(c.WebhookURL) {
 		return true
 	}
 	for _, a := range c.Accounts {

@@ -1,5 +1,8 @@
 # v73
 
+- fix Start opening so it keeps retrying the website bridge until the opener is actually running
+- prevent an outdated saved capsule name from blocking Start; fall back to the website's available capsule
+- show the website window while Start is waiting for sign-in or the opener
 - fixed the Windows auto-updater waiting behavior so it does not try to replace the running app after a timeout
 - verify the staged update with SHA-256 before replacing the installed executable
 - make updater replacement and relaunch errors visible instead of silently leaving the previous version running

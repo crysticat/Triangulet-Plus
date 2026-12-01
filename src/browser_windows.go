@@ -319,54 +319,16 @@ func startBrowserWindow(hidden bool) {
 		if bridge.isReady() || browserStartedByThisApp {
 			return
 		}
-		// Give a just-started browser time to connect before replacing a stale
-		// window from an older build. Never spawn a second process behind the
-		// single-instance WebView mutex.
-		for i := 0; i < 50; i++ {
-			if bridge.isReady() {
-				return
-			}
-			if browserWindowHandle() == 0 {
-				break
-			}
-			time.Sleep(100 * time.Millisecond)
-		}
-		if browserWindowHandle() != 0 {
-			terminateBrowserProcess()
-			for i := 0; i < 40 && browserWindowHandle() != 0; i++ {
-				time.Sleep(50 * time.Millisecond)
-			}
-			if browserWindowHandle() != 0 {
-				messageBox("Triangulet Plus", "An older website window is still open and cannot connect to this app. Close the website window, then click Open website again.", mbOK|mbIconWarning)
-				return
-			}
-		}
+		// Recover a stale window in the background so the dashboard button
+		// never freezes while waiting for the WebView bridge.
+		go recoverStaleBrowserWindow(bridge, hidden)
+		return
 	}
 	if browserStartedByThisApp && browserProcess != nil {
-		if hidden {
-			return // it is already being created in the background
+		if !hidden {
+			go revealBrowserWindowWhenReady(30 * time.Second)
 		}
-		// A newly launched WebView can take a moment to create its HWND.
-		for i := 0; i < 80; i++ {
-			if h := browserWindowHandle(); h != 0 {
-				pShowWindow.Call(h, swShow)
-				pSetForegroundWindow.Call(h)
-				return
-			}
-			if browserProcess == nil {
-				break
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-		if browserProcess != nil {
-			if !hidden {
-				// WebView startup can take longer than the first HWND lookup.
-				// Keep the existing process and reveal it as soon as it creates
-				// its window instead of silently ignoring Open website.
-				go revealBrowserWindowWhenReady(30 * time.Second)
-			}
-			return // avoid spawning a second website process while its process is tracked
-		}
+		return // avoid spawning a second website process while its process is tracked
 	}
 	browserStartedByThisApp = false
 	browserProcess = nil
@@ -400,6 +362,36 @@ func startBrowserWindow(hidden bool) {
 		}
 		browserLaunchMu.Unlock()
 	}()
+}
+
+func recoverStaleBrowserWindow(bridge *browserBridge, hidden bool) {
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if bridge.isReady() || browserWindowHandle() == 0 {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	browserLaunchMu.Lock()
+	if bridge.isReady() {
+		browserLaunchMu.Unlock()
+		return
+	}
+	if browserWindowHandle() != 0 {
+		terminateBrowserProcess()
+		for i := 0; i < 40 && browserWindowHandle() != 0; i++ {
+			time.Sleep(50 * time.Millisecond)
+		}
+		if browserWindowHandle() != 0 {
+			browserLaunchMu.Unlock()
+			messageBox("Triangulet Plus", "The old website window could not be replaced. Exit the old Triangulet Plus website process from Task Manager, then reopen the app.", mbOK|mbIconWarning)
+			return
+		}
+	}
+	browserProcess = nil
+	browserStartedByThisApp = false
+	browserLaunchMu.Unlock()
+	startBrowserWindow(hidden)
 }
 
 func revealBrowserWindowWhenReady(timeout time.Duration) {

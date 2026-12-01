@@ -27,3 +27,17 @@ func TestUpdateNotesFormatting(t *testing.T) {
 		t.Fatalf("update notes bullets were not formatted: %s", got)
 	}
 }
+
+func TestBrowserRenewalExactScheduleAndRetryLimit(t *testing.T) {
+	s := buildBrowserLoginInjection()
+	for _, want := range []string{
+		"59 * 60 * 1000 + 20 * 1000",
+		"https://tri.pengpowers.xyz/logout",
+		"__triPlusAutoLoginAttempts < 3",
+		"after 3 attempts",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("renewal/login script missing %q", want)
+		}
+	}
+}

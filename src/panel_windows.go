@@ -189,7 +189,7 @@ func setThemeNow(name string) {
 	}
 }
 
-var editIDs = map[string]uintptr{"ntfy": ctlNtfy, "bpass": ctlBPass, "down": ctlDown, "tname": ctlTName, "tbg": ctlTBg, "tcard": ctlTCard, "tacc": ctlTAcc, "ttext": ctlTText, "user": ctlUser, "pass": ctlPass, "delay": ctlDelay, "search": ctlSearch, "aamount": ctlAAmount, "abid": ctlABid, "apay": ctlAPay}
+var editIDs = map[string]uintptr{"ntfy": ctlNtfy, "webhook": ctlWebhook, "bpass": ctlBPass, "down": ctlDown, "tname": ctlTName, "tbg": ctlTBg, "tcard": ctlTCard, "tacc": ctlTAcc, "ttext": ctlTText, "user": ctlUser, "pass": ctlPass, "delay": ctlDelay, "search": ctlSearch, "aamount": ctlAAmount, "abid": ctlABid, "apay": ctlAPay}
 
 var pDwmSetWindowAttribute = syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 
@@ -348,6 +348,7 @@ func createPanel() {
 	setText(edits["pass"], cfg.Password)
 	setText(edits["delay"], trimFloat(cfg.DelayMs))
 	setText(edits["ntfy"], cfg.NtfyTopic)
+	setText(edits["webhook"], cfg.WebhookURL)
 	setText(edits["down"], FormatDowntime(cfg.Downtime))
 	setText(edits["aamount"], "1")
 	setText(edits["abid"], "100")
@@ -975,6 +976,18 @@ func handleClick(id string) {
 		applyNtfyTopic()
 		ui.SetMsg = "Sending..."
 		go func() { m := hub.NtfyTest(); ui.SetMsg = m; dirty = true }()
+	case id == "webhooktest":
+		applyWebhookURL()
+		ui.SetMsg = "Sending Discord test..."
+		go func() {
+			err := hub.webhookText("Triangulet Plus webhook connected", "Test message — rare pulls will be posted here.")
+			if err != nil {
+				ui.SetMsg = "Webhook test failed: " + err.Error()
+			} else {
+				ui.SetMsg = "Discord webhook test sent."
+			}
+			dirty = true
+		}()
 	case id == "bexport":
 		ui.SetMsg = "Working..."
 		pass := getText(edits["bpass"])
@@ -1147,6 +1160,9 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 				if id == ctlNtfy {
 					applyNtfyTopic()
 				}
+				if id == ctlWebhook {
+					applyWebhookURL()
+				}
 				if id == ctlDown {
 					if m := hub.SetDowntime(getText(edits["down"])); m != "" {
 						ui.SetMsg = m
@@ -1214,6 +1230,18 @@ func shortNotes(s string) string {
 		s = string(r[:600]) + "…"
 	}
 	return s
+}
+
+func applyWebhookURL() {
+	if h := edits["webhook"]; h != 0 {
+		raw := strings.TrimSpace(getText(h))
+		if raw != "" && !validDiscordWebhook(raw) {
+			ui.SetMsg = "That doesn't look like a Discord webhook URL."
+			return
+		}
+		hub.update(func(c *Config) { c.WebhookURL = raw })
+		ui.SetMsg = "Discord webhook saved privately."
+	}
 }
 
 func applyNtfyTopic() {

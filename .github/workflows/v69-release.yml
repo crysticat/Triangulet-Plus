@@ -218,3 +218,5 @@ jobs:
             dist/TrianguletPlus-mac-v69.zip
             dist/TrianguletPlus-mac-amd64-v69
             dist/TrianguletPlus-mac-arm64-v69
+
+# v69 release workflow: version source is corrected in src/scene.go.

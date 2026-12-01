@@ -65,10 +65,10 @@ func (p *painter) viewSettings(r Rect) {
 	p.button("ntfytest", Rect{tf.X + 280, r.Y + 238, 52, 28}, "Test", colCard, 1, 11)
 	p.toggle("ntfyon", Rect{tf.X + 340, r.Y + 238, w - 340, 28}, "Send to phone", s.NtfyOn)
 
-	// Discord relay
-	row(268, "DISCORD ALERTS")
-	soft(286, "Mystical and Chroma pulls are sent automatically through the private Cloudflare relay.", colMuted)
-	p.button("webhooktest", Rect{x, r.Y + 306, 150, 28}, "Send test message", colAccent, 0, 11)
+	// Website session / saved-login test
+	row(268, "WEBSITE SESSION")
+	soft(286, "Test the saved login by visiting logout and signing in again.", colMuted)
+	p.button("testrelogin", Rect{x, r.Y + 306, 150, 28}, "Test relogin", colAccent, 0, 11)
 
 	// backup
 	row(342, "BACKUP")

@@ -6,10 +6,10 @@
 - saves sign-in details locally using Windows DPAPI protection.
 - fills and submits the real Triangulet login form on the exact Triangulet website origin; it does not use a separate login API.
 - leaves Cloudflare verification for the user to complete normally.
-- enables auto open by default: after website sign-in, loads capsules and inventory, applies the dashboard target, and starts Bmincs.
+- enables auto open by default: after website sign-in, loads capsules and inventory, applies the dashboard target, and starts the website opener.
 - adds an **auto open** setting so users can sign in without automatically opening.
-- sets Bmincs' configured delay to 0.01 ms; actual browser scheduling and network latency may be longer.
-- updates the opener branding to Triangulet Plus, credits crysticatt as owner/maintainer, and keeps Bmincs credited for the original opener implementation.
+- sets the website opener's configured delay to 0.01 ms; actual browser scheduling and network latency may be longer.
+- updates the opener branding to Triangulet Plus, credits crysticatt as owner/maintainer, and keeps the original opener attribution in the source file.
 
 ## mac
 

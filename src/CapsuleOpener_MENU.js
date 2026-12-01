@@ -1,6 +1,6 @@
 (async function TrianguletOpener() {
     // === CONFIG ===
-    const OPEN_DELAY = 0.01;
+    let openDelayMs = 0.01;
     const API_PACKS = '/data/trians';
     const API_OPEN = '/api/open';
     const SESSION_RENEWAL_MESSAGES = [
@@ -40,6 +40,14 @@
         alert('triangulet.tokenraw not found. Make sure you are signed in to Triangulet in this window.');
         return;
     }
+
+    // The dashboard can update the website opener's live loop delay.
+    window.__triPlusSetDelay = function(ms) {
+        const value = Number(ms);
+        if (!Number.isFinite(value) || value < 0 || value > 60000) return false;
+        openDelayMs = value;
+        return true;
+    };
 
     // === STATE ===
     const rarities = ['Uncommon', 'Rare', 'Epic', 'Legendary', 'Chroma', 'Mystical'];
@@ -377,7 +385,7 @@
     async function openLoop() {
         while (true) {
             if (running) await doOpen();
-            await new Promise(r => setTimeout(r, OPEN_DELAY));
+            await new Promise(r => setTimeout(r, openDelayMs));
         }
     }
     openLoop();
@@ -412,7 +420,7 @@
     }
     window.__triPlusSetRunning = function(on) {
         appRequestedRunning = !!on;
-        if (!selectedPack) return true;
+        if (!selectedPack) return false;
         return applyAppRunningRequest();
     };
     appControlsReady = true;
@@ -444,7 +452,7 @@
     const footer = document.createElement('div');
     footer.style.marginTop = '6px';
     footer.style.fontSize = '11px';
-    footer.innerHTML = `Owned and maintained by <a href="https://github.com/crysticatt" target="_blank" style="color:#6cf">crysticatt</a> · original code by <a href="https://github.com/bmincsfr/Triangulet" target="_blank" style="color:#6cf">Bmincs</a>`;
+    footer.innerHTML = `Owned and maintained by <a href="https://github.com/crysticat" target="_blank" style="color:#6cf">crysticat</a>`;
     content.appendChild(footer);
 
     console.log('%cTriangulet opener loaded', 'font-size:16px;color:green');

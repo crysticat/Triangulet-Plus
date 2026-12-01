@@ -267,7 +267,7 @@ func (h *Hub) sync() {
 // ---------- start / stop ----------
 
 // StartMonitoring keeps inventory, odds, history and dashboard data current
-// without starting the retired native capsule-opening loop. Bmincs remains the
+// without starting the retired native capsule-opening loop. website opener remains the
 // only opener on Windows.
 func (h *Hub) StartMonitoring() {
 	h.mu.Lock()

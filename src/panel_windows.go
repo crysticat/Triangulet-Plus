@@ -403,8 +403,11 @@ func applyDelay() {
 		return
 	}
 	txt := strings.Replace(strings.TrimSpace(getText(h)), ",", ".", 1)
-	if n, err := strconv.ParseFloat(txt, 64); err == nil && n >= 0 {
+	if n, err := strconv.ParseFloat(txt, 64); err == nil && n >= 0 && n <= 60000 {
 		hub.SetDelay(n)
+		if bridge := currentBrowserBridge(); bridge != nil {
+			bridge.setDelay(n) // session-ready sync retries if the opener is still loading
+		}
 	}
 }
 
@@ -618,20 +621,52 @@ func doLogin() {
 }
 
 func doToggle() {
-	launchBrowser()
-	if !browserSessionAvailable() {
-		messageBox("Triangulet Plus", "Sign in to Triangulet in the website window first. The app will then start and stop Bmincs' opener from this button.", mbOK|mbIconInformation)
+	if browserOpenerRunning() {
+		if !setBrowserOpenerRunning(false) {
+			messageBox("Triangulet Plus", "The website opener could not be stopped. Show the website window and try again.", mbOK|mbIconWarning)
+		}
 		return
 	}
-	bridge := currentBrowserBridge()
-	if bridge == nil {
-		messageBox("Triangulet Plus", "The website connection is not ready yet. Reopen the website window and try again.", mbOK|mbIconWarning)
-		return
-	}
-	start := !browserOpenerRunning()
-	if !bridge.setRunning(start) {
-		messageBox("Triangulet Plus", "Bmincs' opener is still loading or has no capsule selected. Choose a capsule in the app and try again.", mbOK|mbIconInformation)
-	}
+	launchBrowserHidden()
+	go func() {
+		deadline := time.Now().Add(60 * time.Second)
+		for time.Now().Before(deadline) {
+			bridge := currentBrowserBridge()
+			if bridge != nil && bridge.isReady() {
+				if !bridge.hasSession() {
+					launchBrowser()
+					messageBox("Triangulet Plus", "Sign in to Triangulet in the website window, then click Start opening again.", mbOK|mbIconInformation)
+					return
+				}
+				capsule := hub.cfg().Capsule
+				if capsule == "" {
+					p := hub.primary
+					if err := p.LoadCapsules(); err != nil {
+						p.logf("start: could not load capsules: %v", err)
+					} else {
+						p.mu.Lock()
+						available := append([]string(nil), p.capsules...)
+						p.mu.Unlock()
+						if len(available) > 0 {
+							capsule = available[0]
+							hub.SelectCapsule(capsule)
+						}
+					}
+				}
+				if capsule != "" {
+					bridge.setCapsule(capsule)
+				}
+				bridge.setDelay(hub.cfg().DelayMs)
+				if capsule != "" && bridge.setRunning(true) {
+					render()
+					return
+				}
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		launchBrowser()
+		messageBox("Triangulet Plus", "The website opener could not confirm it started. Its window has been shown; check that you are signed in and a capsule is selected, then try again.", mbOK|mbIconWarning)
+	}()
 }
 
 func toggleShowPassword() {
@@ -699,7 +734,7 @@ func handleClick(id string) {
 		hub.SetAutoStart(on)
 		if on && browserSessionAvailable() {
 			if b := currentBrowserBridge(); b != nil {
-				startBrowserOpenerWhenReady(hub, b)
+				startBrowserOpenerWhenReady(hub, b, false)
 			}
 		}
 	case id == "pastetoken":

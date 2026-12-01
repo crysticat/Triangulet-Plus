@@ -435,8 +435,20 @@ func main() {
 		}
 		bridge.onSession = func(ready bool) {
 			if ready {
-				if hub.cfg().AutoStart {
-					startBrowserOpenerWhenReady(hub, bridge)
+				resumeOpener := bridge.takeResumeAfterSession()
+				// The opener UI is injected shortly after the session becomes visible.
+				// Retry until its live delay setter is ready.
+				go func() {
+					deadline := time.Now().Add(45 * time.Second)
+					for time.Now().Before(deadline) && browserSessionAvailable() {
+						if bridge.setDelay(hub.cfg().DelayMs) {
+							return
+						}
+					 time.Sleep(500 * time.Millisecond)
+					}
+				}()
+				if hub.cfg().AutoStart || resumeOpener {
+					startBrowserOpenerWhenReady(hub, bridge, resumeOpener)
 				} else {
 					go hub.Refresh()
 				}
@@ -486,10 +498,13 @@ func main() {
 		hub.primary.MarkStartupInit()
 	}
 	createPanel()
+	if !hasArg("--tray") {
+		showPanel() // normal launches open the dashboard; startup stays in the tray
+	}
 	stopBrowserSync := make(chan struct{})
 	go syncBrowserCapsule(hub, stopBrowserSync)
-	// The dashboard is the app window; the signed-in website hosts Bmincs' opener.
-	launchBrowser()
+	// The dashboard is the app window; keep the signed-in website hidden in the background.
+	launchBrowserHidden()
 
 	go func() { // after an update: show what is new, once
 		time.Sleep(2500 * time.Millisecond)

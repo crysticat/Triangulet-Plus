@@ -85,8 +85,9 @@ type browserBridge struct {
 	mu            sync.Mutex
 	pending       map[string]chan bridgeResult
 	readyAt       time.Time
-	sessionReady  bool
-	openerRunning bool
+	sessionReady       bool
+	openerRunning     bool
+	resumeAfterSession bool
 	openerStarted time.Time
 	nextID        atomic.Uint64
 
@@ -276,6 +277,9 @@ func (b *browserBridge) handleSession(w http.ResponseWriter, r *http.Request) {
 	changed := b.sessionReady != state.Ready
 	b.sessionReady = state.Ready
 	if !state.Ready {
+		if b.openerRunning {
+			b.resumeAfterSession = true
+		}
 		b.openerRunning = false
 		b.openerStarted = time.Time{}
 	}
@@ -329,6 +333,14 @@ func (b *browserBridge) handlePull(w http.ResponseWriter, r *http.Request) {
 		callback(event.Capsule, openResp{Rarity: event.Rarity, Trian: event.Trian, New: event.New})
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (b *browserBridge) takeResumeAfterSession() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	resume := b.resumeAfterSession
+	b.resumeAfterSession = false
+	return resume
 }
 
 func (b *browserBridge) isReady() bool {
@@ -451,7 +463,7 @@ func (b *browserBridge) postResult(id, payload string) error {
 	return nil
 }
 
-// setCapsule changes Bmincs' actual capsule selection in the signed-in website.
+// setCapsule changes website opener' actual capsule selection in the signed-in website.
 // The script stores the requested value if its capsule list has not loaded yet.
 func (b *browserBridge) setCapsule(capsule string) bool {
 	if capsule == "" || !b.isReady() || !b.hasSession() {
@@ -482,7 +494,40 @@ func (b *browserBridge) setCapsule(capsule string) bool {
 	return result.Status >= 200 && result.Status < 300 && result.Error == ""
 }
 
-// setRunning controls Bmincs' own Start/Stop buttons from the restored dashboard.
+// setDelay updates the live delay used by the website opener loop.
+func (b *browserBridge) setDelay(ms float64) bool {
+	if ms < 0 || ms > 60000 {
+		return false
+	}
+	if !b.isReady() || !b.hasSession() {
+		return false
+	}
+	raw, err := json.Marshal(bridgeRequestEnvelope{Job: bridgeJob{Method: "SET_DELAY", URL: strconv.FormatFloat(ms, 'f', -1, 64)}})
+	if err != nil {
+		return false
+	}
+	req, err := http.NewRequest(http.MethodPost, b.endpoint("/bridge/request"), bytes.NewReader(raw))
+	if err != nil {
+		return false
+	}
+	req.Header.Set("X-Bridge-Key", b.key)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	var result bridgeResult
+	if json.NewDecoder(io.LimitReader(resp.Body, bridgeMaxBody)).Decode(&result) != nil {
+		return false
+	}
+	return result.Status >= 200 && result.Status < 300 && result.Error == ""
+}
+
+// setRunning controls website opener' own Start/Stop buttons from the restored dashboard.
 func (b *browserBridge) setRunning(running bool) bool {
 	if !b.isReady() || !b.hasSession() {
 		return false
@@ -628,6 +673,11 @@ func bridgeScript(job bridgeJob) string {
 if(j.Method==='SET_CAPSULE'){
  let ok=false;
  try{ok=typeof window.__triPlusSetCapsule==='function'&&window.__triPlusSetCapsule(j.URL)!==false;}catch(e){}
+ await window.bridgeDeliver(j.ID,JSON.stringify({Status:ok?200:503,Headers:{},Body:''}));return;
+}
+if(j.Method==='SET_DELAY'){
+ let ok=false;
+ try{ok=typeof window.__triPlusSetDelay==='function'&&window.__triPlusSetDelay(Number(j.URL))!==false;}catch(e){}
  await window.bridgeDeliver(j.ID,JSON.stringify({Status:ok?200:503,Headers:{},Body:''}));return;
 }
 if(j.Method==='SET_RUNNING'){

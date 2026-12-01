@@ -6,6 +6,13 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 ## what you get
 
+| system | file | what it is |
+|---|---|---|
+| windows 10 or 11 | `TrianguletPlus-Setup-v64.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v64.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v64.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v64.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v64.zip` | app bundles for intel and apple silicon |
 - **Collection dashboard** — browse your trians, stats, opening history, and logs.
 - **Capsule controls** — choose a target or let the app pick one based on your goals.
 - **Hunt tools** — check mystical odds, luck, and estimated time to your next goal.
@@ -15,6 +22,7 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 ## downloads
 
+v64 keeps the signed-in Triangulet website window hidden on startup and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. The website session is refreshed at 59 minutes 30 seconds so the app can sign in again before the one-hour token expires.
 Get the newest version from the [releases page](../../releases/latest).
 
 | platform | download |
@@ -35,6 +43,7 @@ Windows uses Microsoft Edge WebView2. It is already installed on most Windows 10
 4. Open the website window. Triangulet Plus fills the real Triangulet sign-in form for you.
 5. Complete any Cloudflare check yourself if one appears.
 
+**auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts website opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
 Saved Windows credentials are protected with Windows DPAPI. The sign-in helper is restricted to the Triangulet website and fills its normal login form; it does not use a separate password-submission service.
 
 ## opening capsules
@@ -43,6 +52,15 @@ On Windows, the signed-in Triangulet website handles capsule openings. Triangule
 
 The capsule modes are:
 
+- **fixed** uses the capsule you select in the dashboard.
+- **next** advances to the next capsule after a mystical.
+- **hunt** chooses capsules using the app's mystical-odds ranking.
+- **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, website opener switches to Space.
+- **wish** does the same for trians on your wishlist.
+
+the website opener delay is customizable in the dashboard and syncs to the live website opener. The default is **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
+
+successful website opener pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops website opener. the auction page submits through the same signed-in website session.
 - **Fixed** — keep opening the capsule you selected.
 - **Next** — move to the next capsule after a mystical.
 - **Hunt** — choose capsules using their mystical odds.
@@ -83,6 +101,7 @@ You need Go 1.22 or newer.
 
 The GitHub Actions release workflow builds the Windows installer and portable app, along with macOS app bundles for Intel and Apple Silicon.
 
+the project is maintained by **crysticat**. the website opener is bundled in `src/CapsuleOpener_MENU.js`.
 ## about
 
 Maintained by **crysticatt** and released under the MIT License.

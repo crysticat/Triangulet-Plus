@@ -85,6 +85,13 @@ func buildBrowserOpenerInjection(script string) string {
 				console.warn("Could not report the Triangulet website session", e);
 			}
 		}
+		if (tokenReady && !w.__triPlusSessionRefreshTimer) {
+			// tokenraw expires after about one hour; refresh before expiry.
+			w.__triPlusSessionRefreshTimer = w.setTimeout(function() {
+				console.info("Triangulet Plus refreshing the website session before token expiry.");
+				w.location.assign("/logout");
+			}, 59 * 60 * 1000 + 30 * 1000);
+		}
 		if (!tokenReady) {
 			w.__triPlusOpenerStatus = "waiting-for-session";
 			return;
@@ -213,14 +220,20 @@ func buildBrowserLoginInjection() string {
 //go:embed CapsuleOpener_MENU.js
 var capsuleOpenerScript string
 
-// launchBrowser starts or reveals the persistent website/opener window.
+// launchBrowser starts or reveals the single persistent website/opener window.
 var (
 	browserLaunchMu sync.Mutex
 	browserStartedByThisApp bool
+	browserProcess *exec.Cmd
 )
 
-// launchBrowser starts or reveals the persistent website/opener window.
-func launchBrowser() {
+func launchBrowser() { startBrowserWindow(false) }
+
+// launchBrowserHidden starts the website session without showing its window.
+// The dashboard and tray can reveal that same window when the user asks.
+func launchBrowserHidden() { startBrowserWindow(true) }
+
+func startBrowserWindow(hidden bool) {
 	browserLaunchMu.Lock()
 	defer browserLaunchMu.Unlock()
 
@@ -231,20 +244,42 @@ func launchBrowser() {
 	}
 	if h := browserWindowHandle(); h != 0 {
 		if bridge.isReady() || browserStartedByThisApp {
-			pShowWindow.Call(h, 5)
-			pSetForegroundWindow.Call(h)
+			if hidden {
+				pShowWindow.Call(h, swHide)
+			} else {
+				pShowWindow.Call(h, swShow)
+				pSetForegroundWindow.Call(h)
+			}
 			return
 		}
-		// A browser process from an older app version may still be open.
-		// It has no v60 bridge, so replace it with the connected WebView.
+		// Replace a website window from an older app version that has no bridge.
 		terminateBrowserProcess()
-		for i := 0; i < 20 && browserWindowHandle() != 0; i++ {
+		for i := 0; i < 40 && browserWindowHandle() != 0; i++ {
 			time.Sleep(50 * time.Millisecond)
 		}
 	}
-	if browserStartedByThisApp {
-		browserStartedByThisApp = false
+	if browserStartedByThisApp && browserProcess != nil {
+		if hidden {
+			return // it is already being created in the background
+		}
+		// A newly launched WebView can take a moment to create its HWND.
+		for i := 0; i < 80; i++ {
+			if h := browserWindowHandle(); h != 0 {
+				pShowWindow.Call(h, swShow)
+				pSetForegroundWindow.Call(h)
+				return
+			}
+			if browserProcess == nil {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if browserProcess != nil {
+			return // avoid spawning a second website process while its process is tracked
+		}
 	}
+	browserStartedByThisApp = false
+	browserProcess = nil
 	exe, err := os.Executable()
 	if err != nil {
 		messageBox("Triangulet Plus", "Could not locate the application executable: "+err.Error(), mbOK|mbIconWarning)
@@ -256,19 +291,36 @@ func launchBrowser() {
 		"--browser-bridge-addr", bridge.addr,
 		"--browser-bridge-key", bridge.key,
 	}
+	if hidden {
+		args = append(args, "--browser-hidden")
+	}
 	cmd := exec.Command(filepath.Clean(exe), args...)
 	if err := cmd.Start(); err != nil {
 		messageBox("Triangulet Plus", "Could not start the embedded website: "+err.Error(), mbOK|mbIconWarning)
 		return
 	}
+	browserProcess = cmd
 	browserStartedByThisApp = true
-	go func() { _ = cmd.Wait() }()
+	go func() {
+		_ = cmd.Wait()
+		browserLaunchMu.Lock()
+		if browserProcess == cmd {
+			browserProcess = nil
+			browserStartedByThisApp = false
+		}
+		browserLaunchMu.Unlock()
+	}()
 }
 
-// runBrowser hosts the real website, the original Bmincs opener, and the
-// authenticated request bridge used by the app dashboard.
-func runBrowser(addr, key string, _ bool) {
+// runBrowser hosts the real website, the original website opener opener, and the
+// authenticated request bridge used by the app dashboard. A named mutex
+// prevents a second embedded Triangulet window even if another launcher races.
+func runBrowser(addr, key string, hidden bool) {
 	runtime.LockOSThread()
+	_, _, mutexErr := pCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(utf16Ptr("Local\\TrianguletPlusWebsiteWindow"))))
+	if e, ok := mutexErr.(syscall.Errno); ok && e == 183 { // ERROR_ALREADY_EXISTS
+		return
+	}
 	w, err := webview.New(false)
 	if err != nil {
 		messageBox("Triangulet Plus - Website", "Could not initialize the embedded browser. Install the Microsoft Edge WebView2 Runtime and try again.\n\n"+err.Error(), mbOK|mbIconWarning)
@@ -277,6 +329,11 @@ func runBrowser(addr, key string, _ bool) {
 	defer w.Destroy()
 	w.SetTitle("Triangulet Plus - Website")
 	w.SetSize(1100, 760, webview.HintNone)
+	if hidden {
+		// Hide the native WebView HWND before its event loop starts; the page
+		// still loads and keeps its authenticated session/opener alive.
+		pShowWindow.Call(uintptr(w.Window()), swHide)
+	}
 
 	var bridge *browserBridge
 	if addr != "" && key != "" {
@@ -344,9 +401,9 @@ func runBrowser(addr, key string, _ bool) {
 }
 
 // startBrowserOpenerWhenReady refreshes the dashboard from the signed-in
-// website and starts Bmincs once the dashboard target is available.
-func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge) {
-	if !h.cfg().AutoStart {
+// website and starts website opener once the dashboard target is available.
+func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge, force bool) {
+	if !force && !h.cfg().AutoStart {
 		return
 	}
 	go func() {
@@ -378,12 +435,12 @@ func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge) {
 		deadline := time.Now().Add(60 * time.Second)
 		for time.Now().Before(deadline) && browserSessionAvailable() {
 			if bridge.setCapsule(capsule) && bridge.setRunning(true) {
-				p.logf("auto-open: started Bmincs with capsule %s", capsule)
+				p.logf("auto-open: started website opener with capsule %s", capsule)
 				return
 			}
 			time.Sleep(500 * time.Millisecond)
 		}
-		p.logf("auto-open: Bmincs was not ready before the startup timeout")
+		p.logf("auto-open: website opener was not ready before the startup timeout")
 	}()
 }
 
@@ -392,7 +449,7 @@ func setBrowserOpenerRunning(running bool) bool {
 	return bridge != nil && bridge.setRunning(running)
 }
 
-// syncBrowserCapsule mirrors the capsule selected by the dashboard into Bmincs'
+// syncBrowserCapsule mirrors the capsule selected by the dashboard into website opener'
 // dropdown. Least, Wishlist, Hunt and Next therefore use the same target in both UIs.
 func syncBrowserCapsule(h *Hub, stop <-chan struct{}) {
 	ticker := time.NewTicker(500 * time.Millisecond)

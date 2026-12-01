@@ -672,7 +672,10 @@ func bridgeScript(job bridgeJob) string {
 	const script = `(async()=>{const j=%s;try{
 if(j.Method==='SET_CAPSULE'){
  let ok=false;
- try{ok=typeof window.__triPlusSetCapsule==='function'&&window.__triPlusSetCapsule(j.URL)!==false;}catch(e){}
+ try{
+  if(typeof window.__triPlusSetCapsule==='function')ok=window.__triPlusSetCapsule(j.URL)!==false;
+  else{window.__triPlusPendingCapsule=j.URL;ok=!!j.URL;}
+ }catch(e){}
  await window.bridgeDeliver(j.ID,JSON.stringify({Status:ok?200:503,Headers:{},Body:''}));return;
 }
 if(j.Method==='SET_DELAY'){

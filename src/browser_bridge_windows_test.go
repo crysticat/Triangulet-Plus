@@ -55,6 +55,25 @@ func TestBrowserOpenerInjectionRejectsEmptyScript(t *testing.T) {
 }
 
 
+func TestBrowserBridgeQueuesCapsuleBeforeOpenerUI(t *testing.T) {
+	s := bridgeScript(bridgeJob{ID: "3", Method: "SET_CAPSULE", URL: "Chess"})
+	if !strings.Contains(s, "window.__triPlusPendingCapsule=j.URL") {
+		t.Fatal("capsule request should be queued while the website opener UI is not mounted")
+	}
+}
+
+func TestWebsiteOpenerAppliesPendingCapsuleAndSelectsDefaultForStart(t *testing.T) {
+	for _, want := range []string{
+		"window.__triPlusPendingCapsule",
+		"appRequestedRunning === true",
+		"packSelect.selectedIndex = 1",
+	} {
+		if !strings.Contains(capsuleOpenerScript, want) {
+			t.Fatalf("website opener startup script missing %q", want)
+		}
+	}
+}
+
 func TestBrowserBridgeSetRunningTargetsTheWebsiteOpener(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID: "2", Method: "SET_RUNNING", URL: "true"})
 	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'"} {

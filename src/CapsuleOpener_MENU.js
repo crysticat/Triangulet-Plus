@@ -149,6 +149,10 @@
         return true;
     }
     window.__triPlusSetCapsule = applyAppCapsule;
+    if (typeof window.__triPlusPendingCapsule === 'string') {
+        appRequestedPack = window.__triPlusPendingCapsule;
+        window.__triPlusPendingCapsule = undefined;
+    }
 
     // Accept a dashboard start/stop request even while the rest of this script
     // is still waiting for the website's capsule list.
@@ -305,7 +309,20 @@
             packSelect.appendChild(opt);
         });
 
-        if (appRequestedPack) applyAppCapsule(appRequestedPack);
+        if (appRequestedPack) {
+            const requested = appRequestedPack;
+            if (!applyAppCapsule(requested) && data.ValuesnCapsules.length > 0) {
+                addLogLine('Dashboard capsule not found; using the first available capsule.', 'error');
+                packSelect.value = data.ValuesnCapsules[0].name;
+                packSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        } else if (appRequestedRunning === true && data.ValuesnCapsules.length > 0) {
+            // Start from the app should still work on a fresh config with no
+            // saved capsule: select the first real capsule instead of staying
+            // stuck on the placeholder option.
+            packSelect.value = data.ValuesnCapsules[0].name;
+            packSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         packSelect.disabled = false;
         startBtn.disabled = false;
         stopBtn.disabled = true;
@@ -420,6 +437,10 @@
     }
     window.__triPlusSetRunning = function(on) {
         appRequestedRunning = !!on;
+        if (!selectedPack && on && packSelect.options.length > 1) {
+            packSelect.selectedIndex = 1;
+            packSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (!selectedPack) return false;
         return applyAppRunningRequest();
     };

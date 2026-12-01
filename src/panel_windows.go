@@ -641,7 +641,7 @@ func setHover(id string) {
 // ---------- actions ----------
 
 func doLogin() {
-	launchBrowser()
+	openWebsiteForSignIn()
 }
 
 var (
@@ -651,9 +651,11 @@ var (
 
 func doToggle() {
 	if browserOpenerRunning() {
-		if !setBrowserOpenerRunning(false) {
-			launchBrowser()
-			messageBox("Triangulet Plus", "The website opener could not be stopped yet. Its website window has been opened so you can check it.", mbOK|mbIconWarning)
+		if setBrowserOpenerRunning(false) {
+			hub.primary.setNotice("Website opener stopped.")
+		} else {
+			openWebsiteForSignIn()
+			hub.primary.setNotice("Could not stop the website opener. The website window was opened.")
 		}
 		return
 	}
@@ -666,8 +668,7 @@ func doToggle() {
 	startOpeningPending = true
 	startOpeningMu.Unlock()
 
-	// Always reveal the website immediately. Starting invisibly made a slow
-	// WebView launch look like a dead button and hid sign-in/capsule loading.
+	hub.primary.setNotice("Starting website opener...")
 	launchBrowser()
 	go func() {
 		defer func() {
@@ -675,61 +676,40 @@ func doToggle() {
 			startOpeningPending = false
 			startOpeningMu.Unlock()
 		}()
-		startedAt := time.Now()
-		deadline := startedAt.Add(90 * time.Second)
-		capsule := ""
-		capsulesLoaded := false
-		sessionNoticeShown := false
+		deadline := time.Now().Add(90 * time.Second)
+		loginRequested := false
+		capsuleSent := false
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
 				if !bridge.hasSession() {
-					// Saved-login autofill and Cloudflare can take a few seconds.
-					// Keep this start request alive so it begins as soon as the
-					// browser reports the session, instead of failing on a race.
-					if !sessionNoticeShown && time.Since(startedAt) > 15*time.Second {
-						sessionNoticeShown = true
-						launchBrowser()
-						messageBox("Triangulet Plus", "Waiting for the Triangulet sign-in to finish. Sign in in the website window and leave it open; Start opening will continue automatically.", mbOK|mbIconInformation)
+					if !loginRequested {
+						loginRequested = navigateBrowserURL(trianguletSiteURL + "/login")
 					}
+					hub.primary.setNotice("Waiting for website sign-in...")
 					time.Sleep(350 * time.Millisecond)
 					continue
 				}
-				if !capsulesLoaded {
-					p := hub.primary
-					if err := p.LoadCapsules(); err != nil {
-						p.logf("start: could not load capsules: %v", err)
-						time.Sleep(750 * time.Millisecond)
-						continue
-					}
-					p.mu.Lock()
-					available := append([]string(nil), p.capsules...)
-					p.mu.Unlock()
-					selected := hub.cfg().Capsule
-					for _, name := range available {
-						if strings.EqualFold(name, selected) {
-							capsule = name
-							break
-						}
-					}
-					if capsule == "" && len(available) > 0 {
-						capsule = available[0]
-						hub.SelectCapsule(capsule)
-					}
-					capsulesLoaded = len(available) > 0
-				}
-				if capsulesLoaded && capsule != "" && bridge.setCapsule(capsule) {
-					bridge.setDelay(hub.cfg().DelayMs)
-					if bridge.setRunning(true) {
-						render()
-						return
+
+				if !capsuleSent {
+					capsule := strings.TrimSpace(hub.cfg().Capsule)
+					if capsule == "" || bridge.setCapsule(capsule) {
+						capsuleSent = true
 					}
 				}
+				// The website UI may still be loading its capsule list. SET_RUNNING
+				// is retained by the page and retried until a real capsule is ready.
+				if capsuleSent && bridge.setRunning(true) {
+					hub.primary.setNotice("Website opener started.")
+					render()
+					return
+				}
+				hub.primary.setNotice("Waiting for the website capsule opener...")
 			}
 			time.Sleep(350 * time.Millisecond)
 		}
-		launchBrowser()
-		messageBox("Triangulet Plus", "Start opening timed out while waiting for the website. The website window is open—check that you are signed in and that its capsule list has loaded, then try again.", mbOK|mbIconWarning)
+		hub.primary.setNotice("Start opening timed out. Open the website, sign in, and wait for its capsule list to load.")
+		messageBox("Triangulet Plus", "Start opening timed out. The website window is open; sign in and wait for the capsule list to finish loading, then try Start opening again.", mbOK|mbIconWarning)
 	}()
 }
 
@@ -768,11 +748,86 @@ func syncLoginBoxes() {
 	setText(edits["pass"], c.Password)
 }
 
+// testWebsiteRelogin runs the same logout -> saved-login path used by the
+// 59m20s renewal timer and reports whether the website session returns.
+func testWebsiteRelogin() {
+	cfg := hub.cfg()
+	if strings.TrimSpace(cfg.Username) == "" || strings.TrimSpace(cfg.Password) == "" {
+		ui.SetMsg = "Save your Triangulet username and password first."
+		dirty = true
+		return
+	}
+	ui.SetMsg = "Preparing relogin test..."
+	dirty = true
+	wasRunning := browserOpenerRunning()
+	if wasRunning {
+		setBrowserOpenerRunning(false)
+	}
+	launchBrowser()
+	go func() {
+		deadline := time.Now().Add(20 * time.Second)
+		var bridge *browserBridge
+		for time.Now().Before(deadline) {
+			bridge = currentBrowserBridge()
+			if bridge != nil && bridge.isReady() {
+				break
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		if bridge == nil || !bridge.isReady() {
+			ui.SetMsg = "Relogin test failed: website bridge did not connect."
+			dirty = true
+			return
+		}
+		showBrowserWindow()
+		hadSession := bridge.hasSession()
+		target := trianguletSiteURL + "/login"
+		if hadSession {
+			target = trianguletSiteURL + "/logout"
+		}
+		if !navigateBrowserURL(target) {
+			ui.SetMsg = "Relogin test failed: could not navigate to the website logout/login page."
+			dirty = true
+			return
+		}
+		ui.SetMsg = "Testing logout and saved sign-in..."
+		dirty = true
+		sawLoggedOut := !hadSession
+		deadline = time.Now().Add(75 * time.Second)
+		for time.Now().Before(deadline) {
+			ready := bridge.hasSession()
+			if !ready {
+				sawLoggedOut = true
+			}
+			if sawLoggedOut && ready {
+				if wasRunning {
+					if cfg.Capsule != "" {
+						bridge.setCapsule(cfg.Capsule)
+					}
+					resumeDeadline := time.Now().Add(15 * time.Second)
+					for time.Now().Before(resumeDeadline) {
+						if bridge.setRunning(true) {
+							break
+						}
+						time.Sleep(300 * time.Millisecond)
+					}
+				}
+				ui.SetMsg = "Relogin test passed: website session restored."
+				dirty = true
+				return
+			}
+			time.Sleep(300 * time.Millisecond)
+		}
+		ui.SetMsg = "Relogin test timed out. Check the website window for Cloudflare or a login error."
+		dirty = true
+	}()
+}
+
 func handleClick(id string) {
 	c := hub.cfg()
 	switch {
 	case id == "login":
-		launchBrowser()
+		openWebsiteForSignIn()
 	case id == "savecreds":
 		user, pass := getText(edits["user"]), getText(edits["pass"])
 		old := hub.cfg()
@@ -976,17 +1031,8 @@ func handleClick(id string) {
 		applyNtfyTopic()
 		ui.SetMsg = "Sending..."
 		go func() { m := hub.NtfyTest(); ui.SetMsg = m; dirty = true }()
-	case id == "webhooktest":
-		ui.SetMsg = "Sending Discord test..."
-		go func() {
-			err := hub.webhookText("Triangulet Plus webhook connected", "Test message — rare pulls will be posted here.")
-			if err != nil {
-				ui.SetMsg = "Webhook test failed: " + err.Error()
-			} else {
-				ui.SetMsg = "Discord webhook test sent."
-			}
-			dirty = true
-		}()
+	case id == "testrelogin":
+		testWebsiteRelogin()
 	case id == "bexport":
 		ui.SetMsg = "Working..."
 		pass := getText(edits["bpass"])

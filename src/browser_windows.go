@@ -267,9 +267,35 @@ var (
 	browserLaunchMu sync.Mutex
 	browserStartedByThisApp bool
 	browserProcess *exec.Cmd
+	browserRecoveryPending bool
 )
 
 func launchBrowser() { startBrowserWindow(false) }
+
+// openWebsiteForSignIn reliably reveals the persistent embedded site window and
+// sends an explicit navigation to the sign-in page when there is no session.
+func openWebsiteForSignIn() {
+	launchBrowser()
+	go func() {
+		deadline := time.Now().Add(20 * time.Second)
+		for time.Now().Before(deadline) {
+			bridge := currentBrowserBridge()
+			if bridge != nil && bridge.isReady() {
+				showBrowserWindow()
+				target := trianguletSiteURL + "/"
+				if !bridge.hasSession() {
+					target = trianguletSiteURL + "/login"
+				}
+				if navigateBrowserURL(target) {
+					return
+				}
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		showBrowserWindow()
+		messageBox("Triangulet Plus", "The website window opened, but its app connection did not become ready. Close Triangulet Plus from the tray, reopen it, and try Open website again.", mbOK|mbIconWarning)
+	}()
+}
 
 // launchBrowserHidden starts the website session without showing its window.
 // The dashboard and tray can reveal that same window when the user asks.
@@ -285,46 +311,29 @@ func startBrowserWindow(hidden bool) {
 		return
 	}
 	if h := browserWindowHandle(); h != 0 {
+		if hidden {
+			pShowWindow.Call(h, swHide)
+		} else {
+			pShowWindow.Call(h, swShow)
+			pSetForegroundWindow.Call(h)
+		}
 		if bridge.isReady() || browserStartedByThisApp {
-			if hidden {
-				pShowWindow.Call(h, swHide)
-			} else {
-				pShowWindow.Call(h, swShow)
-				pSetForegroundWindow.Call(h)
-			}
 			return
 		}
-		// Replace a website window from an older app version that has no bridge.
-		terminateBrowserProcess()
-		for i := 0; i < 40 && browserWindowHandle() != 0; i++ {
-			time.Sleep(50 * time.Millisecond)
+		// Recover a stale window in the background so the dashboard button
+		// never freezes while waiting for the WebView bridge. Coalesce repeated
+		// clicks into one recovery attempt.
+		if !browserRecoveryPending {
+			browserRecoveryPending = true
+			go recoverStaleBrowserWindow(bridge, hidden)
 		}
+		return
 	}
 	if browserStartedByThisApp && browserProcess != nil {
-		if hidden {
-			return // it is already being created in the background
+		if !hidden {
+			go revealBrowserWindowWhenReady(30 * time.Second)
 		}
-		// A newly launched WebView can take a moment to create its HWND.
-		for i := 0; i < 80; i++ {
-			if h := browserWindowHandle(); h != 0 {
-				pShowWindow.Call(h, swShow)
-				pSetForegroundWindow.Call(h)
-				return
-			}
-			if browserProcess == nil {
-				break
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-		if browserProcess != nil {
-			if !hidden {
-				// WebView startup can take longer than the first HWND lookup.
-				// Keep the existing process and reveal it as soon as it creates
-				// its window instead of silently ignoring Open website.
-				go revealBrowserWindowWhenReady(30 * time.Second)
-			}
-			return // avoid spawning a second website process while its process is tracked
-		}
+		return // avoid spawning a second website process while its process is tracked
 	}
 	browserStartedByThisApp = false
 	browserProcess = nil
@@ -358,6 +367,41 @@ func startBrowserWindow(hidden bool) {
 		}
 		browserLaunchMu.Unlock()
 	}()
+}
+
+func recoverStaleBrowserWindow(bridge *browserBridge, hidden bool) {
+	defer func() {
+		browserLaunchMu.Lock()
+		browserRecoveryPending = false
+		browserLaunchMu.Unlock()
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if bridge.isReady() || browserWindowHandle() == 0 {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	browserLaunchMu.Lock()
+	if bridge.isReady() {
+		browserLaunchMu.Unlock()
+		return
+	}
+	if browserWindowHandle() != 0 {
+		terminateBrowserProcess()
+		for i := 0; i < 40 && browserWindowHandle() != 0; i++ {
+			time.Sleep(50 * time.Millisecond)
+		}
+		if browserWindowHandle() != 0 {
+			browserLaunchMu.Unlock()
+			messageBox("Triangulet Plus", "The old website window could not be replaced. Exit the old Triangulet Plus website process from Task Manager, then reopen the app.", mbOK|mbIconWarning)
+			return
+		}
+	}
+	browserProcess = nil
+	browserStartedByThisApp = false
+	browserLaunchMu.Unlock()
+	startBrowserWindow(hidden)
 }
 
 func revealBrowserWindowWhenReady(timeout time.Duration) {
@@ -547,7 +591,7 @@ func syncBrowserCapsule(h *Hub, stop <-chan struct{}) {
 // browserWindowHandle finds the website window by its stable title.
 func browserWindowHandle() uintptr {
 	title := utf16Ptr("Triangulet Plus - Website")
-	h, _, _ := pFindWindow.Call(uintptr(unsafe.Pointer(title)), 0)
+	h, _, _ := pFindWindow.Call(0, uintptr(unsafe.Pointer(title))) // FindWindowW(nil, window title)
 	runtime.KeepAlive(title)
 	return h
 }

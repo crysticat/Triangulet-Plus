@@ -6,7 +6,7 @@ import (
 )
 
 // An hourly summary: once the clock passes the top of an hour, say what the hour before it looked like.
-// It goes to the tray / macOS notification, to ntfy if that is on, and to the Discord webhook if one is set.
+// It goes to the tray / macOS notification and to ntfy if that is on.
 // Nothing is sent for an hour in which nothing was opened.
 
 // summaryText builds the message for one hour bucket. prev is the bucket before it (for the coin change).
@@ -73,9 +73,8 @@ func (h *Hub) maybeSummary() {
 	}
 }
 
-// notify is a quiet notification (no sound): tray / macOS banner, ntfy and the Discord webhook.
+// notify is a quiet notification (no sound): tray / macOS banner and ntfy.
 func (h *Hub) notify(kind, title, text string) {
 	h.primary.pushBalloon(title, text)
 	h.bg(func() { h.ntfyAlert(kind, title, text) })
-	h.bg(func() { h.webhookText(title, text) })
 }

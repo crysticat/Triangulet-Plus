@@ -89,7 +89,11 @@ func (p *painter) header() {
 		if s.UpdateMsg != "" && !s.UpdateBusy {
 			txt = "Retry update"
 		}
-		p.button("update", Rect{pill.X - 4, 51, pill.W + 4, 15}, txt, colGood.Op(0.85), 0, 10)
+		updateColor := colGood.Op(0.85)
+		if s.UpdateBusy {
+			updateColor = colAccent.Op(0.95)
+		}
+		p.button("update", Rect{pill.X - 4, 51, pill.W + 4, 15}, txt, updateColor, 0, 10)
 		if s.UpdateMsg != "" && s.Notice == "" {
 			p.text(Rect{66, 36, 200, 18}, s.UpdateMsg, 12, false, colWarn, 0)
 		}

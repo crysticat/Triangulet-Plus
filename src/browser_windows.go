@@ -85,13 +85,6 @@ func buildBrowserOpenerInjection(script string) string {
 				console.warn("Could not report the Triangulet website session", e);
 			}
 		}
-		if (tokenReady && !w.__triPlusSessionRefreshTimer) {
-			// tokenraw expires after about one hour; refresh before expiry.
-			w.__triPlusSessionRefreshTimer = w.setTimeout(function() {
-				console.info("Triangulet Plus refreshing the website session before token expiry.");
-				w.location.assign("/logout");
-			}, 59 * 60 * 1000 + 30 * 1000);
-		}
 		if (!tokenReady) {
 			w.__triPlusOpenerStatus = "waiting-for-session";
 			return;
@@ -145,6 +138,30 @@ func buildBrowserLoginInjection() string {
 	return `(function() {
 		try {
 			if (window.location.origin !== "https://tri.pengpowers.xyz") return;
+
+			// Independent of the capsule opener: renew exactly 59m20s after a
+			// live website token is first observed. The page is then navigated
+			// through /logout and the login helper below restores the session.
+			var sessionTokenReady = false;
+			try {
+				var sessionSite = window.triangulet || (typeof triangulet !== "undefined" ? triangulet : null);
+				sessionTokenReady = !!(sessionSite && sessionSite.tokenraw);
+			} catch (_) {}
+			if (!sessionTokenReady) {
+				try {
+					sessionTokenReady = document.cookie.split(";").some(function(part) {
+						var cookie = part.trim();
+						return cookie.indexOf("tokenraw=") === 0 && cookie.length > 9;
+					});
+				} catch (_) {}
+			}
+			if (sessionTokenReady && !window.__triPlusSessionRenewTimer) {
+				window.__triPlusSessionRenewTimer = window.setTimeout(function() {
+					console.info("Triangulet Plus renewing the website session at 59m20s.");
+					window.location.assign("https://tri.pengpowers.xyz/logout");
+				}, 59 * 60 * 1000 + 20 * 1000);
+			}
+
 			var path = window.location.pathname;
 			// The hourly session renewal intentionally visits /logout first.
 			// Force the site back to its sign-in form so the credential helper
@@ -158,6 +175,7 @@ func buildBrowserLoginInjection() string {
 			}
 			if (path !== "/" && path !== "/login" && path !== "/login/") return;
 			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
+			if ((window.__triPlusAutoLoginAttempts || 0) >= 3) return;
 			if (typeof window.bridgeGetCredentials !== "function") return;
 			window.__triPlusAutoLoginInFlight = true;
 			Promise.resolve(window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || "")).then(function(creds) {
@@ -206,6 +224,7 @@ func buildBrowserLoginInjection() string {
 				}
 				setValue(username, creds.username);
 				setValue(password, creds.password);
+				window.__triPlusAutoLoginAttempts = (window.__triPlusAutoLoginAttempts || 0) + 1;
 				window.__triPlusAutoLoginDone = true;
 				window.__triPlusAutoLoginInFlight = false;
 				var submit = form.querySelector('button[type="submit"], input[type="submit"]');
@@ -215,7 +234,20 @@ func buildBrowserLoginInjection() string {
 				if (submit) submit.click();
 				else if (typeof form.requestSubmit === "function") form.requestSubmit();
 				else form.submit();
-				console.info("Triangulet Plus filled the website sign-in form.");
+				console.info("Triangulet Plus submitted the website sign-in form (attempt " + window.__triPlusAutoLoginAttempts + ").");
+				// If the site keeps us on the login form after a rejected or
+				// failed submission, allow a small number of spaced retries.
+				window.setTimeout(function() {
+					var stillLogin = window.location.origin === "https://tri.pengpowers.xyz" &&
+						(window.location.pathname === "/" || window.location.pathname === "/login" || window.location.pathname === "/login/") &&
+					!!document.querySelector('form input[type="password"], input[type="password"]');
+					if (stillLogin && window.__triPlusAutoLoginAttempts < 3) {
+						window.__triPlusAutoLoginDone = false;
+						window.__triPlusAutoLoginInFlight = false;
+					} else if (stillLogin) {
+						console.warn("Triangulet Plus stopped automatic sign-in after 3 attempts; check the saved login or website verification.");
+					}
+				}, 10000);
 			}).catch(function(error) {
 				window.__triPlusAutoLoginInFlight = false;
 				console.warn("Triangulet Plus could not fill the website sign-in form.", error);

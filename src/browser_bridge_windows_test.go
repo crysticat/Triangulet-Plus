@@ -132,8 +132,10 @@ func TestCredentialsForPageRequiresTheWebViewNonce(t *testing.T) {
 }
 
 func TestWebsiteOpenerDelayConfig(t *testing.T) {
-	if !strings.Contains(capsuleOpenerScript, "const OPEN_DELAY = 0.01;") {
-		t.Fatal("website opener delay must be configured to 0.01 ms")
+	if !strings.Contains(capsuleOpenerScript, "let openDelayMs = 0.01;") ||
+		!strings.Contains(capsuleOpenerScript, "window.__triPlusSetDelay") ||
+		!strings.Contains(capsuleOpenerScript, "setTimeout(r, openDelayMs)") {
+		t.Fatal("website opener must use the configurable 0.01 ms delay")
 	}
 	if !strings.Contains(capsuleOpenerScript, "Owned and maintained by") ||
 		!strings.Contains(capsuleOpenerScript, "crysticat") {

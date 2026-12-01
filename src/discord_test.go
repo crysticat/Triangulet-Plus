@@ -64,7 +64,7 @@ func TestDiscordPresenceShowsAndClears(t *testing.T) {
 		t.Fatal("no activity")
 	}
 	a := act["args"].(map[string]any)["activity"].(map[string]any)
-	if a["details"] != "Opening Capsules" || a["assets"].(map[string]any)["large_image"] != "logo" {
+	if a["details"] != "Triangulet Plus" || a["state"] != "0 capsules opened" || a["assets"].(map[string]any)["large_image"] != "logo" {
 		t.Fatalf("activity = %v", a)
 	}
 	h.Stop()

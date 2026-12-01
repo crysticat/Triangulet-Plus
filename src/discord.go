@@ -114,13 +114,9 @@ func (d *discordConn) close() { d.rw.Close() }
 
 // presenceActivity builds the status text for the current state.
 func presenceActivity(s Snapshot, since time.Time) map[string]any {
-	state := "on Legacy Triangulet"
-	if s.Opened > 0 {
-		state = fmt.Sprintf("%s opened", fmtInt(s.Opened))
-	}
 	return map[string]any{
-		"details":    "Opening Capsules",
-		"state":      state,
+		"details":    "Triangulet Plus",
+		"state":      fmt.Sprintf("%s capsules opened", fmtInt(s.Opened)),
 		"timestamps": map[string]any{"start": since.Unix()},
 		"assets":     map[string]any{"large_image": "logo", "large_text": "Triangulet Plus"},
 	}

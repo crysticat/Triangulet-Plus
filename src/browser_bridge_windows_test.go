@@ -41,8 +41,6 @@ func TestBrowserOpenerInjectionSupportsSignedInPageSession(t *testing.T) {
 		"__triPlusOpenerUI",
 		".catch(reportFailure)",
 		"triPlusOpenerError",
-		"59 * 60 * 1000 + 30 * 1000",
-		"w.location.assign(\"/logout\")",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("browser opener injection missing %q", want)

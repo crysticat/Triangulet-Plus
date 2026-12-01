@@ -1,20 +1,8 @@
 name: Build and publish Triangulet Plus v70
 
+# v70 has already been published. Keep this workflow manual-only so future
+# source changes cannot rebuild and overwrite the v70 release assets.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v70.md"
-      - ".github/workflows/v70-release.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v70.md"
-      - ".github/workflows/v70-release.yml"
   workflow_dispatch:
 
 permissions:

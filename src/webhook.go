@@ -5,44 +5,60 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
-// webhookText posts a plain message (an embed with a title and text) to the Discord webhook, if one is set.
-func (h *Hub) webhookText(title, text string) {
-	cfg := h.cfg()
-	if cfg.WebhookURL == "" {
-		return
+const discordRelayURL = "https://broken-forest-fa61.adrianromothescratcher.workers.dev"
+
+// webhookPayload contains only pull facts; the Cloudflare Worker formats the
+// Discord message and keeps the actual Discord webhook secret server-side.
+func webhookPayload(username string, r openResp, capsule string) map[string]any {
+	username = strings.TrimSpace(username)
+	username = strings.NewReplacer("\n", "", "\r", "", "@everyone", "@ everyone", "@here", "@ here").Replace(username)
+	if username == "" {
+		username = "Triangulet player"
 	}
-	body, _ := json.Marshal(map[string]any{
-		"username": "Triangulet Plus",
-		"embeds":   []map[string]any{{"title": title, "description": text, "color": 0x3B8CFF}},
-	})
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Post(cfg.WebhookURL, "application/json", bytes.NewReader(body))
-	if err == nil {
-		resp.Body.Close()
+	return map[string]any{
+		"type":     "pull",
+		"username": username,
+		"rarity":   r.Rarity,
+		"trian":    r.Trian,
+		"capsule":  capsule,
 	}
 }
 
-// webhook posts a rare pull to a Discord webhook address, if one is set in config.json.
-func (h *Hub) webhook(r openResp, capsule string) {
-	cfg := h.cfg()
-	if cfg.WebhookURL == "" {
-		return
-	}
-	desc := fmt.Sprintf("**%s** (%s) from the **%s** capsule", r.Trian, r.Rarity, capsule)
-	body, _ := json.Marshal(map[string]any{
-		"username": "Triangulet Plus",
-		"embeds": []map[string]any{{
-			"title":       r.Rarity + " pulled!",
-			"description": desc,
-			"color":       map[string]int{"Mystical": 0xFF64BE, "Chroma": 0x50F0E6}[r.Rarity],
-		}},
-	})
-	c := &http.Client{Timeout: 10 * time.Second}
-	resp, err := c.Post(cfg.WebhookURL, "application/json", bytes.NewReader(body))
+func relayPost(payload map[string]any) error {
+	body, err := json.Marshal(payload)
 	if err != nil {
+		return err
+	}
+	req, err := http.NewRequest(http.MethodPost, discordRelayURL, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("Discord relay returned HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// webhookText sends a relay test; no Discord webhook URL is stored in the app.
+func (h *Hub) webhookText(title, text string) error {
+	return relayPost(map[string]any{"type": "test"})
+}
+
+// webhook forwards Mystical and Chroma pulls to the private Cloudflare relay.
+func (h *Hub) webhook(r openResp, capsule string) {
+	if r.Rarity != "Mystical" && r.Rarity != "Chroma" {
 		return
 	}
-	resp.Body.Close()
+	cfg := h.cfg()
+	_ = relayPost(webhookPayload(cfg.Username, r, capsule))
 }

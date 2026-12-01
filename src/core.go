@@ -58,7 +58,6 @@ type Config struct {
 	NoAdvance  bool   `json:"noAdvance"`
 	DiscordOn  bool   `json:"discordOn"`
 	DiscordID  string `json:"discordId"`
-	WebhookURL string `json:"webhookUrl"`
 	CoinCost   int    `json:"coinCost"` // coins per capsule (25)
 
 	HuntMissing       bool          `json:"huntMissing"`       // hunt: aim at Mystical trians you don't own yet (falls back to all Mysticals)

@@ -210,16 +210,16 @@ func main() {
 		uninstall(silent)
 		return
 	}
-	if !silent && msgBox("Install Triangulet Plus "+version+"?\n\nIt will be installed for your account only, with a shortcut on your Desktop and in the Start Menu. No admin rights needed.", mbYesNo|mbIconQuestion) != idYes {
+	if !silent && msgBox("Welcome to Triangulet Plus v"+version+"\n\nInstall the app for your Windows account?\n\n• No administrator permission needed\n• Desktop and Start Menu shortcuts\n• Your settings and history are kept", mbYesNo|mbIconQuestion) != idYes {
 		return
 	}
 	if err := install(silent); err != nil {
-		msgBox("Install failed:\n\n"+err.Error(), mbOK|mbIconWarn)
+		msgBox("Setup couldn't finish\n\n"+err.Error()+"\n\nYour existing settings have been left in place.", mbOK|mbIconWarn)
 		os.Exit(1)
 	}
 	launch := !noLaunch
 	if !silent {
-		launch = msgBox("Installed.\n\nOpen Triangulet Plus now?", mbYesNo|mbIconInfo) == idYes
+		launch = msgBox("Setup complete\n\nTriangulet Plus v"+version+" is installed.\n\nOpen the app now?", mbYesNo|mbIconInfo) == idYes
 	}
 	if launch {
 		_ = exec.Command(filepath.Join(installDir(), exeName)).Start()

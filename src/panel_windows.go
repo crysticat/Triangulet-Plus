@@ -122,6 +122,7 @@ const (
 	ctlTCard = 217
 	ctlTAcc  = 218
 	ctlTText = 219
+	ctlWebhook = 220
 
 	panelStyle = wsCaption | wsSysMenu | wsMinimizeBox | wsMaximizeBox | wsThickFrame | wsClipChildren
 )
@@ -179,6 +180,7 @@ func syncThemeRefs() {
 func setThemeNow(name string) {
 	applyTheme(name)
 	syncThemeRefs()
+	setPanelTitlebarTheme()
 	hub.SetTheme(name)
 	for _, h := range edits {
 		pInvalidateRect.Call(h, 0, 1)
@@ -189,6 +191,24 @@ func setThemeNow(name string) {
 }
 
 var editIDs = map[string]uintptr{"ntfy": ctlNtfy, "bpass": ctlBPass, "down": ctlDown, "tname": ctlTName, "tbg": ctlTBg, "tcard": ctlTCard, "tacc": ctlTAcc, "ttext": ctlTText, "user": ctlUser, "pass": ctlPass, "delay": ctlDelay, "search": ctlSearch, "aamount": ctlAAmount, "abid": ctlABid, "apay": ctlAPay}
+
+var pDwmSetWindowAttribute = syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
+
+func setPanelTitlebarTheme() {
+	if panelHwnd == 0 {
+		return
+	}
+	// DWM caption and border use COLORREF values. On Windows 11 also request
+	// rounded corners; older Windows versions simply ignore unsupported attrs.
+	caption := uint32(colorRef(RGB(35, 104, 205)))
+	textColor := uint32(colorRef(RGB(245, 249, 255)))
+	border := uint32(colorRef(RGB(48, 126, 232)))
+	corners := int32(2) // DWMWCP_ROUND
+	pDwmSetWindowAttribute.Call(panelHwnd, 35, uintptr(unsafe.Pointer(&caption)), unsafe.Sizeof(caption))
+	pDwmSetWindowAttribute.Call(panelHwnd, 36, uintptr(unsafe.Pointer(&textColor)), unsafe.Sizeof(textColor))
+	pDwmSetWindowAttribute.Call(panelHwnd, 34, uintptr(unsafe.Pointer(&border)), unsafe.Sizeof(border))
+	pDwmSetWindowAttribute.Call(panelHwnd, 33, uintptr(unsafe.Pointer(&corners)), unsafe.Sizeof(corners))
+}
 
 var (
 	panelClass = utf16Ptr("TrianguletOpenerPanel")
@@ -304,6 +324,7 @@ func createPanel() {
 	if panelHwnd == 0 {
 		return
 	}
+	setPanelTitlebarTheme()
 
 	// off-screen bitmap the scene is painted into
 	dc, _, _ := pGetDC.Call(panelHwnd)
@@ -631,14 +652,12 @@ var (
 func doToggle() {
 	if browserOpenerRunning() {
 		if !setBrowserOpenerRunning(false) {
-			messageBox("Triangulet Plus", "The website opener could not be stopped. Show the website window and try again.", mbOK|mbIconWarning)
+			launchBrowser()
+			messageBox("Triangulet Plus", "The website opener could not be stopped yet. Its website window has been opened so you can check it.", mbOK|mbIconWarning)
 		}
 		return
 	}
 
-	// A single start request may take a while while WebView2 and the website
-	// session initialize. Ignore repeated button clicks instead of spawning
-	// parallel waiters and stacking identical modal error dialogs.
 	startOpeningMu.Lock()
 	if startOpeningPending {
 		startOpeningMu.Unlock()
@@ -647,42 +666,59 @@ func doToggle() {
 	startOpeningPending = true
 	startOpeningMu.Unlock()
 
-	launchBrowserHidden()
+	// Always reveal the website immediately. Starting invisibly made a slow
+	// WebView launch look like a dead button and hid sign-in/capsule loading.
+	launchBrowser()
 	go func() {
 		defer func() {
 			startOpeningMu.Lock()
 			startOpeningPending = false
 			startOpeningMu.Unlock()
 		}()
-		deadline := time.Now().Add(60 * time.Second)
-		capsule := hub.cfg().Capsule
-		capsuleLoaded := capsule != ""
+		startedAt := time.Now()
+		deadline := startedAt.Add(90 * time.Second)
+		capsule := ""
+		capsulesLoaded := false
+		sessionNoticeShown := false
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
 				if !bridge.hasSession() {
-					launchBrowser()
-					messageBox("Triangulet Plus", "Sign in to Triangulet in the website window, then click Start opening again.", mbOK|mbIconInformation)
-					return
+					// Saved-login autofill and Cloudflare can take a few seconds.
+					// Keep this start request alive so it begins as soon as the
+					// browser reports the session, instead of failing on a race.
+					if !sessionNoticeShown && time.Since(startedAt) > 15*time.Second {
+						sessionNoticeShown = true
+						launchBrowser()
+						messageBox("Triangulet Plus", "Waiting for the Triangulet sign-in to finish. Sign in in the website window and leave it open; Start opening will continue automatically.", mbOK|mbIconInformation)
+					}
+					time.Sleep(350 * time.Millisecond)
+					continue
 				}
-				if !capsuleLoaded {
+				if !capsulesLoaded {
 					p := hub.primary
 					if err := p.LoadCapsules(); err != nil {
 						p.logf("start: could not load capsules: %v", err)
-						launchBrowser()
-					messageBox("Triangulet Plus", "Couldn't load your capsules from Triangulet. The website window is open; check your sign-in and try again.", mbOK|mbIconWarning)
-					return
+						time.Sleep(750 * time.Millisecond)
+						continue
 					}
 					p.mu.Lock()
 					available := append([]string(nil), p.capsules...)
 					p.mu.Unlock()
-					if len(available) > 0 {
+					selected := hub.cfg().Capsule
+					for _, name := range available {
+						if strings.EqualFold(name, selected) {
+							capsule = name
+							break
+						}
+					}
+					if capsule == "" && len(available) > 0 {
 						capsule = available[0]
 						hub.SelectCapsule(capsule)
 					}
-					capsuleLoaded = true
+					capsulesLoaded = len(available) > 0
 				}
-				if capsule != "" && bridge.setCapsule(capsule) {
+				if capsulesLoaded && capsule != "" && bridge.setCapsule(capsule) {
 					bridge.setDelay(hub.cfg().DelayMs)
 					if bridge.setRunning(true) {
 						render()
@@ -690,10 +726,10 @@ func doToggle() {
 					}
 				}
 			}
-			time.Sleep(500 * time.Millisecond)
+			time.Sleep(350 * time.Millisecond)
 		}
 		launchBrowser()
-		messageBox("Triangulet Plus", "The website opener did not become ready. Its window is open; sign in, wait for the capsule list to load, select a capsule, then click Start opening once.", mbOK|mbIconWarning)
+		messageBox("Triangulet Plus", "Start opening timed out while waiting for the website. The website window is open—check that you are signed in and that its capsule list has loaded, then try again.", mbOK|mbIconWarning)
 	}()
 }
 
@@ -816,7 +852,7 @@ func handleClick(id string) {
 		hub.SetGoal(c.StopAfterMystical + 1)
 	case id == "update":
 		if s := hub.Snapshot(); !s.UpdateBusy && s.UpdateVer != "" {
-			if messageBox2("Triangulet Plus", "Install version "+s.UpdateVer+" and restart now?\n\n"+shortNotes(s.UpdateNotes), mbOKCancel|mbIconInformation) {
+			if messageBox2("Triangulet Plus", "Install v"+s.UpdateVer+" and restart Triangulet Plus?\n\nWhat's new\n"+shortNotes(s.UpdateNotes)+"\n\nThe app will close briefly and reopen when the update is complete.", mbOKCancel|mbIconInformation) {
 				hub.InstallUpdate(applyUpdate)
 			}
 		}
@@ -940,6 +976,17 @@ func handleClick(id string) {
 		applyNtfyTopic()
 		ui.SetMsg = "Sending..."
 		go func() { m := hub.NtfyTest(); ui.SetMsg = m; dirty = true }()
+	case id == "webhooktest":
+		ui.SetMsg = "Sending Discord test..."
+		go func() {
+			err := hub.webhookText("Triangulet Plus webhook connected", "Test message — rare pulls will be posted here.")
+			if err != nil {
+				ui.SetMsg = "Webhook test failed: " + err.Error()
+			} else {
+				ui.SetMsg = "Discord webhook test sent."
+			}
+			dirty = true
+		}()
 	case id == "bexport":
 		ui.SetMsg = "Working..."
 		pass := getText(edits["bpass"])
@@ -1112,7 +1159,7 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 				if id == ctlNtfy {
 					applyNtfyTopic()
 				}
-				if id == ctlDown {
+						if id == ctlDown {
 					if m := hub.SetDowntime(getText(edits["down"])); m != "" {
 						ui.SetMsg = m
 					} else {
@@ -1164,8 +1211,19 @@ func messageBox2(title, text string, flags uintptr) bool {
 
 func shortNotes(s string) string {
 	s = strings.TrimSpace(s)
-	if r := []rune(s); len(r) > 400 {
-		s = string(r[:400]) + "..."
+	s = strings.NewReplacer("**", "", "__", "", "`", "", "~~", "").Replace(s)
+	lines := strings.Split(s, "\n")
+	for i, line := range lines {
+		line = strings.TrimSpace(line)
+		line = strings.TrimLeft(line, "# ")
+		if strings.HasPrefix(line, "- ") || strings.HasPrefix(line, "* ") {
+			line = "• " + strings.TrimSpace(line[2:])
+		}
+		lines[i] = line
+	}
+	s = strings.Join(lines, "\n")
+	if r := []rune(s); len(r) > 600 {
+		s = string(r[:600]) + "…"
 	}
 	return s
 }

@@ -842,7 +842,7 @@ func handleClick(id string) {
 		hub.SetGoal(c.StopAfterMystical + 1)
 	case id == "update":
 		if s := hub.Snapshot(); !s.UpdateBusy && s.UpdateVer != "" {
-			if messageBox2("Triangulet Plus", "Install version "+s.UpdateVer+" and restart now?\n\n"+shortNotes(s.UpdateNotes), mbOKCancel|mbIconInformation) {
+			if messageBox2("Triangulet Plus", "Install v"+s.UpdateVer+" and restart Triangulet Plus?\n\nWhat's new\n"+shortNotes(s.UpdateNotes)+"\n\nThe app will close briefly and reopen when the update is complete.", mbOKCancel|mbIconInformation) {
 				hub.InstallUpdate(applyUpdate)
 			}
 		}

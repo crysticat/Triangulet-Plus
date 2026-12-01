@@ -34,17 +34,18 @@ func TestPasswordsNotPlainOnDisk(t *testing.T) {
 	t.Setenv("TRIOPENER_DIR", dir)
 	a := NewApp(dir)
 	a.cfg.Username, a.cfg.Password = "u", "hunter2-secret"
+	a.cfg.WebhookURL = "https://discord.com/api/webhooks/123456789012345678/secret-webhook-token"
 	a.cfg.Accounts = []Account{{"alt", "alt-pass-123"}}
 	a.cfg.Token = testJWT
 	a.saveConfigLocked()
 	raw, _ := os.ReadFile(filepath.Join(dir, "config.json"))
-	for _, bad := range []string{"hunter2-secret", "alt-pass-123", testJWT} {
+	for _, bad := range []string{"hunter2-secret", "alt-pass-123", testJWT, "secret-webhook-token"} {
 		if strings.Contains(string(raw), bad) {
 			t.Fatalf("config.json still has %q", bad)
 		}
 	}
 	b := NewApp(dir)
-	if b.cfg.Password != "hunter2-secret" || b.cfg.Accounts[0].Password != "alt-pass-123" || b.cfg.Token != testJWT {
+	if b.cfg.Password != "hunter2-secret" || b.cfg.Accounts[0].Password != "alt-pass-123" || b.cfg.Token != testJWT || b.cfg.WebhookURL != "https://discord.com/api/webhooks/123456789012345678/secret-webhook-token" {
 		t.Fatalf("not restored: %+v", b.cfg)
 	}
 }

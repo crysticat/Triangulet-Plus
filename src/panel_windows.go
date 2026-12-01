@@ -669,7 +669,7 @@ func doToggle() {
 	startOpeningMu.Unlock()
 
 	hub.primary.setNotice("Starting website opener...")
-	openWebsiteForSignIn()
+	launchBrowser()
 	go func() {
 		defer func() {
 			startOpeningMu.Lock()

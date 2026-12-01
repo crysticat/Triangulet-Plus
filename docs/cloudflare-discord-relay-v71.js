@@ -19,7 +19,7 @@ function reply(status, body) {
 
 function clean(value, max = 80) {
   return String(value ?? "")
-    .replace(/[\\r\\n\\t]/g, " ")
+    .replace(/[\r\n\t]/g, " ")
     .replace(/@everyone/gi, "@ everyone")
     .replace(/@here/gi, "@ here")
     .replace(/<@/g, "< @")

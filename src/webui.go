@@ -39,7 +39,19 @@ var webPage = func() []byte {
 	}
 	j, _ := json.Marshal(l)
 	page := bytes.Replace(webPageRaw, []byte("__TRIANS__"), j, 1)
-	return bytes.Replace(page, []byte("__BOOKMARKLET__"), []byte(html.EscapeString(bookmarkletJS)), 1)
+	page = bytes.Replace(page, []byte("__BOOKMARKLET__"), []byte(html.EscapeString(bookmarkletJS)), 1)
+	type preset struct {
+		Key string `json:"key"`
+		Label string `json:"label"`
+	}
+	presets := make([]preset, len(presetThemeNames))
+	for i, key := range presetThemeNames {
+		presets[i] = preset{Key: key, Label: presetThemeLabels[i]}
+	}
+	presetJSON, _ := json.Marshal(presets)
+	page = bytes.Replace(page, []byte("__PRESET_THEMES__"), presetJSON, 1)
+	fontB64 := base64.StdEncoding.EncodeToString(nunitoFontData)
+	return bytes.Replace(page, []byte("__NUNITO_FONT__"), []byte(fontB64), 1)
 }()
 
 type webServer struct {

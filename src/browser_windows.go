@@ -386,12 +386,16 @@ func launchBrowser() { startBrowserWindow(false) }
 // sends an explicit navigation to the sign-in page when there is no session.
 func openWebsiteForSignIn() {
 	launchBrowser()
+	// Reveal the window immediately; navigation is retried while WebView2 and
+	// its localhost bridge finish starting. Never trust a stale session flag
+	// when the user explicitly asks to open the sign-in page.
+	showBrowserWindow()
 	go func() {
-		deadline := time.Now().Add(20 * time.Second)
+		deadline := time.Now().Add(30 * time.Second)
 		for time.Now().Before(deadline) {
+			showBrowserWindow()
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
-				showBrowserWindow()
 				target := trianguletSiteURL + "/"
 				if !bridge.hasSession() {
 					target = trianguletSiteURL + "/login"
@@ -400,10 +404,10 @@ func openWebsiteForSignIn() {
 					return
 				}
 			}
-			time.Sleep(250 * time.Millisecond)
+			time.Sleep(300 * time.Millisecond)
 		}
 		showBrowserWindow()
-		messageBox("Triangulet Plus", "The website window opened, but its app connection did not become ready. Close Triangulet Plus from the tray, reopen it, and try Open website again.", mbOK|mbIconWarning)
+		messageBox("Triangulet Plus", "The website window opened, but navigation could not be sent to it. Close the website window and try Open website again.", mbOK|mbIconWarning)
 	}()
 }
 

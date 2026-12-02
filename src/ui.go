@@ -75,6 +75,7 @@ type UIState struct {
 	StartupOn, BootOn  bool
 	Tab                int
 	ThemeEdit          bool              // the custom theme editor is open inside Settings
+	ThemeGallery       bool              // preset theme gallery is open inside Settings
 	Settings           bool              // the Settings page is open in place of the tabs
 	ThemeHex           map[string]string // hex text of the theme editor boxes (for the colour squares)
 	SetMsg             string            // result line on the Settings page

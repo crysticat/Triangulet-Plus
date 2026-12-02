@@ -269,7 +269,7 @@ func fontFor(px int, bold bool) uintptr {
 	if f, ok := fonts[k]; ok {
 		return f
 	}
-	f := makeFont(-px, w, "Segoe UI")
+	f := makeFont(-px, w, "Nunito")
 	fonts[k] = f
 	return f
 }
@@ -491,7 +491,7 @@ func updateLayout() {
 	px := int(14*sc + 0.5)
 	if px != editFontPx {
 		editFontPx = px
-		editFont = makeFont(-px, 400, "Segoe UI")
+		editFont = makeFont(-px, 400, "Nunito")
 		for _, h := range edits {
 			pSendMessage.Call(h, wmSetFont, editFont, 1)
 		}
@@ -574,7 +574,7 @@ func render() {
 	ui.ImgFor = trianImage
 	ui.AucMsg = s.AuctionMsg
 	f := DrawScene(canvas, s, ui)
-	for _, k := range []string{"inv", "auc", "log"} {
+	for _, k := range []string{"inv", "auc", "log", "themes"} {
 		ui.Scroll[k] = maxi(0, mini(ui.Scroll[k], f.MaxScroll[k]))
 	}
 	src := canvas.Pix // RGBA -> BGRA
@@ -983,11 +983,23 @@ func handleClick(id string) {
 		ui.Settings = !ui.Settings
 		ui.SetMsg = ""
 	case id == "themeedit":
+		ui.ThemeGallery = false
 		ui.ThemeEdit = true
 		ui.SetMsg = ""
 		loadThemeEditor("")
 	case id == "themeback":
+		ui.ThemeGallery = false
 		closeThemeEditor()
+	case id == "themegallery":
+		ui.ThemeGallery = true
+		ui.ThemeEdit = false
+		ui.Scroll["themes"] = 0
+		ui.SetMsg = ""
+	case id == "themegalleryback":
+		ui.ThemeGallery = false
+	case strings.HasPrefix(id, "preset:"):
+		setThemeNow(id)
+		ui.ThemeGallery = false
 	case strings.HasPrefix(id, "tsel:"):
 		name := strings.TrimPrefix(id, "tsel:")
 		loadThemeEditor(name)
@@ -1202,6 +1214,8 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 			key = "wish"
 		case strings.HasPrefix(h, "log:"), h == "scroll:log":
 			key = "log"
+		case strings.HasPrefix(h, "preset:"), h == "scroll:themes":
+			key = "themes"
 		}
 		// High-resolution wheels often send less than 120 per message.
 		// Keep the remainder so those small movements are not discarded.

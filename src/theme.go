@@ -1,6 +1,9 @@
 package main
 
-import "strings"
+import (
+	"math"
+	"strings"
+)
 
 // Theme is a complete set of window colours. Three are built in: dark (the original), light and blue.
 type Theme struct {
@@ -35,6 +38,72 @@ var themes = map[string]Theme{
 		Good: RGB(72, 220, 140), Bad: RGB(244, 92, 106), BadD: RGB(196, 58, 76), Warn: RGB(255, 200, 96),
 		Track: RGB(36, 78, 146),
 	},
+}
+
+
+var presetThemeNames []string
+
+func init() {
+	registerPresetThemes()
+}
+
+func registerPresetThemes() {
+	families := []string{"Ruby", "Coral", "Amber", "Lime", "Mint", "Emerald", "Teal", "Cyan", "Sky", "Azure", "Blue", "Indigo", "Violet", "Purple", "Orchid", "Magenta", "Rose", "Crimson", "Copper", "Sand", "Olive", "Forest", "Ocean", "Slate"}
+	for familyIndex, family := range families {
+		baseHue := float64(familyIndex) * 360 / float64(len(families))
+		for variant := 0; variant < 10; variant++ {
+			name := family + " " + twoDigits(variant+1)
+			light := variant >= 7
+			bgHue := math.Mod(baseHue+float64(variant*3), 360)
+			accentHue := math.Mod(baseHue+float64(variant*11+18), 360)
+			var bg, card, accent, text Col
+			if light {
+				bg = hslThemeColor(bgHue, 0.24+float64(variant%3)*0.05, 0.94)
+				card = hslThemeColor(bgHue, 0.18+float64(variant%2)*0.06, 0.99)
+				text = RGB(29, 35, 55)
+				accent = hslThemeColor(accentHue, 0.72, 0.42+float64(variant%2)*0.05)
+			} else {
+				bg = hslThemeColor(bgHue, 0.42, 0.09+float64(variant%4)*0.025)
+				card = hslThemeColor(bgHue, 0.40, 0.15+float64(variant%3)*0.025)
+				text = RGB(239, 244, 255)
+				accent = hslThemeColor(accentHue, 0.78, 0.56+float64(variant%3)*0.04)
+			}
+			key := "preset:" + strings.ToLower(name)
+			themes[key] = deriveTheme(bg, card, accent, text)
+			presetThemeNames = append(presetThemeNames, name)
+		}
+	}
+}
+
+func twoDigits(n int) string {
+	if n < 10 {
+		return "0" + string(rune('0'+n))
+	}
+	return string(rune('0'+n/10)) + string(rune('0'+n%10))
+}
+
+func hslThemeColor(h, s, l float64) Col {
+	h = math.Mod(h, 360) / 360
+	var r, g, b float64
+	if s == 0 {
+		r, g, b = l, l, l
+	} else {
+		q := l * (1 + s)
+		if l >= 0.5 {
+			q = l + s - l*s
+		}
+		p := 2*l - q
+		channel := func(t float64) float64 {
+			if t < 0 { t += 1 }
+			if t > 1 { t -= 1 }
+			if t < 1.0/6.0 { return p + (q-p)*6*t }
+			if t < 0.5 { return q }
+			if t < 2.0/3.0 { return p + (q-p)*(2.0/3.0-t)*6 }
+			return p
+		}
+		r, g, b = channel(h+1.0/3.0), channel(h), channel(h-1.0/3.0)
+	}
+	return RGB(uint8(r*255+0.5), uint8(g*255+0.5), uint8(b*255+0.5))
 }
 
 var colTrack = themes["dark"].Track

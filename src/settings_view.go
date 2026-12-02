@@ -5,6 +5,10 @@ import "strings"
 // The Settings page fills the content area while UIState.Settings is on.
 func (p *painter) viewSettings(r Rect) {
 	s, st := p.s, p.st
+	if st.ThemeGallery {
+		p.viewThemeGallery(r)
+		return
+	}
 	if st.ThemeEdit {
 		p.viewThemeEditor(r)
 		return
@@ -23,11 +27,11 @@ func (p *painter) viewSettings(r Rect) {
 	// theme
 	row(40, "THEME")
 	sel := themeIndex(s.Theme)
-	if strings.HasPrefix(normTheme(s.Theme), "custom:") {
+	if strings.HasPrefix(normTheme(s.Theme), "custom:") || strings.HasPrefix(normTheme(s.Theme), "preset:") {
 		sel = -1
 	}
 	p.seg("theme", Rect{x + 70, r.Y + 34, 210, 28}, []string{"Dark", "Light", "Blue"}, sel)
-	p.button("themeedit", Rect{x + 288, r.Y + 34, 110, 28}, "Custom themes", colCard, 1, 11)
+	p.button("themegallery", Rect{x + 288, r.Y + 34, 110, 28}, "240+ themes", colAccent, 0, 11)
 
 	p.toggle("awake", Rect{x + 406, r.Y + 34, w - 406, 28}, "Stay awake", s.KeepAwake)
 
@@ -101,6 +105,7 @@ func (p *painter) viewThemeEditor(r Rect) {
 	s, st := p.s, p.st
 	x, w := r.X+14, r.W-28
 	p.text(Rect{x, r.Y + 8, 300, 22}, "Custom themes", 16, true, colText, 0)
+	p.button("themegallery", Rect{x + 250, r.Y + 6, 150, 26}, "Browse 240 themes", colAccent, 0, 11)
 	p.button("themeback", Rect{r.X + r.W - 14 - 80, r.Y + 6, 80, 26}, "Back", colCard, 1, 12)
 
 	p.label(x, r.Y+40, "SAVED")
@@ -149,4 +154,43 @@ func (p *painter) viewThemeEditor(r Rect) {
 	if m := strings.TrimSpace(st.SetMsg); m != "" {
 		p.text(Rect{x + 240, by, w - 240, 30}, m, 11, false, colText, 0)
 	}
+}
+
+
+func (p *painter) viewThemeGallery(r Rect) {
+	x, w := r.X+14, r.W-28
+	p.text(Rect{x, r.Y + 8, 300, 22}, "240 preset themes", 16, true, colText, 0)
+	p.button("themeedit", Rect{r.X + r.W - 14 - 250, r.Y + 6, 160, 26}, "Custom themes", colCard, 1, 11)
+	p.button("themegalleryback", Rect{r.X + r.W - 14 - 80, r.Y + 6, 80, 26}, "Back", colCard, 1, 12)
+	p.text(Rect{x, r.Y + 34, w, 16}, "Choose a preset to apply it instantly. Your custom themes stay saved.", 11, false, colMuted, 0)
+	area := Rect{x, r.Y + 56, w, r.H - 66}
+	p.c.RoundRect(area, 8, colPanel)
+	p.c.SetClip(area)
+	p.f.hit(area, "scroll:themes")
+	cols := 3
+	gap := 8
+	cw := (area.W - gap*(cols-1)) / cols
+	rowH := 42
+	rows := (len(presetThemeNames) + cols - 1) / cols
+	total := rows * rowH
+	p.f.MaxScroll["themes"] = maxi(0, total-area.H)
+	offset := p.st.Scroll["themes"]
+	active := normTheme(p.s.Theme)
+	for i, name := range presetThemeNames {
+		row, col := i/cols, i%cols
+		y := area.Y + row*rowH - offset
+		if y+rowH < area.Y || y > area.Y+area.H { continue }
+		x0 := area.X + col*(cw+gap)
+		key := "preset:" + strings.ToLower(name)
+		p.button(key, Rect{x0, y+3, cw, 35}, name, colCard, 1, 11)
+		if active == key {
+			p.c.RoundRectStroke(Rect{x0, y+3, cw, 35}, 7, 2, colAccent)
+		}
+		themesMu.RLock()
+		t := themes[key]
+		themesMu.RUnlock()
+		p.c.RoundRect(Rect{x0+cw-25, y+11, 13, 13}, 6, t.Accent)
+		p.c.RoundRectStroke(Rect{x0+cw-25, y+11, 13, 13}, 6, 1, colEdge)
+	}
+	p.c.ResetClip()
 }

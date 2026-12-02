@@ -444,7 +444,11 @@ func (p *painter) websiteSettings(r Rect) {
 	p.text(Rect{r.X + r.W - 214, r.Y + 30, 190, 16}, "version "+appVersion, 11, false, colDim, 2)
 
 	p.label(x, r.Y+82, "appearance")
-	p.seg("theme", Rect{x, r.Y + 108, 220, 30}, []string{"dark", "light", "blue"}, themeIndex(p.s.Theme))
+	themeSel := themeIndex(p.s.Theme)
+	if strings.HasPrefix(normTheme(p.s.Theme), "custom:") || strings.HasPrefix(normTheme(p.s.Theme), "preset:") {
+		themeSel = -1
+	}
+	p.seg("theme", Rect{x, r.Y + 108, 220, 30}, []string{"dark", "light", "blue"}, themeSel)
 	p.button("themeedit", Rect{x + 232, r.Y + 108, 140, 30}, "custom themes", colCard, 1, 11)
 	p.button("themegallery", Rect{x + 380, r.Y + 108, 130, 30}, "240 themes", colAccent, 0, 11)
 

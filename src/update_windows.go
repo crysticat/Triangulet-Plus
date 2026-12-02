@@ -125,33 +125,38 @@ func encodePowerShell(script string) string {
 	return base64.StdEncoding.EncodeToString(buf)
 }
 
-// applyUpdate delegates the file replacement to a separate PowerShell process so Windows
-// never has to rename the executable while it is still running.
+// installerUpdateHelperScript waits for this app to exit cleanly, then runs the
+// downloaded self-contained Setup installer silently. The installer preserves user data.
+func installerUpdateHelperScript(source string, parentID int, logPath string) string {
+	encoded := base64.StdEncoding.EncodeToString([]byte(source))
+	encodedLog := base64.StdEncoding.EncodeToString([]byte(logPath))
+	return `$ErrorActionPreference = 'Stop'
+$source = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('` + encoded + `'))
+$log = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('` + encodedLog + `'))
+$parentId = ` + fmt.Sprintf("%d", parentID) + `
+if (Get-Process -Id $parentId -ErrorAction SilentlyContinue) {
+    try { Wait-Process -Id $parentId -Timeout 120 -ErrorAction Stop } catch {
+        if (Get-Process -Id $parentId -ErrorAction SilentlyContinue) {
+            try { [System.IO.File]::WriteAllText($log, 'Triangulet Plus did not close in time: ' + $_.Exception.Message) } catch {}
+            exit 1
+        }
+    }
+}
+try {
+    Start-Process -FilePath $source -ArgumentList '/S' -WorkingDirectory (Split-Path -Parent $source) -Wait -ErrorAction Stop
+} catch {
+    try { [System.IO.File]::WriteAllText($log, 'The Setup installer could not run: ' + $_.Exception.Message) } catch {}
+    try { Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('The update installer could not run. Your current version was kept. See update-helper-error.log for details.', 'Triangulet Plus update failed', 'OK', 'Warning') | Out-Null } catch {}
+    exit 1
+}
+`
+}
+
+// applyUpdate starts a helper, asks the app to close normally, then lets Setup replace
+// the installed executable and relaunch the freshly installed version.
 func applyUpdate(newExe string) error {
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	if p, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = p
-	}
-	staged := exe + ".update-new"
 	logPath := filepath.Join(filepath.Dir(newExe), "update-helper-error.log")
-	args := make([]string, 0, len(os.Args))
-	for _, arg := range os.Args[1:] {
-		if arg != "--updated" {
-			args = append(args, quoteWindowsArg(arg))
-		}
-	}
-	args = append(args, "--updated")
-	plan := windowsUpdatePlan{
-		Target: exe, Source: newExe, Staged: staged,
-		ParentID: os.Getpid(), Args: args, Log: logPath,
-	}
-	script, err := updateHelperScript(plan)
-	if err != nil {
-		return err
-	}
+	script := installerUpdateHelperScript(newExe, os.Getpid(), logPath)
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
 		"-ExecutionPolicy", "Bypass", "-EncodedCommand", encodePowerShell(script))
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
@@ -159,8 +164,10 @@ func applyUpdate(newExe string) error {
 		return errorsNewUpdateHelper(err)
 	}
 	go func() { _ = cmd.Wait() }()
-	// The helper is waiting for this process to exit before replacing the executable.
-	pPostMessage.Call(trayHwnd, wmPopupCmd, 3, 0)
+	if result, _, callErr := pPostMessage.Call(trayHwnd, wmPopupCmd, 3, 0); result == 0 {
+		_ = cmd.Process.Kill()
+		return fmt.Errorf("could not close Triangulet Plus for the installer: %v", callErr)
+	}
 	return nil
 }
 

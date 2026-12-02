@@ -65,6 +65,8 @@ func TestBrowserLoginAutofillDetectsLoginFormOnAnyTrianguletPath(t *testing.T) {
 			`clickAndType(livePassword, creds.password);`,
 			`var submitPassword = document.querySelector`,
 			`if (!submitPassword.value) clickAndType(submitPassword, creds.password);`,
+			`submitPassword.dispatchEvent(new Event("change", { bubbles: true }));`,
+			`submitPassword.blur();`,
 			`submit.click();`,
 			`}, 180);`,
 				`window.location.origin === "https://tri.pengpowers.xyz"`,

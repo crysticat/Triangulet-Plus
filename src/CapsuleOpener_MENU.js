@@ -270,9 +270,9 @@
         reportOpenerStatus(false);
         startBtn.disabled = false;
         stopBtn.disabled = true;
-        addLogLine('The site requested a session reset. Opening /logout…', 'error');
-        console.warn('Triangulet requested a website session reset; navigating to /logout.');
-        window.setTimeout(() => window.location.assign('/logout'), 600);
+        addLogLine('The site requested a session reset. Opening /login…', 'error');
+        console.warn('Triangulet requested a website session reset; navigating to /login.');
+        window.setTimeout(() => window.location.assign('/login'), 600);
     }
 
     function isCloudflareChallengeResponse(response, body) {

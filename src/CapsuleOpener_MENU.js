@@ -251,6 +251,10 @@
         }
     }
 
+    // Keep the desktop dashboard synchronized even if one status message is delayed.
+    // The native bridge expires this heartbeat if the website window disappears.
+    window.setInterval(() => reportOpenerStatus(running), 1000);
+
     function isSessionRenewalResponse(status, body) {
         if (status !== 400) return false;
         const message = String(body || '').toLowerCase();

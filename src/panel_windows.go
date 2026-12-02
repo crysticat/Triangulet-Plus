@@ -982,58 +982,6 @@ func handleClick(id string) {
 		closeThemeEditor()
 		ui.Settings = !ui.Settings
 		ui.SetMsg = ""
-	case id == "themeedit":
-		ui.ThemeGallery = false
-		ui.ThemeEdit = true
-		ui.SetMsg = ""
-		loadThemeEditor("")
-	case id == "themeback":
-		ui.ThemeGallery = false
-		closeThemeEditor()
-	case id == "themegallery":
-		ui.ThemeGallery = true
-		ui.ThemeEdit = false
-		ui.Scroll["themes"] = 0
-		ui.SetMsg = ""
-	case id == "themegalleryback":
-		ui.ThemeGallery = false
-	case strings.HasPrefix(id, "preset:"):
-		setThemeNow(id)
-		ui.ThemeGallery = false
-	case strings.HasPrefix(id, "tsel:"):
-		name := strings.TrimPrefix(id, "tsel:")
-		loadThemeEditor(name)
-		setThemeNow("custom:" + strings.ToLower(name))
-	case strings.HasPrefix(id, "tpre:"):
-		t := themes[themeNames[atoiOr(id[5:], 0)%len(themeNames)]]
-		setText(edits["tbg"], colHex(t.Bg))
-		setText(edits["tcard"], colHex(t.Card))
-		setText(edits["tacc"], colHex(t.Accent))
-		setText(edits["ttext"], colHex(t.Text))
-		previewTheme()
-	case id == "tsave":
-		ct := CustomTheme{Name: getText(edits["tname"]), Bg: getText(edits["tbg"]), Card: getText(edits["tcard"]), Accent: getText(edits["tacc"]), Text: getText(edits["ttext"])}
-		if err := hub.SaveCustomTheme(ct); err != nil {
-			ui.SetMsg = err.Error()
-		} else {
-			setThemeNow("custom:" + strings.ToLower(cleanName(ct.Name)))
-			ui.SetMsg = "Saved \"" + cleanName(ct.Name) + "\"."
-		}
-	case id == "tdel":
-		name := cleanName(getText(edits["tname"]))
-		found := false
-		for _, c := range hub.cfg().CustomThemes {
-			found = found || customKey(c.Name) == customKey(name)
-		}
-		if !found {
-			ui.SetMsg = "Pick a saved theme (or type its name) to delete it."
-		} else {
-			hub.DeleteCustomTheme(name)
-			applyTheme(hub.cfg().Theme)
-			syncThemeRefs()
-			invalidateAll()
-			ui.SetMsg = "Deleted \"" + name + "\"."
-		}
 	case strings.HasPrefix(id, "theme:"):
 		setThemeNow(themeNames[atoiOr(id[6:], 0)%len(themeNames)])
 	case id == "hourly":

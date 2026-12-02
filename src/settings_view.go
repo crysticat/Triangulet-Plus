@@ -190,7 +190,7 @@ func (p *painter) viewThemeGallery(r Rect) {
 		t := themes[key]
 		themesMu.RUnlock()
 		p.c.RoundRect(Rect{x0+cw-25, y+11, 13, 13}, 6, t.Accent)
-		p.c.RoundRectStroke(Rect{x0+cw-25, y+11, 13, 13}, 6, colEdge)
+		p.c.RoundRectStroke(Rect{x0+cw-25, y+11, 13, 13}, 6, 1, colEdge)
 	}
 	p.c.ResetClip()
 }

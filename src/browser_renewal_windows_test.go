@@ -47,3 +47,16 @@ func TestBrowserRenewalExactScheduleAndRetryLimit(t *testing.T) {
 		}
 	}
 }
+func TestBrowserLoginAutofillDetectsLoginFormOnAnyTrianguletPath(t *testing.T) {
+	s := buildBrowserLoginInjection()
+	for _, want := range []string{
+		`input[autocomplete="current-password"]`,
+			`path !== "/login/" && !loginFormVisible`,
+			`input[autocomplete="username"]`,
+				`window.location.origin === "https://tri.pengpowers.xyz"`,
+		} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("website login autofill missing %q", want)
+		}
+	}
+}

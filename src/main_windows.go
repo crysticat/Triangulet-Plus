@@ -13,6 +13,7 @@ import (
 )
 
 var (
+	appMutexHandle uintptr
 	user32   = syscall.NewLazyDLL("user32.dll")
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
 	shell32  = syscall.NewLazyDLL("shell32.dll")
@@ -47,6 +48,9 @@ var (
 	pDeleteObject          = gdi32.NewProc("DeleteObject")
 	pGetModuleHandle       = kernel32.NewProc("GetModuleHandleW")
 	pCreateMutex           = kernel32.NewProc("CreateMutexW")
+	pOpenMutex             = kernel32.NewProc("OpenMutexW")
+	pWaitForSingleObject    = kernel32.NewProc("WaitForSingleObject")
+	pCloseHandle           = kernel32.NewProc("CloseHandle")
 	pGlobalLock            = kernel32.NewProc("GlobalLock")
 	pGlobalUnlock          = kernel32.NewProc("GlobalUnlock")
 	pTimeBeginPeriod       = winmm.NewProc("timeBeginPeriod")
@@ -74,6 +78,11 @@ const (
 
 	wmKeyDown = 0x0100
 	vkReturn  = 0x0D
+
+	mutexSynchronize = 0x00100000
+	waitObject0      = 0x00000000
+	waitAbandoned    = 0x00000080
+	waitInfinite     = 0xFFFFFFFF
 
 	nimAdd    = 0
 	nimModify = 1
@@ -399,18 +408,32 @@ func main() {
 	pSetProcessDPIAware.Call()
 	pTimeBeginPeriod.Call(1) // fine-grained sleeps so tiny delays are really tiny
 
-	_, _, err := pCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(utf16Ptr(`Local\TrianguletOpenerTray`))))
-	if hasArg("--updated") { // the old copy is closing: wait for it instead of treating it as "already running"
-		for i := 0; i < 30; i++ {
-			if en, ok := err.(syscall.Errno); !ok || en != 183 {
-				break
+	mutexName := utf16Ptr(`Local\TrianguletOpenerTray`)
+	alreadyRunning := false
+	if hasArg("--updated") {
+		// Open and wait for the previous instance's mutex. Do not call
+		// CreateMutex repeatedly here: this process would create/hold the
+		// mutex itself and then incorrectly detect itself as another instance.
+		if mutex, _, _ := pOpenMutex.Call(mutexSynchronize, 0, uintptr(unsafe.Pointer(mutexName))); mutex != 0 {
+			waitResult, _, _ := pWaitForSingleObject.Call(mutex, waitInfinite)
+			if waitResult == waitObject0 || waitResult == waitAbandoned {
+				appMutexHandle = mutex // keep ownership for this app's lifetime
+			} else {
+				pCloseHandle.Call(mutex)
+				messageBox("Triangulet Plus update", "Could not wait for the previous app instance to close. Please reopen Triangulet Plus.", mbOK|mbIconWarning)
+				return
 			}
-			time.Sleep(500 * time.Millisecond)
-			_, _, err = pCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(utf16Ptr(`Local\TrianguletOpenerTray`))))
+		}
+	}
+	if appMutexHandle == 0 {
+		mutex, _, err := pCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(mutexName)))
+		appMutexHandle = mutex
+		if en, ok := err.(syscall.Errno); ok && en == 183 {
+			alreadyRunning = true
 		}
 	}
 	cleanupOldExe()
-	if en, ok := err.(syscall.Errno); ok && en == 183 { // ERROR_ALREADY_EXISTS
+	if alreadyRunning { // ERROR_ALREADY_EXISTS
 		// already running: ask that copy to show its window
 		if h, _, _ := pFindWindow.Call(uintptr(unsafe.Pointer(panelClass)), 0); h != 0 {
 			pPostMessage.Call(h, wmShowReq, 0, 0)

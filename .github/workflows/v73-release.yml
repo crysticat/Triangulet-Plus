@@ -1,13 +1,8 @@
 name: Build and publish Triangulet Plus v73
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v73.md"
-      - ".github/workflows/v73-release.yml"
+  # Archived release: CI may still run on PRs, but v73 must never publish
+  # automatically after v74 is merged.
   pull_request:
     branches: [main]
     paths:

@@ -198,3 +198,31 @@ func TestSaveWebsiteCredentialsProtectsAndListsLogin(t *testing.T) {
 		}
 	}
 }
+
+
+func TestBrowserWebsiteOpenerStartButtonStartsOpening(t *testing.T) {
+	for _, want := range []string{
+		"startBtn.addEventListener('click'",
+		"running = true;",
+		"reportOpenerStatus(true)",
+		"startBtn.disabled = true;",
+		"stopBtn.disabled = false;",
+	} {
+		if !strings.Contains(capsuleOpenerScript, want) {
+			t.Fatalf("website Start button flow missing %q", want)
+		}
+	}
+}
+
+func TestBrowserWebsiteOpenerRenewsRejectedSessions(t *testing.T) {
+	for _, want := range []string{
+		"response.status === 401",
+		"response.status === 403",
+		"isCloudflareChallengeResponse(response, body)",
+		"triPlusRenewalPending",
+	} {
+		if !strings.Contains(capsuleOpenerScript, want) {
+			t.Fatalf("website session recovery missing %q", want)
+		}
+	}
+}

@@ -8,11 +8,11 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v79.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v79.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v79.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v79.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v79.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v80.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v80.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v80.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v80.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v80.zip` | app bundles for intel and apple silicon |
 - **Collection dashboard** — browse your trians, stats, opening history, and logs.
 - **Capsule controls** — choose a target or let the app pick one based on your goals.
 - **Hunt tools** — check mystical odds, luck, and estimated time to your next goal.
@@ -111,6 +111,6 @@ Maintained by **crysticatt** and released under the MIT License.
 Triangulet Plus is an unofficial fan-made project. It is not affiliated with, endorsed by, or operated by Triangulet or its owner. Use it responsibly and follow the website's rules.
 
 
-## performance diagnostics (v79)
+## performance diagnostics (v80)
 
 Settings has two copy buttons: **Copy steps 1-5** copies the performance optimization checklist, and **Copy F12 measurement guide** copies a browser DevTools Network walkthrough. It explains identifying the normal pack-opening request, reading its Timing breakdown (including TTFB and Content Download), recording request counts/durations/status codes, calculating successful packs per second, and comparing network wait with client rendering. The guide warns not to share cookies, authorization headers, tokens, or sensitive payloads, and not to replay or modify requests.

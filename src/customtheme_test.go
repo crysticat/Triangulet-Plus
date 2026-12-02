@@ -18,7 +18,7 @@ func TestCustomThemes(t *testing.T) {
 	if lumaOf(d.Field) >= lumaOf(d.Bg) || lumaOf(l.Field) <= lumaOf(l.Bg) {
 		t.Fatal("field colour goes the wrong way")
 	}
-	if d.Good != themes["dark"].Good || l.Good != themes["light"].Good {
+	if d.Good != themes["dark"].Good || l.Good != themes["white"].Good {
 		t.Fatal("status colours not taken from the matching base theme")
 	}
 
@@ -26,8 +26,8 @@ func TestCustomThemes(t *testing.T) {
 	if err := h.SaveCustomTheme(CustomTheme{Name: "  Sunset  ", Bg: "#201020", Card: "#301830", Accent: "#ff7a30", Text: "#ffeedd"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := normTheme("custom:sunset"); got != "custom:sunset" {
-		t.Fatalf("custom theme not selectable: %q", got)
+	if got := normTheme("custom:sunset"); got != "dark" {
+		t.Fatalf("custom theme must not be a built-in choice: %q", got)
 	}
 	h.SetTheme("custom:sunset")
 	s := h.Snapshot()

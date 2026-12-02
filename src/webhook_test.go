@@ -21,12 +21,23 @@ func TestWebhookPayloadContainsPullFacts(t *testing.T) {
 }
 
 func TestWebhookPayloadHasFallbackUsernameAndEscapesMentions(t *testing.T) {
-	payload := webhookPayload("@everyone", openResp{Rarity: "Chroma", Trian: "Example"}, "OG")
+	payload := webhookPayload("@everyone", openResp{Rarity: "Mystical", Trian: "Example"}, "OG")
 	if payload["username"] != "@ everyone" {
 		t.Fatalf("unexpected safe username: %#v", payload["username"])
 	}
 	payload = webhookPayload("", openResp{Rarity: "Chroma", Trian: "Example"}, "OG")
 	if payload["username"] != "Triangulet player" {
 		t.Fatalf("unexpected fallback username: %#v", payload["username"])
+	}
+}
+
+func TestDiscordRelayOnlyAllowsMystical(t *testing.T) {
+	if !shouldRelayRarity(openResp{Rarity: "Mystical"}) {
+		t.Fatal("Mystical pulls should be sent to Discord")
+	}
+	for _, rarity := range []string{"Chroma", "Chroma+", "Legendary", "Common", ""} {
+		if shouldRelayRarity(openResp{Rarity: rarity}) {
+			t.Fatalf("%q should not be sent to Discord", rarity)
+		}
 	}
 }

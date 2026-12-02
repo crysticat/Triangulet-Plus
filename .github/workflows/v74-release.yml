@@ -1,13 +1,7 @@
 name: Build and publish Triangulet Plus v74
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v74.md"
-      - ".github/workflows/v74-release.yml"
+  # Archived: keep PR validation/manual runs, but never republish v74 on main pushes.
   pull_request:
     branches: [main]
     paths:
@@ -48,6 +42,8 @@ jobs:
         run: go mod tidy
       - name: Check embedded opener JavaScript
         run: node --check src/CapsuleOpener_MENU.js
+      - name: Check Discord relay Worker JavaScript
+        run: node --check docs/cloudflare-discord-relay-v75.js
       - name: Run website bridge and opener tests
         working-directory: src
         timeout-minutes: 2

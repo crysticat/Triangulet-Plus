@@ -49,9 +49,12 @@ func relayPost(payload map[string]any) error {
 	return nil
 }
 
-// webhook forwards Mystical and Chroma pulls to the private Cloudflare relay.
+// shouldRelayRarity limits Discord alerts to Mystical pulls only.
+func shouldRelayRarity(r openResp) bool { return r.Rarity == "Mystical" }
+
+// webhook forwards Mystical pulls only to the private Cloudflare relay.
 func (h *Hub) webhook(r openResp, capsule string) {
-	if r.Rarity != "Mystical" && r.Rarity != "Chroma" {
+	if !shouldRelayRarity(r) {
 		return
 	}
 	cfg := h.cfg()

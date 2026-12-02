@@ -2,7 +2,7 @@
 // Configure a Worker Secret named DISCORD_WEBHOOK_URL and a Rate Limiting
 // binding named RATE_LIMITER (2 requests per 60 seconds per IP).
 
-const allowedRarities = new Set(["Mystical", "Chroma"]);
+const allowedRarities = new Set(["Mystical"]);
 
 function reply(status, body) {
   return new Response(JSON.stringify(body), {
@@ -66,7 +66,7 @@ export default {
       };
     } else {
       const rarity = clean(data?.rarity, 20);
-      if (!allowedRarities.has(rarity)) return reply(400, { error: "only Mystical or Chroma pulls are accepted" });
+      if (!allowedRarities.has(rarity)) return reply(400, { error: "only Mystical pulls are accepted" });
 
       const username = clean(data?.username, 40) || "Triangulet player";
       const trian = clean(data?.trian, 80);
@@ -80,7 +80,7 @@ export default {
         embeds: [{
           title: rarity + " pulled!",
           description: "**" + trian + "** from the **" + capsule + "** capsule",
-          color: rarity === "Chroma" ? 0x50F0E6 : 0xFF64BE,
+          color: 0xFF64BE,
         }],
       };
     }

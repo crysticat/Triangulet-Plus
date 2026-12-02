@@ -42,6 +42,8 @@ jobs:
         run: go mod tidy
       - name: Check embedded opener JavaScript
         run: node --check src/CapsuleOpener_MENU.js
+      - name: Check Discord relay Worker JavaScript
+        run: node --check docs/cloudflare-discord-relay-v75.js
       - name: Run website bridge and opener tests
         working-directory: src
         timeout-minutes: 2

@@ -248,6 +248,11 @@ func buildBrowserLoginInjection() string {
 				}
 				return;
 			}
+			// A live session needs no credential autofill. Keep the login helper
+			// active only when renewal is pending and the rejected login form is
+			// still visible, so an expired token can be replaced.
+			if (sessionTokenReady && !(renewalPending &&
+				(path === "/login" || path === "/login/") && loginFormVisible)) return;
 			if (path !== "/" && path !== "/login" && path !== "/login/") return;
 			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
 			if (renewalPending && sessionGet("triPlusRenewalSawLogin") !== "1") return;

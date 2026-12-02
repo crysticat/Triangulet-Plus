@@ -5,14 +5,6 @@ import "strings"
 // The Settings page fills the content area while UIState.Settings is on.
 func (p *painter) viewSettings(r Rect) {
 	s, st := p.s, p.st
-	if st.ThemeGallery {
-		p.viewThemeGallery(r)
-		return
-	}
-	if st.ThemeEdit {
-		p.viewThemeEditor(r)
-		return
-	}
 	x, w := r.X+14, r.W-28
 	row := func(y int, title string) { p.label(x, r.Y+y, title) }
 	soft := func(y int, txt string, c Col) { p.text(Rect{x, r.Y + y, w, 16}, txt, 11, false, c, 0) }

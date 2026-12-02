@@ -49,6 +49,16 @@ func TestBrowserOpenerInjectionSupportsSignedInPageSession(t *testing.T) {
 	}
 }
 
+func TestBrowserOpenerInjectionPreservesRunningHeartbeatUntilSessionEnds(t *testing.T) {
+	s := buildBrowserOpenerInjection("window.__triPlusTest = true")
+	if strings.Contains(s, "bridgeOpenerStatus(false)") {
+		t.Fatal("new login document must not clear the running heartbeat before session loss is recorded")
+	}
+	if !strings.Contains(s, "bridgeSessionState(false)") {
+		t.Fatal("login document must report session loss so the bridge can capture resume intent")
+	}
+}
+
 func TestBrowserOpenerInjectionRejectsEmptyScript(t *testing.T) {
 	if got := buildBrowserOpenerInjection("  \n "); got != "" {
 		t.Fatalf("expected empty injection for empty script, got %q", got)

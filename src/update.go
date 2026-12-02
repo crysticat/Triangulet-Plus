@@ -371,7 +371,7 @@ func (h *Hub) InstallUpdate(apply func(newExe string) error) {
 			h.updMsg, h.updBusy = msg, false
 			h.mu.Unlock()
 		}
-		dest := filepath.Join(h.primary.dir, "update-new")
+		dest := filepath.Join(h.primary.dir, "update-new.exe")
 		if err := h.primary.DownloadUpdate(info, dest); err != nil {
 			_ = os.Remove(dest)
 			set("Update failed: " + err.Error())

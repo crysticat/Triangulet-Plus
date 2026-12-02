@@ -50,6 +50,7 @@ var (
 	pFillRect         = user32.NewProc("FillRect")
 	pCreateSolidBrush = gdi32.NewProc("CreateSolidBrush")
 	pCreateFont       = gdi32.NewProc("CreateFontW")
+	pAddFontMemResourceEx = gdi32.NewProc("AddFontMemResourceEx")
 	pSelectObject     = gdi32.NewProc("SelectObject")
 	pSetTextColor     = gdi32.NewProc("SetTextColor")
 	pSetBkColor       = gdi32.NewProc("SetBkColor")
@@ -252,6 +253,26 @@ func makeBrush(c uintptr) uintptr {
 	return h
 }
 
+var nunitoFontOnce sync.Once
+var nunitoFontHandle uintptr
+
+func registerNunitoFont() {
+	if len(nunitoFontData) == 0 {
+		return
+	}
+	var fontsAdded uint32
+	h, _, _ := pAddFontMemResourceEx.Call(
+		uintptr(unsafe.Pointer(&nunitoFontData[0])),
+		uintptr(len(nunitoFontData)),
+		0,
+		uintptr(unsafe.Pointer(&fontsAdded)),
+	)
+	if h != 0 {
+		nunitoFontHandle = h
+	}
+	runtime.KeepAlive(nunitoFontData)
+}
+
 func makeFont(height, weight int, face string) uintptr {
 	f := utf16Ptr(face)
 	h, _, _ := pCreateFont.Call(uintptr(height), 0, 0, 0, uintptr(weight), 0, 0, 0,
@@ -269,7 +290,7 @@ func fontFor(px int, bold bool) uintptr {
 	if f, ok := fonts[k]; ok {
 		return f
 	}
-	f := makeFont(-px, w, "Segoe UI")
+	f := makeFont(-px, w, "Nunito")
 	fonts[k] = f
 	return f
 }
@@ -298,6 +319,7 @@ func createPanel() {
 	if panelHwnd != 0 {
 		return
 	}
+	nunitoFontOnce.Do(registerNunitoFont)
 	syncThemeRefs()
 
 	cursor, _, _ := pLoadCursor.Call(0, 32512) // IDC_ARROW
@@ -491,7 +513,7 @@ func updateLayout() {
 	px := int(14*sc + 0.5)
 	if px != editFontPx {
 		editFontPx = px
-		editFont = makeFont(-px, 400, "Segoe UI")
+		editFont = makeFont(-px, 400, "Nunito")
 		for _, h := range edits {
 			pSendMessage.Call(h, wmSetFont, editFont, 1)
 		}
@@ -982,13 +1004,34 @@ func handleClick(id string) {
 		closeThemeEditor()
 		ui.Settings = !ui.Settings
 		ui.SetMsg = ""
+	case id == "themegallery":
+		ui.ThemeGallery = true
+		ui.ThemeEdit = false
+		ui.ThemePage = 0
+		ui.SetMsg = ""
 	case id == "themeedit":
 		ui.ThemeEdit = true
+		ui.ThemeGallery = false
+		ui.SetMsg = ""
+		loadThemeEditor("")
+	case id == "themecustom":
+		ui.ThemeEdit = true
+		ui.ThemeGallery = false
 		ui.SetMsg = ""
 		loadThemeEditor("")
 	case id == "themeback":
 		closeThemeEditor()
-	case strings.HasPrefix(id, "tsel:"):
+	case strings.HasPrefix(id, "themegpage:"):
+		delta := atoiOr(strings.TrimPrefix(id, "themegpage:"), 0)
+		maxPage := (len(presetThemeNames) + 11) / 12 - 1
+		ui.ThemePage = maxi(0, mini(ui.ThemePage+delta, maxi(0, maxPage)))
+	case strings.HasPrefix(id, "themechoose:"):
+		idx := atoiOr(strings.TrimPrefix(id, "themechoose:"), -1)
+		if idx >= 0 && idx < len(presetThemeNames) {
+			setThemeNow(presetThemeNames[idx])
+			ui.SetMsg = "Applied " + presetThemeLabels[idx] + "."
+		}
+	case strings.HasPrefix(id, "tsel:")
 		name := strings.TrimPrefix(id, "tsel:")
 		loadThemeEditor(name)
 		setThemeNow("custom:" + strings.ToLower(name))
@@ -1361,10 +1404,12 @@ func previewTheme() {
 
 // closeThemeEditor leaves the editor and goes back to the saved theme (drops an unsaved preview).
 func closeThemeEditor() {
-	if !ui.ThemeEdit {
+	if !ui.ThemeEdit && !ui.ThemeGallery {
 		return
 	}
 	ui.ThemeEdit = false
+	ui.ThemeGallery = false
+	ui.ThemePage = 0
 	ui.SetMsg = ""
 	applyTheme(hub.cfg().Theme)
 	syncThemeRefs()

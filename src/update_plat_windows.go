@@ -4,9 +4,15 @@ package main
 
 import "regexp"
 
-// The release file for Windows is named like TrianguletOpener-v36.exe (the installer,
-// TrianguletOpener-Setup-v36.exe, is not matched).
-var winAsset = regexp.MustCompile(`(?i)^Triangulet(Opener|Plus)-v[0-9.]+\.exe$`)
+// Windows updates use the self-contained Setup installer so installed and portable copies
+// are upgraded through the same supported installation path.
+var winAsset = regexp.MustCompile(`(?i)^TrianguletPlus-Setup-v[0-9.]+\.exe//go:build windows
+
+package main
+
+import "regexp"
+
+)
 
 var assetMatch = func(name string) bool { return winAsset.MatchString(name) }
 

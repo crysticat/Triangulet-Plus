@@ -140,7 +140,7 @@ jobs:
           DIR="$(cd "$(dirname "$0")" && pwd)"
           case "$(uname -m)" in
             arm64) APP="$DIR/Triangulet Plus (Apple Silicon).app" ;;
-            x87_64) APP="$DIR/Triangulet Plus (Intel).app" ;;
+            x86_64) APP="$DIR/Triangulet Plus (Intel).app" ;;
             *) echo "Unsupported Mac architecture: $(uname -m)"; exit 1 ;;
           esac
           DEST="/Applications/Triangulet Plus.app"
@@ -167,7 +167,7 @@ jobs:
           browser. the embedded website opener is windows-only in v87.
 
           included app bundles:
-          - Triangulet Plus (Intel).app: intel macs (x87_64)
+          - Triangulet Plus (Intel).app: intel macs (x86_64)
           - Triangulet Plus (Apple Silicon).app: apple silicon macs (arm64)
           README
           cd ../dist/mac

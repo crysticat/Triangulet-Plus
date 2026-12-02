@@ -1,13 +1,6 @@
 name: Build and publish Triangulet Plus v81
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v81.md"
-      - ".github/workflows/v81-release.yml"
   workflow_dispatch:
 
 permissions:

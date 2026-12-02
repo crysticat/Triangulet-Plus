@@ -687,9 +687,21 @@ if(j.Method==='SET_RUNNING'){
  let ok=false;
  try{
   const desired=j.URL==='true';
-  if(typeof window.__triPlusSetRunning==='function')ok=window.__triPlusSetRunning(desired)!==false;
-  else{window.__triPlusPendingRunning=desired;ok=true;}
- }catch(e){}
+  if(typeof window.__triPlusSetRunning==='function'){
+   ok=window.__triPlusSetRunning(desired)!==false;
+   // The opener can reject a start while its capsule list is still mounting.
+   // Keep the request pending; its startup code applies it after the list loads.
+   if(!ok&&desired){
+    window.__triPlusPendingRunning=true;
+    // Also click the visible Start control when available; keep the queued
+    // request in case the control is disabled until capsule loading finishes.
+    const ui=window.__triPlusOpenerUI;
+    const button=ui&&Array.from(ui.querySelectorAll('button')).find(b=>b.textContent.trim().toLowerCase()==='start'&&!b.disabled);
+    if(button)button.click();
+    ok=true;
+   }
+  }else{window.__triPlusPendingRunning=desired;ok=true;}
+ }catch(e){if(j.URL==='true'){window.__triPlusPendingRunning=true;ok=true;}}
  await window.bridgeDeliver(j.ID,JSON.stringify({Status:ok?200:503,Headers:{},Body:''}));return;
 }
 if(j.Method==='NAVIGATE'){

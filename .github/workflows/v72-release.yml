@@ -1,20 +1,8 @@
 name: Build and publish Triangulet Plus v72
 
+# Keep v72 available for manual rebuilds only. New main pushes must not
+# republish old v72 binaries over the current release.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v72.md"
-      - ".github/workflows/v72-release.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v72.md"
-      - ".github/workflows/v72-release.yml"
   workflow_dispatch:
 
 permissions:

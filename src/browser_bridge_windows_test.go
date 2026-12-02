@@ -74,9 +74,22 @@ func TestWebsiteOpenerAppliesPendingCapsuleAndSelectsDefaultForStart(t *testing.
 	}
 }
 
+func TestBrowserBridgeQueuesStartIfOpenerControlIsNotReady(t *testing.T) {
+	s := bridgeScript(bridgeJob{ID: "4", Method: "SET_RUNNING", URL: "true"})
+	for _, want := range []string{
+		"if(!ok&&desired){",
+		"window.__triPlusPendingRunning=true;",
+		"if(button)button.click();",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("Start fallback missing %q", want)
+		}
+	}
+}
+
 func TestBrowserBridgeSetRunningTargetsTheWebsiteOpener(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID: "2", Method: "SET_RUNNING", URL: "true"})
-	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'"} {
+	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'", "__triPlusPendingRunning=true", "querySelectorAll('button')"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("set-running script missing %q", want)
 		}

@@ -679,9 +679,11 @@ func doToggle() {
 		deadline := time.Now().Add(90 * time.Second)
 		loginRequested := false
 		capsuleSent := false
+		capsuleAttempts := 0
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
+				showBrowserWindow()
 				if !bridge.hasSession() {
 					if !loginRequested {
 						loginRequested = navigateBrowserURL(trianguletSiteURL + "/login")
@@ -693,18 +695,43 @@ func doToggle() {
 
 				if !capsuleSent {
 					capsule := strings.TrimSpace(hub.cfg().Capsule)
-					if capsule == "" || bridge.setCapsule(capsule) {
+					if capsule == "" {
 						capsuleSent = true
+					} else if bridge.setCapsule(capsule) {
+						capsuleSent = true
+					} else {
+						capsuleAttempts++
+						if capsuleAttempts >= 8 {
+							// A stale or renamed saved capsule must not block Start.
+							// The website opener will use its current selection or
+							// choose the first available capsule when asked to run.
+							capsuleSent = true
+							hub.primary.setNotice("Saved capsule unavailable; starting with the website's available capsule...")
+						}
 					}
 				}
-				// The website UI may still be loading its capsule list. SET_RUNNING
-				// is retained by the page and retried until a real capsule is ready.
-				if capsuleSent && bridge.setRunning(true) {
-					hub.primary.setNotice("Website opener started.")
-					render()
-					return
+
+				if capsuleSent {
+					// SET_RUNNING is acknowledged when the website opener accepts
+					// or queues the request. Wait briefly for its status callback,
+					// but don't fail Start just because that callback is delayed
+					// while the capsule list initializes.
+					if bridge.setRunning(true) {
+						statusDeadline := time.Now().Add(3 * time.Second)
+						for time.Now().Before(statusDeadline) {
+							if bridge.isOpening() {
+								hub.primary.setNotice("Website opener started.")
+								render()
+								return
+							}
+							time.Sleep(150 * time.Millisecond)
+						}
+						hub.primary.setNotice("Start request sent. The website opener is initializing...")
+						render()
+						return
+					}
+					hub.primary.setNotice("Waiting for the website opener bridge...")
 				}
-				hub.primary.setNotice("Waiting for the website capsule opener...")
 			}
 			time.Sleep(350 * time.Millisecond)
 		}

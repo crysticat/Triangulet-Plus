@@ -34,7 +34,7 @@ func TestWindowsUpdateHelperWaitsForOldProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Wait-Process", "Copy($plan.Source", "File]::Move($plan.Target", "Start-Process -FilePath $plan.Target", "ParentID"} {
+	for _, want := range []string{"Get-Process -Id $parentId", "Wait-Process", "Timeout 120", "did not exit in time", "Copy($plan.Source", "Get-FileHash", "checksum does not match", "File]::Move($plan.Target", "Start-Process -FilePath $plan.Target", "ErrorAction Stop", "ParentID"} {
 		if !strings.Contains(script, want) {
 			t.Errorf("update helper script missing %q", want)
 		}

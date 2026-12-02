@@ -5,6 +5,10 @@ import "strings"
 // The Settings page fills the content area while UIState.Settings is on.
 func (p *painter) viewSettings(r Rect) {
 	s, st := p.s, p.st
+	if st.ThemeGallery {
+		p.viewThemeGallery(r)
+		return
+	}
 	if st.ThemeEdit {
 		p.viewThemeEditor(r)
 		return
@@ -26,10 +30,10 @@ func (p *painter) viewSettings(r Rect) {
 	if strings.HasPrefix(normTheme(s.Theme), "custom:") {
 		sel = -1
 	}
-	p.seg("theme", Rect{x + 70, r.Y + 34, 210, 28}, []string{"Dark", "Light", "Blue"}, sel)
-	p.button("themeedit", Rect{x + 288, r.Y + 34, 110, 28}, "Custom themes", colCard, 1, 11)
-
-	p.toggle("awake", Rect{x + 406, r.Y + 34, w - 406, 28}, "Stay awake", s.KeepAwake)
+	p.seg("theme", Rect{x + 70, r.Y + 34, 160, 28}, []string{"Dark", "Light", "Blue"}, sel)
+	p.button("themegallery", Rect{x + 236, r.Y + 34, 96, 28}, "200+ themes", colCard, 1, 10)
+	p.button("themeedit", Rect{x + 338, r.Y + 34, 80, 28}, "Custom", colCard, 1, 11)
+	p.toggle("awake", Rect{x + 424, r.Y + 34, w - 424, 28}, "Awake", s.KeepAwake)
 
 	// updates
 	row(76, "UPDATES")
@@ -93,6 +97,35 @@ func (p *painter) viewSettings(r Rect) {
 
 	if m := strings.TrimSpace(st.SetMsg); m != "" {
 		p.text(Rect{x, r.Y + 458, w, 16}, m, 11, false, colText, 0)
+	}
+}
+
+// viewThemeGallery shows 240 built-in colour presets in a compact, paged picker.
+func (p *painter) viewThemeGallery(r Rect) {
+	x, w := r.X+14, r.W-28
+	p.text(Rect{x, r.Y + 8, 280, 22}, "Theme gallery", 16, true, colText, 0)
+	p.button("themeback", Rect{r.X + r.W - 14 - 80, r.Y + 6, 80, 26}, "Back", colCard, 1, 12)
+	p.button("themecustom", Rect{r.X + r.W - 14 - 188, r.Y + 6, 100, 26}, "Custom themes", colCard, 1, 10)
+	p.text(Rect{x, r.Y + 34, w, 16}, "240 presets · choose any colour family and shade", 11, false, colMuted, 0)
+	const perPage = 12
+	pageCount := (len(presetThemeNames) + perPage - 1) / perPage
+	if pageCount < 1 { pageCount = 1 }
+	page := maxi(0, mini(p.st.ThemePage, pageCount-1))
+	start := page * perPage
+	end := mini(start+perPage, len(presetThemeNames))
+	active := normTheme(p.s.Theme)
+	for i := start; i < end; i++ {
+		slot := i - start
+		col, row := slot%3, slot/3
+		cw := (w - 12) / 3
+		rc := Rect{x + col*(cw+6), r.Y + 58 + row*34, cw, 28}
+		p.chip("themechoose:"+itoaInt(i), rc, presetThemeLabels[i], active == presetThemeNames[i])
+	}
+	p.button("themegpage:-1", Rect{x, r.Y + 198, 86, 26}, "Previous", colCard, 1, 11)
+	p.text(Rect{x + 92, r.Y + 198, w - 184, 26}, fmt.Sprintf("Page %d of %d · %d–%d of %d", page+1, pageCount, start+1, end, len(presetThemeNames)), 11, false, colMuted, 1)
+	p.button("themegpage:1", Rect{x + w - 86, r.Y + 198, 86, 26}, "Next", colCard, 1, 11)
+	if m := strings.TrimSpace(p.st.SetMsg); m != "" {
+		p.text(Rect{x, r.Y + 232, w, 18}, m, 11, false, colGood, 0)
 	}
 }
 

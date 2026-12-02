@@ -38,13 +38,10 @@ func buildBrowserOpenerInjection(script string) string {
 		if (!document.body) return;
 		var w = window;
 		if (!w.__triPlusPageInitialized) {
+			// Do not send a stopped heartbeat from the new login document.
+			// The bridge must first observe sessionReady=false so it can capture
+			// the previous document's fresh running heartbeat as resume intent.
 			w.__triPlusPageInitialized = true;
-			try {
-				if (typeof w.bridgeOpenerStatus === "function") {
-					var openerState = w.bridgeOpenerStatus(false);
-					if (openerState && typeof openerState.catch === "function") openerState.catch(console.error);
-				}
-			} catch (_) {}
 		}
 		if (w.location.protocol !== "https:" || w.location.hostname.toLowerCase() !== "tri.pengpowers.xyz") {
 			if (w.__triPlusSessionReady !== false) {

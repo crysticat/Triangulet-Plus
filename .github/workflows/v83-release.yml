@@ -38,7 +38,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force src/assets | Out-Null
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/titanone/TitanOne-Regular.ttf" -OutFile src/assets/TitanOne.ttf
-          if ((Get-Item src/assets/Titan One.ttf).Length -lt 20000) { throw "Titan One font download was incomplete" }
+          if ((Get-Item src/assets/TitanOne.ttf).Length -lt 20000) { throw "Titan One font download was incomplete" }
       - name: Generate Windows icon and version resources
         working-directory: src
         run: python tools/genres.py 83

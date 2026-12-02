@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Triangulet Plus</title>
 <style>
+@font-face{font-family:Nunito;src:url(data:font/ttf;base64,__NUNITO_FONT__) format('truetype');font-weight:200 1000;font-style:normal;font-display:swap}
 :root{
   --bg:#0a1122;--panel:#0d162c;--card:#121e3a;--edge:#22345e;--field:#091020;
   --accent:#3b8cff;--accentd:#2868d6;--cyan:#5ce1ff;--text:#ecf3ff;--muted:#8ca0cc;--dim:#5c709e;
@@ -15,7 +16,7 @@
 [data-theme=light]{--bg:#e8edf7;--panel:#f3f6fc;--card:#fff;--edge:#cbd5ea;--field:#f7f9fd;--accent:#256ce0;--accentd:#1c54ba;--cyan:#087cb6;--text:#16203a;--muted:#4e5e82;--dim:#7886a4;--good:#129654;--bad:#ce2e42;--badd:#ba263a;--warn:#be7608;--cardhi:#e7eefc;--track:#b2bed6;--goodbg:#dcf4e7;--knob:#fff}
 [data-theme=blue]{--bg:#051840;--panel:#082152;--card:#0d2e68;--edge:#2858a4;--field:#051332;--accent:#48acff;--accentd:#2882e2;--cyan:#7eecff;--text:#f0f7ff;--muted:#98bceb;--dim:#6890c8;--good:#48dc8c;--bad:#f45c6a;--badd:#c43a4c;--warn:#ffc860;--cardhi:#143c80;--track:#244e92;--goodbg:#0d3a52;--knob:#b8d4ff}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.35 Nunito,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 button,input,select{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:372px 1fr;min-height:100%}
 @media(max-width:900px){.app{grid-template-columns:1fr}}
@@ -165,6 +166,7 @@ svg{display:block;width:100%}
 <div class="modal" id="modal"><div class="sheet">
   <div class="row top" style="margin:0"><h2>Settings</h2><button class="btn s" id="setClose">Close</button></div>
   <div class="sec"><span class="lab">THEME</span><div class="seg" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="blue">Blue</button></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center"><select id="presetThemeSelect" aria-label="240 preset themes" style="min-width:220px;max-width:100%"></select><button class="btn s" id="presetThemeApply">Apply preset</button></div>
     <div class="row" id="ctChips" style="flex-wrap:wrap;gap:6px;margin-top:8px"></div>
     <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center"><input type="text" id="ctName" placeholder="theme name" maxlength="24" style="width:130px">
      <label class="dim">Background <input type="color" id="ctBg" value="#0b1020"></label><label class="dim">Cards <input type="color" id="ctCard" value="#151c33"></label><label class="dim">Accent <input type="color" id="ctAcc" value="#3b8cff"></label><label class="dim">Text <input type="color" id="ctText" value="#e8eefc"></label>
@@ -194,6 +196,7 @@ svg{display:block;width:100%}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+const PRESET_THEMES=__PRESET_THEMES__;
 const RC={Uncommon:"#4ade80",Rare:"#3b8cff",Epic:"#a566ff",Legendary:"#ff9f2e",Chroma:"#2ee6d0",Mystical:"#ff4fa3",Unique:"#ffd84a"};
 const RORDER=["Uncommon","Rare","Epic","Legendary","Chroma","Mystical","Unique"];
 const TABS=["Trians","Stats","Hunt","Log","History","Auction","Luck","Wishlist"];
@@ -272,6 +275,9 @@ function render(){
    $("updline").textContent=s.UpdateMsg?s.UpdateMsg:(s.UpdateVer?"Version "+s.UpdateVer+" is available":"");
    $("updbtn").textContent=s.UpdateBusy?"Updating...":(s.UpdateMsg?"Retry":"Update");$("updbtn").disabled=!!s.UpdateBusy;$("updbtn").style.display=s.UpdateVer?"":"none";}
   applyTheme(s.Theme,s.ThemeVars);ctDraw(s);
+  const psel=$("presetThemeSelect");
+  if(psel&&!psel.dataset.loaded){PRESET_THEMES.forEach(t=>{const o=document.createElement("option");o.value=t.key;o.textContent=t.label;psel.appendChild(o)});psel.dataset.loaded="1"}
+  if(psel&&Array.from(psel.options).some(o=>o.value===s.Theme))psel.value=s.Theme;
   document.querySelectorAll("#themeSeg button").forEach(b=>b.className=b.dataset.v===s.Theme?"on":"");
   $("tUpdCheck").className="tog"+(s.NoUpdateCheck?"":" on");$("tAutoUpd").className="tog"+(s.AutoUpdate?" on":"");$("tNtfy").className="tog"+(s.NtfyOn?" on":"");$("tClip").className="tog"+(s.ClipToken?" on":"");$("tAwake").className="tog"+(s.KeepAwake?" on":"");$("tHourly").className="tog"+(s.HourlySummary?" on":"");
   $("updNote").textContent=s.UpdateVer?("Version "+s.UpdateVer+" is available (see the Update button on the left)"):(s.UpdateNote||("You are on version "+o.Version));
@@ -464,9 +470,9 @@ $("updbtn").onclick=()=>{if(confirm("Install the update and restart the opener?"
 $("speedtest").onclick=()=>act("speedtest");
 // ---- settings ----
 let ctVars={};
-function applyTheme(t,vars){const r=document.documentElement;r.setAttribute("data-theme",(t||"dark").startsWith("custom:")?"custom":(t||"dark"));
+function applyTheme(t,vars){const r=document.documentElement,builtin=["dark","light","blue"].includes(t||"dark");r.setAttribute("data-theme",builtin?(t||"dark"):"custom");
   for(const k of Object.keys(ctVars))r.style.removeProperty(k);ctVars={};
-  if((t||"").startsWith("custom:")&&vars){for(const k in vars){r.style.setProperty(k,vars[k])}ctVars=vars}}
+  if(!builtin&&vars){for(const k in vars){r.style.setProperty(k,vars[k])}ctVars=vars}}
 function ctDraw(s){const box=$("ctChips"),list=s.CustomThemes||[],key=JSON.stringify([list,s.Theme]);if(box.dataset.k===key)return;box.dataset.k=key;box.innerHTML="";
   list.forEach(c=>{const b=document.createElement("button");b.className="btn s"+(s.Theme==="custom:"+c.name.toLowerCase()?" on":"");b.textContent=c.name;b.style.borderLeft="6px solid "+c.accent;
    b.onclick=()=>{$("ctName").value=c.name;$("ctBg").value=c.bg;$("ctCard").value=c.card;$("ctAcc").value=c.accent;$("ctText").value=c.text;act("theme",{s:"custom:"+c.name.toLowerCase()})};box.appendChild(b)})}
@@ -479,6 +485,7 @@ $("downText").onchange=async()=>{await actMsg("downtime",{s:$("downText").value}
 $("setClose").onclick=()=>{$("modal").classList.remove("show");setMsg("")};
 $("modal").onclick=e=>{if(e.target===$("modal"))$("setClose").onclick()};
 document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{applyTheme(b.dataset.v);act("theme",{s:b.dataset.v})});
+$("presetThemeApply").onclick=()=>{const t=$("presetThemeSelect").value;if(t){actMsg("theme",{s:t})}};
 $("ctSave").onclick=async()=>{await actMsg("themesave",{s:$("ctName").value,bg:$("ctBg").value,card:$("ctCard").value,accent:$("ctAcc").value,text:$("ctText").value})};
 $("ctDel").onclick=async()=>{const n=$("ctName").value;if(n)await actMsg("themedel",{s:n})};
 $("chkUpd").onclick=()=>actMsg("checkupdate");

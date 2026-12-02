@@ -40,6 +40,12 @@ jobs:
           python-version: "3.x"
       - name: Install icon generator dependency
         run: python -m pip install --upgrade pillow
+      - name: Download licensed Nunito font for embedding
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src/assets | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf" -OutFile src/assets/Nunito.ttf
+          if ((Get-Item src/assets/Nunito.ttf).Length -lt 100000) { throw "Nunito font download was incomplete" }
       - name: Generate Windows icon and version resources
         working-directory: src
         run: python tools/genres.py 76

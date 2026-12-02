@@ -45,13 +45,17 @@ func assetFor() string {
 func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
 	switch runtime.GOOS {
 	case "windows":
-		for _, name := range []string{"TrianguletOpener-v61.exe", "TrianguletPlus-v61.exe"} {
+		for _, name := range []string{"TrianguletOpener-v61.exe", "TrianguletPlus-v61.exe", "TrianguletOpener-v77.exe", "TrianguletPlus-v77.exe"} {
 			if !assetMatch(name) {
 				t.Errorf("Windows updater does not recognize release asset %q", name)
 			}
 		}
 	case "darwin":
-		name := "TrianguletPlus-mac-" + runtime.GOARCH + "-v61"
+		name := "TrianguletPlus-mac-" + runtime.GOARCH + "-v77"
+		if !assetMatch(name) {
+			t.Fatalf("Mac updater does not recognize v77 release asset %q", name)
+		}
+		name = "TrianguletPlus-mac-" + runtime.GOARCH + "-v61"
 		if !assetMatch(name) {
 			t.Fatalf("Mac updater does not recognize release asset %q", name)
 		}

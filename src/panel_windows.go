@@ -683,7 +683,8 @@ func doToggle() {
 		for time.Now().Before(deadline) {
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
-				showBrowserWindow()
+				// launchBrowser() already reveals the window once. Never
+				// activate it from this polling loop or it steals focus.
 				if !bridge.hasSession() {
 					if !loginRequested {
 						loginRequested = navigateBrowserURL(trianguletSiteURL + "/login")

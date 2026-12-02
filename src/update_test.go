@@ -45,7 +45,7 @@ func assetFor() string {
 func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
 	switch runtime.GOOS {
 	case "windows":
-		for _, name := range []string{"TrianguletOpener-v61.exe", "TrianguletPlus-v61.exe", "TrianguletOpener-v77.exe", "TrianguletPlus-v77.exe", "TrianguletOpener-v78.exe", "TrianguletPlus-v78.exe", "TrianguletOpener-v79.exe", "TrianguletPlus-v79.exe", "TrianguletOpener-v80.exe", "TrianguletPlus-v80.exe", "TrianguletOpener-v81.exe", "TrianguletPlus-v81.exe", "TrianguletOpener-v84.exe", "TrianguletPlus-v84.exe"} {
+		for _, name := range []string{"TrianguletOpener-v61.exe", "TrianguletPlus-v61.exe", "TrianguletOpener-v77.exe", "TrianguletPlus-v77.exe", "TrianguletOpener-v78.exe", "TrianguletPlus-v78.exe", "TrianguletOpener-v79.exe", "TrianguletPlus-v79.exe", "TrianguletOpener-v80.exe", "TrianguletPlus-v80.exe", "TrianguletOpener-v81.exe", "TrianguletPlus-v81.exe", "TrianguletOpener-v84.exe", "TrianguletPlus-v84.exe", "TrianguletOpener-v85.exe", "TrianguletPlus-v85.exe"} {
 			if !assetMatch(name) {
 				t.Errorf("Windows updater does not recognize release asset %q", name)
 			}

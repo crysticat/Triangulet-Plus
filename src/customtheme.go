@@ -62,7 +62,7 @@ func deriveTheme(bg, card, accent, text Col) Theme {
 	black, white := RGB(0, 0, 0), RGB(255, 255, 255)
 	base := themes["dark"]
 	if light {
-		base = themes["light"]
+		base = themes["white"]
 	}
 	t := Theme{
 		Bg: bg, Card: card, Accent: accent, Text: text,

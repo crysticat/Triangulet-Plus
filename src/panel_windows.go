@@ -712,16 +712,25 @@ func doToggle() {
 				}
 
 				if capsuleSent {
-					// A successful bridge response only means the request was
-					// delivered. Keep retrying until the website reports it is
-					// actually running, instead of claiming success too early.
-					bridge.setRunning(true)
-					if bridge.isOpening() {
-						hub.primary.setNotice("Website opener started.")
+					// SET_RUNNING is acknowledged when the website opener accepts
+					// or queues the request. Wait briefly for its status callback,
+					// but don't fail Start just because that callback is delayed
+					// while the capsule list initializes.
+					if bridge.setRunning(true) {
+						statusDeadline := time.Now().Add(3 * time.Second)
+						for time.Now().Before(statusDeadline) {
+							if bridge.isOpening() {
+								hub.primary.setNotice("Website opener started.")
+								render()
+								return
+							}
+							time.Sleep(150 * time.Millisecond)
+						}
+						hub.primary.setNotice("Start request sent. The website opener is initializing...")
 						render()
 						return
 					}
-					hub.primary.setNotice("Waiting for the website opener to start...")
+					hub.primary.setNotice("Waiting for the website opener bridge...")
 				}
 			}
 			time.Sleep(350 * time.Millisecond)

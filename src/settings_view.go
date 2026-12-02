@@ -27,7 +27,7 @@ func (p *painter) viewSettings(r Rect) {
 	// theme
 	row(40, "THEME")
 	sel := themeIndex(s.Theme)
-	if strings.HasPrefix(normTheme(s.Theme), "custom:") {
+	if strings.HasPrefix(normTheme(s.Theme), "custom:") || strings.HasPrefix(normTheme(s.Theme), "preset:") {
 		sel = -1
 	}
 	p.seg("theme", Rect{x + 70, r.Y + 34, 210, 28}, []string{"Dark", "Light", "Blue"}, sel)

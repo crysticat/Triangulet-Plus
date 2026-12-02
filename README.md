@@ -24,7 +24,7 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 Choose from five built-in app themes in Settings: red, green, blue, dark, and white. The former light theme is now named white; older settings are migrated automatically.
 
-v79 keeps the signed-in Triangulet website window hidden on startup and offers five themes: red, green, blue, dark, and white and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. Website session renewal is scheduled before token expiry and survives page navigation. If the site rejects a session (401/403), the opener starts the saved-login flow; Cloudflare checks still require manual completion.
+v78 keeps the signed-in Triangulet website window hidden on startup and offers five themes: red, green, blue, dark, and white and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. Website session renewal is scheduled before token expiry and survives page navigation. If the site rejects a session (401/403), the opener starts the saved-login flow; Cloudflare checks still require manual completion.
 Get the newest version from the [releases page](../../releases/latest).
 
 | platform | download |
@@ -111,6 +111,6 @@ Maintained by **crysticatt** and released under the MIT License.
 Triangulet Plus is an unofficial fan-made project. It is not affiliated with, endorsed by, or operated by Triangulet or its owner. Use it responsibly and follow the website's rules.
 
 
-### Performance diagnostics (v79)
+## performance diagnostics (v79)
 
-Settings includes two copy buttons: one copies the five performance optimization steps, and the other copies a browser DevTools F12 Network measurement guide. The guide explains how to identify the normal pack-opening request, read its Timing breakdown, record counts/durations/errors, and compare Network with a short Performance recording. It explicitly warns not to share tokens/cookies or replay requests.
+Settings has two copy buttons: **Copy steps 1-5** copies the performance optimization checklist, and **Copy F12 measurement guide** copies a browser DevTools Network walkthrough. It explains identifying the normal pack-opening request, reading its Timing breakdown (including TTFB and Content Download), recording request counts/durations/status codes, calculating successful packs per second, and comparing network wait with client rendering. The guide warns not to share cookies, authorization headers, tokens, or sensitive payloads, and not to replay or modify requests.

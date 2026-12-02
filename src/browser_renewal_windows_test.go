@@ -53,6 +53,8 @@ func TestBrowserLoginAutofillDetectsLoginFormOnAnyTrianguletPath(t *testing.T) {
 		`input[autocomplete="current-password"]`,
 			`path !== "/login/" && !loginFormVisible`,
 			`input[autocomplete="username"]`,
+			`var loginFormDelayMs = 1000`,
+			`}, loginFormDelayMs);`,
 				`window.location.origin === "https://tri.pengpowers.xyz"`,
 		} {
 		if !strings.Contains(s, want) {

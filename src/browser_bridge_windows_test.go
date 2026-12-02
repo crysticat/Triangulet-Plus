@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBrowserBridgeUsesIncludedBrowserSession(t *testing.T) {

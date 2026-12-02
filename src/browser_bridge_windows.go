@@ -89,6 +89,7 @@ type browserBridge struct {
 	openerRunning     bool
 	resumeAfterSession bool
 	openerStarted time.Time
+	openerStatusAt time.Time
 	nextID        atomic.Uint64
 
 	onSession     func(bool)
@@ -277,11 +278,12 @@ func (b *browserBridge) handleSession(w http.ResponseWriter, r *http.Request) {
 	changed := b.sessionReady != state.Ready
 	b.sessionReady = state.Ready
 	if !state.Ready {
-		if b.openerRunning {
+		if b.openerRunning && !b.openerStatusAt.IsZero() && time.Since(b.openerStatusAt) <= 5*time.Second {
 			b.resumeAfterSession = true
 		}
 		b.openerRunning = false
 		b.openerStarted = time.Time{}
+		b.openerStatusAt = time.Now()
 	}
 	callback := b.onSession
 	b.mu.Unlock()
@@ -302,13 +304,15 @@ func (b *browserBridge) handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b.mu.Lock()
+	now := time.Now()
 	if state.Running && !b.openerRunning {
-		b.openerStarted = time.Now()
+		b.openerStarted = now
 	}
 	if !state.Running {
 		b.openerStarted = time.Time{}
 	}
 	b.openerRunning = state.Running
+	b.openerStatusAt = now
 	b.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -358,7 +362,7 @@ func (b *browserBridge) hasSession() bool {
 func (b *browserBridge) isOpening() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.openerRunning
+	return b.openerRunning && !b.openerStatusAt.IsZero() && time.Since(b.openerStatusAt) <= 5*time.Second
 }
 
 func (b *browserBridge) endpoint(path string) string {

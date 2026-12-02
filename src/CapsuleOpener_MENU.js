@@ -56,6 +56,10 @@
     let opened = 0;
     let running = false;
     let inFlight = false;
+    // Preserve the opener's prior running state across the website's logout/login renewal.
+    let resumeAfterRenewal = false;
+    try { resumeAfterRenewal = sessionStorage.getItem('triPlusResumeOpeningAfterLogin') === '1'; } catch (_) {}
+    if (resumeAfterRenewal) appRequestedRunning = true;
     let renewalPending = false;
     let selectedPack = null;
     let appRequestedRunning = null;
@@ -222,6 +226,8 @@
 
     closeBtn.addEventListener('click', () => {
         running = false;
+        resumeAfterRenewal = false;
+        try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}
         reportOpenerStatus(false);
         box.remove();
     });
@@ -253,6 +259,7 @@
         if (renewalPending) return;
         renewalPending = true;
         try {
+            if (running) sessionStorage.setItem('triPlusResumeOpeningAfterLogin', '1');
             sessionStorage.setItem('triPlusRenewalPending', '1');
             sessionStorage.setItem('triPlusRenewalSawLogin', '0');
             sessionStorage.setItem('triPlusRenewAt', '0');
@@ -426,6 +433,8 @@
         appRequestedRunning = null;
         if (!selectedPack) return addLogLine('Select a capsule first.', 'error');
         running = true;
+        resumeAfterRenewal = false;
+        try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}
         reportOpenerStatus(true);
         startBtn.disabled = true;
         stopBtn.disabled = false;
@@ -460,6 +469,10 @@
         return applyAppRunningRequest();
     };
     appControlsReady = true;
+    if (resumeAfterRenewal) {
+        appRequestedRunning = true;
+        addLogLine('Website session restored; resuming the opener that was running before renewal.');
+    }
     if (appRequestedRunning !== null) applyAppRunningRequest();
 
     // === DRAG BOX ===

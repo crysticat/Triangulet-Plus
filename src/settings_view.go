@@ -31,7 +31,7 @@ func (p *painter) viewSettings(r Rect) {
 		sel = -1
 	}
 	p.seg("theme", Rect{x + 70, r.Y + 34, 210, 28}, []string{"Dark", "Light", "Blue"}, sel)
-	p.button("themeedit", Rect{x + 288, r.Y + 34, 110, 28}, "Custom themes", colCard, 1, 11)
+	p.button("themegallery", Rect{x + 288, r.Y + 34, 110, 28}, "240+ themes", colAccent, 0, 11)
 
 	p.toggle("awake", Rect{x + 406, r.Y + 34, w - 406, 28}, "Stay awake", s.KeepAwake)
 
@@ -160,6 +160,7 @@ func (p *painter) viewThemeEditor(r Rect) {
 func (p *painter) viewThemeGallery(r Rect) {
 	x, w := r.X+14, r.W-28
 	p.text(Rect{x, r.Y + 8, 300, 22}, "240 preset themes", 16, true, colText, 0)
+	p.button("themeedit", Rect{r.X + r.W - 14 - 250, r.Y + 6, 160, 26}, "Custom themes", colCard, 1, 11)
 	p.button("themegalleryback", Rect{r.X + r.W - 14 - 80, r.Y + 6, 80, 26}, "Back", colCard, 1, 12)
 	p.text(Rect{x, r.Y + 34, w, 16}, "Choose a preset to apply it instantly. Your custom themes stay saved.", 11, false, colMuted, 0)
 	area := Rect{x, r.Y + 56, w, r.H - 66}

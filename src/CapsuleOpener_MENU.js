@@ -72,7 +72,7 @@
         position: 'fixed', top: '10px', right: '10px', width: '260px', padding: '10px',
         background: '#1e1e1e', color: '#eee', border: '2px solid #444', borderRadius: '12px',
         zIndex: '2147483647', display: 'flex', flexDirection: 'column',
-        boxShadow: '0 6px 18px rgba(0,0,0,0.8)', fontFamily: 'Nunito,sans-serif',
+        boxShadow: '0 6px 18px rgba(0,0,0,0.8)', fontFamily: 'Titan One,sans-serif',
         transition: 'width 0.2s, height 0.2s', resize: 'both', overflow: 'auto',
         maxWidth: '400px', maxHeight: '600px'
     });

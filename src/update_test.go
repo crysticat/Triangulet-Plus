@@ -45,7 +45,10 @@ func assetFor() string {
 func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
 	switch runtime.GOOS {
 	case "windows":
-		for _, name := range []string{"TrianguletPlus-Setup-v85.exe", "TrianguletPlus-Setup-v86.exe"} {
+		for _, name := range []string{"TrianguletPlus-Setup-v85.exe", "TrianguletPlus-Setup-v86.exe"}
+		if assetMatch("TrianguletPlus-v86.exe") {
+			t.Fatal("Windows updater must install the Setup package, not replace the running executable")
+		} {
 			if !assetMatch(name) {
 				t.Errorf("Windows updater does not recognize release asset %q", name)
 			}

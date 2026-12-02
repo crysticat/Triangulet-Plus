@@ -76,8 +76,14 @@ func TestWebsiteOpenerAppliesPendingCapsuleAndSelectsDefaultForStart(t *testing.
 
 func TestBrowserBridgeQueuesStartIfOpenerControlIsNotReady(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID: "4", Method: "SET_RUNNING", URL: "true"})
-	if !strings.Contains(s, "if(!ok&&desired){window.__triPlusPendingRunning=true;ok=true;}") {
-		t.Fatal("Start request should be queued when the opener control is not ready")
+	for _, want := range []string{
+		"if(!ok&&desired){",
+		"window.__triPlusPendingRunning=true;",
+		"if(button)button.click();",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("Start fallback missing %q", want)
+		}
 	}
 }
 

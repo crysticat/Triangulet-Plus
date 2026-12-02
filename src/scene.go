@@ -431,6 +431,10 @@ func (p *painter) websitePage() {
 }
 
 func (p *painter) websiteSettings(r Rect) {
+	if p.st.ThemeGallery {
+		p.viewThemeGallery(r)
+		return
+	}
 	if p.st.ThemeEdit {
 		p.viewThemeEditor(r)
 		return
@@ -441,7 +445,8 @@ func (p *painter) websiteSettings(r Rect) {
 
 	p.label(x, r.Y+82, "appearance")
 	p.seg("theme", Rect{x, r.Y + 108, 220, 30}, []string{"dark", "light", "blue"}, themeIndex(p.s.Theme))
-	p.button("themeedit", Rect{x + 232, r.Y + 108, 150, 30}, "custom themes", colCard, 1, 11)
+	p.button("themeedit", Rect{x + 232, r.Y + 108, 140, 30}, "custom themes", colCard, 1, 11)
+	p.button("themegallery", Rect{x + 380, r.Y + 108, 130, 30}, "240 themes", colAccent, 0, 11)
 
 	p.label(x, r.Y+172, "updates")
 	note := p.s.UpdateNote

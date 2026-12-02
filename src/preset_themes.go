@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"sync"
 )
 
 var presetThemeNames []string
 var presetThemeLabels []string
+var presetThemeOnce sync.Once
 
 var presetThemeFamilies = []string{
 	"Crimson", "Rose", "Coral", "Orange", "Amber", "Gold",
@@ -16,7 +18,11 @@ var presetThemeFamilies = []string{
 	"Berry", "Slate", "Graphite", "Cocoa", "Sand", "Ice",
 }
 
-func init() { registerPresetThemes() }
+func init() { ensurePresetThemes() }
+
+func ensurePresetThemes() {
+	presetThemeOnce.Do(registerPresetThemes)
+}
 
 func registerPresetThemes() {
 	presetThemeNames = make([]string, 0, len(presetThemeFamilies)*10)

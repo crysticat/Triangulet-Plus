@@ -77,6 +77,7 @@ func TestCapsuleOpenerResumesAfterAutomaticSessionRenewal(t *testing.T) {
 		"if (running) sessionStorage.setItem('triPlusResumeOpeningAfterLogin', '1')",
 		"if (resumeAfterRenewal) appRequestedRunning = true",
 		"if (resumeAfterRenewal) {",
+		"if (resumeAfterRenewal) appRequestedRunning = true",
 		"applyAppRunningRequest();",
 		"sessionStorage.removeItem('triPlusResumeOpeningAfterLogin')",
 	} {

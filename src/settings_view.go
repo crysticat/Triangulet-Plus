@@ -1,6 +1,9 @@
 package main
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // The Settings page fills the content area while UIState.Settings is on.
 func (p *painter) viewSettings(r Rect) {

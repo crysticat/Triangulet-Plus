@@ -1,15 +1,7 @@
 name: Build and publish Triangulet Plus v77
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v77.md"
-      - ".github/workflows/v77-release.yml"
   workflow_dispatch:
-
 permissions:
   contents: write
 

@@ -431,26 +431,12 @@ func (p *painter) websitePage() {
 }
 
 func (p *painter) websiteSettings(r Rect) {
-	if p.st.ThemeGallery {
-		p.viewThemeGallery(r)
-		return
-	}
-	if p.st.ThemeEdit {
-		p.viewThemeEditor(r)
-		return
-	}
 	x, w := r.X+24, r.W-48
 	p.text(Rect{x, r.Y + 24, 240, 24}, "app settings", 18, true, colText, 0)
 	p.text(Rect{r.X + r.W - 214, r.Y + 30, 190, 16}, "version "+appVersion, 11, false, colDim, 2)
 
 	p.label(x, r.Y+82, "appearance")
-	themeSel := themeIndex(p.s.Theme)
-	if strings.HasPrefix(normTheme(p.s.Theme), "custom:") || strings.HasPrefix(normTheme(p.s.Theme), "preset:") {
-		themeSel = -1
-	}
-	p.seg("theme", Rect{x, r.Y + 108, 220, 30}, []string{"dark", "light", "blue"}, themeSel)
-	p.button("themeedit", Rect{x + 232, r.Y + 108, 140, 30}, "custom themes", colCard, 1, 11)
-	p.button("themegallery", Rect{x + 380, r.Y + 108, 130, 30}, "240 themes", colAccent, 0, 11)
+	p.seg("theme", Rect{x, r.Y + 108, 460, 30}, []string{"red", "green", "blue", "dark", "white"}, themeIndex(p.s.Theme))
 
 	p.label(x, r.Y+172, "updates")
 	note := p.s.UpdateNote

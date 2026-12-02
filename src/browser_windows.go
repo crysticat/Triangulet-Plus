@@ -676,12 +676,22 @@ func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge, force bool) {
 		deadline := time.Now().Add(60 * time.Second)
 		for time.Now().Before(deadline) && browserSessionAvailable() {
 			if bridge.setCapsule(capsule) && bridge.setRunning(true) {
-				p.logf("auto-open: started website opener with capsule %s", capsule)
-				return
+				// A successful bridge response can mean the Start request was
+				// queued while the opener UI was still mounting. Do not treat
+				// that acknowledgement as a running opener: wait for its live
+				// heartbeat, and resend Start if the button was not ready yet.
+				statusDeadline := time.Now().Add(4 * time.Second)
+				for time.Now().Before(statusDeadline) && browserSessionAvailable() {
+					if bridge.isOpening() {
+						p.logf("auto-open: started website opener with capsule %s", capsule)
+						return
+					}
+					time.Sleep(250 * time.Millisecond)
+				}
 			}
 			time.Sleep(500 * time.Millisecond)
 		}
-		p.logf("auto-open: website opener was not ready before the startup timeout")
+		p.logf("auto-open: website opener did not report running before the startup timeout")
 	}()
 }
 

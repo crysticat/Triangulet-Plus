@@ -32,7 +32,7 @@ func TestBrowserRenewalExactScheduleAndRetryLimit(t *testing.T) {
 	s := buildBrowserLoginInjection()
 	for _, want := range []string{
 		"59 * 60 * 1000 + 20 * 1000",
-		"https://tri.pengpowers.xyz/logout",
+		"https://tri.pengpowers.xyz/login",
 		"__triPlusAutoLoginAttempts < 3",
 		"after 3 attempts",
 		"triPlusRenewalPending",

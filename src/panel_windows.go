@@ -1053,6 +1053,18 @@ func handleClick(id string) {
 		}
 	case strings.HasPrefix(id, "wish:"):
 		hub.ToggleWish(strings.TrimPrefix(id, "wish:"))
+	case id == "copyperf":
+		if setClipboardText(performanceOptimizationChecklist) {
+			ui.SetMsg = "Copied optimization steps 1-5."
+		} else {
+			messageBox("Triangulet Plus", "Could not copy the optimization steps. Please try again.", mbOK|mbIconWarning)
+		}
+	case id == "copystages":
+		if setClipboardText(performanceNetworkMeasurementGuide) {
+			ui.SetMsg = "Copied F12 Network measurement guide."
+		} else {
+			messageBox("Triangulet Plus", "Could not copy the F12 measurement guide. Please try again.", mbOK|mbIconWarning)
+		}
 	case id == "diag":
 		if setClipboardText(DiagnosticsForHub(hub)) {
 			ui.DiagAt = ui.Now

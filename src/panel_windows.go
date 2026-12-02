@@ -817,6 +817,16 @@ func testWebsiteRelogin() {
 			dirty = true
 			return
 		}
+		if hadSession {
+			// Let the site's logout complete, then force the real sign-in route.
+			// Some site builds redirect /logout to / before the page helper runs.
+			time.Sleep(1200 * time.Millisecond)
+			if !navigateBrowserURL(trianguletSiteURL + "/login") {
+				ui.SetMsg = "Relogin test failed: could not open the sign-in page."
+				dirty = true
+				return
+			}
+		}
 		ui.SetMsg = "Testing logout and saved sign-in..."
 		dirty = true
 		sawLoggedOut := !hadSession

@@ -8,11 +8,11 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v78.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v78.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v78.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v78.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v78.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v79.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v79.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v79.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v79.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v79.zip` | app bundles for intel and apple silicon |
 - **Collection dashboard** — browse your trians, stats, opening history, and logs.
 - **Capsule controls** — choose a target or let the app pick one based on your goals.
 - **Hunt tools** — check mystical odds, luck, and estimated time to your next goal.
@@ -24,7 +24,7 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 Choose from five built-in app themes in Settings: red, green, blue, dark, and white. The former light theme is now named white; older settings are migrated automatically.
 
-v78 keeps the signed-in Triangulet website window hidden on startup and offers five themes: red, green, blue, dark, and white and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. Website session renewal is scheduled before token expiry and survives page navigation. If the site rejects a session (401/403), the opener starts the saved-login flow; Cloudflare checks still require manual completion.
+v79 keeps the signed-in Triangulet website window hidden on startup and offers five themes: red, green, blue, dark, and white and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. Website session renewal is scheduled before token expiry and survives page navigation. If the site rejects a session (401/403), the opener starts the saved-login flow; Cloudflare checks still require manual completion.
 Get the newest version from the [releases page](../../releases/latest).
 
 | platform | download |
@@ -109,3 +109,8 @@ the project is maintained by **crysticat**. the website opener is bundled in `sr
 Maintained by **crysticatt** and released under the MIT License.
 
 Triangulet Plus is an unofficial fan-made project. It is not affiliated with, endorsed by, or operated by Triangulet or its owner. Use it responsibly and follow the website's rules.
+
+
+### Performance diagnostics (v79)
+
+Settings includes two copy buttons: one copies the five performance optimization steps, and the other copies a browser DevTools F12 Network measurement guide. The guide explains how to identify the normal pack-opening request, read its Timing breakdown, record counts/durations/errors, and compare Network with a short Performance recording. It explicitly warns not to share tokens/cookies or replay requests.

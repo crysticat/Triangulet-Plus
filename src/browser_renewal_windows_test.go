@@ -69,3 +69,19 @@ func TestBrowserLoginAutofillDetectsLoginFormOnAnyTrianguletPath(t *testing.T) {
 		}
 	}
 }
+
+func TestCapsuleOpenerResumesAfterAutomaticSessionRenewal(t *testing.T) {
+	s := capsuleOpenerScript
+	for _, want := range []string{
+		"triPlusResumeOpeningAfterLogin",
+		"if (running) sessionStorage.setItem('triPlusResumeOpeningAfterLogin', '1')",
+		"if (resumeAfterRenewal) appRequestedRunning = true",
+		"if (resumeAfterRenewal) {",
+		"applyAppRunningRequest();",
+		"sessionStorage.removeItem('triPlusResumeOpeningAfterLogin')",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("session renewal resume behavior missing %q", want)
+		}
+	}
+}

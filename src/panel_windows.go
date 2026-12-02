@@ -269,7 +269,7 @@ func fontFor(px int, bold bool) uintptr {
 	if f, ok := fonts[k]; ok {
 		return f
 	}
-	f := makeFont(-px, w, "Nunito")
+	f := makeFont(-px, w, "Titan One")
 	fonts[k] = f
 	return f
 }
@@ -491,7 +491,7 @@ func updateLayout() {
 	px := int(14*sc + 0.5)
 	if px != editFontPx {
 		editFontPx = px
-		editFont = makeFont(-px, 400, "Nunito")
+		editFont = makeFont(-px, 400, "Titan One")
 		for _, h := range edits {
 			pSendMessage.Call(h, wmSetFont, editFont, 1)
 		}

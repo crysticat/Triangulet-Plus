@@ -408,9 +408,9 @@ func launchBrowser() { startBrowserWindow(false) }
 // sends an explicit navigation to the sign-in page when there is no session.
 func openWebsiteForSignIn() {
 	launchBrowser()
-	// Activate the browser once, directly from the user's click. Readiness
-	// polling must never call SetForegroundWindow or steal focus again.
-	showBrowserWindow()
+	// Only this explicit user action may reveal the website window. Wait for
+	// its HWND rather than trying to activate it before the process creates it.
+	go revealBrowserWindowWhenReady(30 * time.Second)
 	go func() {
 		deadline := time.Now().Add(30 * time.Second)
 		for time.Now().Before(deadline) {
@@ -463,10 +463,9 @@ func startBrowserWindow(hidden bool) {
 		return
 	}
 	if browserStartedByThisApp && browserProcess != nil {
-		if !hidden {
-			go revealBrowserWindowWhenReady(30 * time.Second)
-		}
-		return // avoid spawning a second website process while its process is tracked
+		// Do not activate an already-starting browser from this background
+		// path. The explicit Open website action handles the one-time reveal.
+		return
 	}
 	browserStartedByThisApp = false
 	browserProcess = nil

@@ -79,7 +79,15 @@ func updateHelperScript(plan windowsUpdatePlan) (string, error) {
 	payload := base64.StdEncoding.EncodeToString(raw)
 	return `$ErrorActionPreference = 'Stop'
 $plan = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('` + payload + `')) | ConvertFrom-Json
-try { Wait-Process -Id ([int]$plan.ParentID) -Timeout 120 -ErrorAction Stop } catch { try { [System.IO.File]::WriteAllText($plan.Log, 'The previous app process did not exit in time: ' + $_.Exception.Message) } catch {}; exit 1 }
+$parentId = [int]$plan.ParentID
+if (Get-Process -Id $parentId -ErrorAction SilentlyContinue) {
+    try { Wait-Process -Id $parentId -Timeout 120 -ErrorAction Stop } catch {
+        if (Get-Process -Id $parentId -ErrorAction SilentlyContinue) {
+            try { [System.IO.File]::WriteAllText($plan.Log, 'The previous app process did not exit in time: ' + $_.Exception.Message) } catch {}
+            exit 1
+        }
+    }
+}
 $old = $plan.Target + '.old'
 for ($i = 0; $i -lt 90; $i++) {
     try {

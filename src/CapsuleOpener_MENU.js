@@ -59,10 +59,10 @@
     // Preserve the opener's prior running state across the website's logout/login renewal.
     let resumeAfterRenewal = false;
     try { resumeAfterRenewal = sessionStorage.getItem('triPlusResumeOpeningAfterLogin') === '1'; } catch (_) {}
-    if (resumeAfterRenewal) appRequestedRunning = true;
     let renewalPending = false;
     let selectedPack = null;
     let appRequestedRunning = null;
+    if (resumeAfterRenewal) appRequestedRunning = true;
     let appControlsReady = false;
     let minimized = false;
 

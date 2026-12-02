@@ -1162,8 +1162,6 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 			key = "wish"
 		case strings.HasPrefix(h, "log:"), h == "scroll:log":
 			key = "log"
-		case strings.HasPrefix(h, "preset:"), h == "scroll:themes":
-			key = "themes"
 		}
 		// High-resolution wheels often send less than 120 per message.
 		// Keep the remainder so those small movements are not discarded.

@@ -252,6 +252,11 @@
     function beginSessionRenewal() {
         if (renewalPending) return;
         renewalPending = true;
+        try {
+            sessionStorage.setItem('triPlusRenewalPending', '1');
+            sessionStorage.setItem('triPlusRenewalSawLogin', '0');
+            sessionStorage.setItem('triPlusRenewAt', '0');
+        } catch (_) {}
         running = false;
         reportOpenerStatus(false);
         startBtn.disabled = false;
@@ -261,14 +266,20 @@
         window.setTimeout(() => window.location.assign('/logout'), 600);
     }
 
+    function isCloudflareChallengeResponse(response, body) {
+        if (response.status !== 403 && response.status !== 503) return false;
+        if (String(response.headers.get('cf-mitigated') || '').toLowerCase() === 'challenge') return true;
+        const text = String(body || '').toLowerCase();
+        return ['just a moment', 'challenge-platform', 'cf-chl', 'cf-challenge',
+            'verify you are human', 'checking your browser', 'enable javascript and cookies']
+            .some(marker => text.includes(marker));
+    }
+
     async function websiteRequest(url, options = {}) {
         const token = currentSiteToken();
         if (!token) {
-            running = false;
-            reportOpenerStatus(false);
-            startBtn.disabled = false;
-            stopBtn.disabled = true;
-            throw new Error('No active Triangulet website session. Sign in in this window.');
+            beginSessionRenewal();
+            throw new Error('No active Triangulet website session. Automatic sign-in is starting.');
         }
 
         const headers = new Headers(options.headers || {});
@@ -279,8 +290,12 @@
             credentials: 'include'
         });
 
-        if (response.status === 400 && isSessionRenewalResponse(response.status, await response.clone().text())) {
-            beginSessionRenewal();
+        if (response.status === 400 || response.status === 401 || response.status === 403) {
+            const body = await response.clone().text();
+            const challenge = isCloudflareChallengeResponse(response, body);
+            const expiredMessage = response.status === 400 && isSessionRenewalResponse(response.status, body);
+            const rejectedToken = response.status === 401 || response.status === 403;
+            if (!challenge && (expiredMessage || rejectedToken)) beginSessionRenewal();
         }
         return response;
     }

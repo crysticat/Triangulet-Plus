@@ -104,7 +104,7 @@ func TestBrowserLoginInjectionOnlyRunsOnTheTrianguletOrigin(t *testing.T) {
 		"window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || \"\")",
 		`input[type="password"]`,
 		"checking your browser",
-		"form.requestSubmit()",
+		"liveForm.requestSubmit()",
 	} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("login injection missing %q", want)

@@ -192,7 +192,8 @@ func buildBrowserLoginInjection() string {
 			if (path === "/login" || path === "/login/") {
 				if (renewalPending) sessionSet("triPlusRenewalSawLogin", "1");
 			}
-			var loginFormVisible = !!document.querySelector('form input[type="password"], input[type="password"]');
+			var passwordField = document.querySelector('form input[type="password"], input[type="password"], input[autocomplete="current-password"]');
+			var loginFormVisible = !!passwordField;
 			var renewalSawLogin = sessionGet("triPlusRenewalSawLogin") === "1";
 			if (sessionTokenReady && renewalPending && renewalSawLogin &&
 				path !== "/logout" && path !== "/logout/" &&
@@ -253,7 +254,9 @@ func buildBrowserLoginInjection() string {
 			// still visible, so an expired token can be replaced.
 			if (sessionTokenReady && !(renewalPending &&
 				(path === "/login" || path === "/login/") && loginFormVisible)) return;
-			if (path !== "/" && path !== "/login" && path !== "/login/") return;
+			// Triangulet can route its login form through different paths. Only autofill
+			// when a real password form is present on the verified site origin.
+			if (path !== "/" && path !== "/login" && path !== "/login/" && !loginFormVisible) return;
 			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
 			if (renewalPending && sessionGet("triPlusRenewalSawLogin") !== "1") return;
 			if (!(window.__triPlusAutoLoginAttempts < 3)) return;
@@ -272,8 +275,8 @@ func buildBrowserLoginInjection() string {
 					window.__triPlusAutoLoginInFlight = false;
 					return;
 				}
-				var password = document.querySelector('form input[type="password"]') ||
-					document.querySelector('input[type="password"]');
+				var password = document.querySelector('form input[type="password"], form input[autocomplete="current-password"]') ||
+					document.querySelector('input[type="password"], input[autocomplete="current-password"]');
 				if (!password) {
 					window.__triPlusAutoLoginInFlight = false;
 					if (path === "/") window.location.assign("/login");
@@ -284,7 +287,7 @@ func buildBrowserLoginInjection() string {
 					window.__triPlusAutoLoginInFlight = false;
 					return;
 				}
-				var username = form.querySelector('input[name="name"], input[name="username"], input[name="user"], input[type="email"], #username, #name');
+				var username = form.querySelector('input[autocomplete="username"], input[name="name"], input[name="username"], input[name="user"], input[type="email"], #username, #name');
 				if (!username) {
 					username = Array.from(form.querySelectorAll("input")).find(function(input) {
 						var type = (input.type || "text").toLowerCase();
@@ -321,8 +324,7 @@ func buildBrowserLoginInjection() string {
 				// failed submission, allow a small number of spaced retries.
 				window.setTimeout(function() {
 					var stillLogin = window.location.origin === "https://tri.pengpowers.xyz" &&
-						(window.location.pathname === "/" || window.location.pathname === "/login" || window.location.pathname === "/login/") &&
-					!!document.querySelector('form input[type="password"], input[type="password"]');
+					!!document.querySelector('form input[type="password"], input[type="password"], input[autocomplete="current-password"]');
 					if (stillLogin && window.__triPlusAutoLoginAttempts < 3) {
 						window.__triPlusAutoLoginDone = false;
 						window.__triPlusAutoLoginInFlight = false;

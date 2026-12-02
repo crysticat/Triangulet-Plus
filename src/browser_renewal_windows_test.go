@@ -59,7 +59,7 @@ func TestBrowserLoginAutofillDetectsLoginFormOnAnyTrianguletPath(t *testing.T) {
 			`input.click();`,
 			`input.focus();`,
 			`clickAndType(username, creds.username);`,
-			`clickAndType(password, creds.password);`,
+			`clickAndType(livePassword, creds.password);`,
 			`var livePassword = document.querySelector`,
 			`var liveForm = livePassword.closest("form") || form;`,
 			`clickAndType(livePassword, creds.password);`,

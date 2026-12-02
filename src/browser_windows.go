@@ -139,34 +139,109 @@ func buildBrowserLoginInjection() string {
 		try {
 			if (window.location.origin !== "https://tri.pengpowers.xyz") return;
 
-			// Independent of the capsule opener: renew exactly 59m20s after a
-			// live website token is first observed. The page is then navigated
-			// through /logout and the login helper below restores the session.
-			var sessionTokenReady = false;
+			// Persist the renewal deadline in sessionStorage so page navigation,
+			// reloads and the logout/login redirect do not silently reset the clock.
+			var path = window.location.pathname;
+			var sessionToken = "";
 			try {
 				var sessionSite = window.triangulet || (typeof triangulet !== "undefined" ? triangulet : null);
-				sessionTokenReady = !!(sessionSite && sessionSite.tokenraw);
+				if (sessionSite && sessionSite.tokenraw) sessionToken = String(sessionSite.tokenraw);
 			} catch (_) {}
-			if (!sessionTokenReady) {
+			if (!sessionToken) {
 				try {
-					sessionTokenReady = document.cookie.split(";").some(function(part) {
-						var cookie = part.trim();
+					var tokenCookie = document.cookie.split(";").map(function(part) { return part.trim(); }).find(function(cookie) {
 						return cookie.indexOf("tokenraw=") === 0 && cookie.length > 9;
 					});
+					if (tokenCookie) {
+						var rawCookie = tokenCookie.slice(9);
+					try { sessionToken = decodeURIComponent(rawCookie); } catch (_) { sessionToken = rawCookie; }
+					}
 				} catch (_) {}
 			}
-			if (sessionTokenReady && !window.__triPlusSessionRenewTimer) {
-				window.__triPlusSessionRenewTimer = window.setTimeout(function() {
-					console.info("Triangulet Plus renewing the website session at 59m20s.");
-					window.location.assign("https://tri.pengpowers.xyz/logout");
-				}, 59 * 60 * 1000 + 20 * 1000);
+			var sessionTokenReady = !!sessionToken;
+			var sessionStore = null;
+			try { sessionStore = window.sessionStorage; } catch (_) {}
+			function sessionGet(key) {
+				try { return sessionStore ? sessionStore.getItem(key) : window["__triPlusStore_" + key] || null; }
+				catch (_) { return null; }
 			}
-
-			var path = window.location.pathname;
+			function sessionSet(key, value) {
+				try { if (sessionStore) sessionStore.setItem(key, String(value)); else window["__triPlusStore_" + key] = String(value); }
+				catch (_) {}
+			}
+			function tokenExpiry(token) {
+				try {
+					var pieces = String(token).split(".");
+					if (pieces.length < 2) return 0;
+					var payload = pieces[1].replace(/-/g, "+").replace(/_/g, "/");
+					while (payload.length % 4) payload += "=";
+					var decoded = decodeURIComponent(Array.prototype.map.call(atob(payload), function(ch) {
+						return "%" + ("00" + ch.charCodeAt(0).toString(16)).slice(-2);
+					}).join(""));
+					var data = JSON.parse(decoded);
+					return Number(data.exp) > 0 ? Number(data.exp) : 0;
+				} catch (_) { return 0; }
+			}
+			var renewalPending = sessionGet("triPlusRenewalPending") === "1";
+			var renewalDelay = 59 * 60 * 1000 + 20 * 1000;
+			var tokenExp = sessionTokenReady ? tokenExpiry(sessionToken) : 0;
+			function renewalDeadline(exp) {
+				var due = exp > 0 ? exp * 1000 - 40 * 1000 : Date.now() + renewalDelay;
+				return Math.max(Date.now() + 1000, due);
+			}
+			if (path === "/login" || path === "/login/") {
+				if (renewalPending) sessionSet("triPlusRenewalSawLogin", "1");
+			}
+			var loginFormVisible = !!document.querySelector('form input[type="password"], input[type="password"]');
+			var renewalSawLogin = sessionGet("triPlusRenewalSawLogin") === "1";
+			if (sessionTokenReady && renewalPending && renewalSawLogin &&
+				path !== "/logout" && path !== "/logout/" &&
+				(path !== "/login" && path !== "/login/" || !loginFormVisible)) {
+				// Clear pending only after the sign-in page was visited and a
+				// live token returned; don't clear it on the pre-logout page.
+				sessionSet("triPlusRenewalPending", "0");
+				sessionSet("triPlusRenewalSawLogin", "0");
+				sessionSet("triPlusAutoLoginAttempts", "0");
+				sessionSet("triPlusTokenExp", tokenExp || "");
+				sessionSet("triPlusRenewAt", renewalDeadline(tokenExp));
+				renewalPending = false;
+			}
+			if (sessionTokenReady && !renewalPending) {
+				var savedExp = sessionGet("triPlusTokenExp") || "";
+				var savedRenewAt = Number(sessionGet("triPlusRenewAt") || 0);
+				if ((tokenExp > 0 && String(tokenExp) !== savedExp) || !savedRenewAt) {
+					sessionSet("triPlusTokenExp", tokenExp || "");
+					sessionSet("triPlusRenewAt", renewalDeadline(tokenExp));
+				}
+				var renewAt = Number(sessionGet("triPlusRenewAt") || 0);
+				if (renewAt > 0 && window.__triPlusSessionRenewAt !== renewAt) {
+					if (window.__triPlusSessionRenewTimer) window.clearTimeout(window.__triPlusSessionRenewTimer);
+					window.__triPlusSessionRenewAt = renewAt;
+					window.__triPlusSessionRenewTimer = window.setTimeout(function() {
+						if (sessionGet("triPlusRenewalPending") === "1") return;
+						sessionSet("triPlusRenewalPending", "1");
+						sessionSet("triPlusRenewalSawLogin", "0");
+						sessionSet("triPlusRenewAt", "0");
+						console.info("Triangulet Plus renewing the website session before token expiry.");
+						window.location.assign("https://tri.pengpowers.xyz/logout");
+					}, Math.max(0, renewAt - Date.now()));
+				}
+				// A hidden WebView may throttle its timer. The 800 ms native
+				// injection loop also checks the absolute deadline and renews.
+				if (renewAt > 0 && renewAt <= Date.now() && sessionGet("triPlusRenewalPending") !== "1") {
+					sessionSet("triPlusRenewalPending", "1");
+					sessionSet("triPlusRenewalSawLogin", "0");
+					sessionSet("triPlusRenewAt", "0");
+					window.location.assign("https://tri.pengpowers.xyz/logout");
+				}
+			}
+			if (sessionTokenReady && !renewalPending) sessionSet("triPlusAutoLoginAttempts", "0");
+			window.__triPlusAutoLoginAttempts = Number(sessionGet("triPlusAutoLoginAttempts") || 0);
 			// The hourly session renewal intentionally visits /logout first.
 			// Force the site back to its sign-in form so the credential helper
 			// can restore the session rather than leaving the opener logged out.
 			if (path === "/logout" || path === "/logout/") {
+				if (renewalPending) sessionSet("triPlusRenewalSawLogin", "0");
 				if (!window.__triPlusRenewalRedirected) {
 					window.__triPlusRenewalRedirected = true;
 					window.setTimeout(function() { window.location.replace("/login"); }, 900);
@@ -175,7 +250,8 @@ func buildBrowserLoginInjection() string {
 			}
 			if (path !== "/" && path !== "/login" && path !== "/login/") return;
 			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
-			if ((window.__triPlusAutoLoginAttempts || 0) >= 3) return;
+			if (renewalPending && sessionGet("triPlusRenewalSawLogin") !== "1") return;
+			if (!(window.__triPlusAutoLoginAttempts < 3)) return;
 			if (typeof window.bridgeGetCredentials !== "function") return;
 			window.__triPlusAutoLoginInFlight = true;
 			Promise.resolve(window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || "")).then(function(creds) {
@@ -224,7 +300,8 @@ func buildBrowserLoginInjection() string {
 				}
 				setValue(username, creds.username);
 				setValue(password, creds.password);
-				window.__triPlusAutoLoginAttempts = (window.__triPlusAutoLoginAttempts || 0) + 1;
+				window.__triPlusAutoLoginAttempts += 1;
+				sessionSet("triPlusAutoLoginAttempts", window.__triPlusAutoLoginAttempts);
 				window.__triPlusAutoLoginDone = true;
 				window.__triPlusAutoLoginInFlight = false;
 				var submit = form.querySelector('button[type="submit"], input[type="submit"]');

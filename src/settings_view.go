@@ -81,8 +81,14 @@ func (p *painter) viewSettings(r Rect) {
 	}
 	p.text(Rect{x + 308, r.Y + 430, w - 308, 26}, dn, 10, false, colDim, 0)
 
+	// Copyable performance checklist and browser Network measurement guide.
+	row(448, "PERFORMANCE GUIDE")
+	guideW := (w - 8) / 2
+	p.button("copyperf", Rect{x, r.Y + 466, guideW, 28}, "Copy steps 1-5", colCard, 1, 11)
+	p.button("copystages", Rect{x + guideW + 8, r.Y + 466, guideW, 28}, "Copy F12 measurement guide", colCard, 1, 10)
+
 	if m := strings.TrimSpace(st.SetMsg); m != "" {
-		p.text(Rect{x, r.Y + 458, w, 16}, m, 11, false, colText, 0)
+		p.text(Rect{x, r.Y + 498, w, 16}, m, 11, false, colText, 0)
 	}
 }
 

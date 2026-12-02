@@ -40,3 +40,14 @@ func TestWindowsUpdateHelperWaitsForOldProcess(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallerUpdateHelperWaitsForAppThenRunsSetup(t *testing.T) {
+	source := `C:\Users\test\AppData\Triangulet Plus\update-new.exe`
+	log := `C:\Users\test\AppData\Triangulet Plus\update-helper-error.log`
+	script := installerUpdateHelperScript(source, 4321, log)
+	for _, want := range []string{"Wait-Process -Id $parentId -Timeout 120", "Start-Process -FilePath $source", "ArgumentList '/S'", "update-helper-error.log"} {
+		if !strings.Contains(script, want) {
+			t.Errorf("installer update helper missing %q", want)
+		}
+	}
+}

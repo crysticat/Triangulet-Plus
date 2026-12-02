@@ -341,6 +341,8 @@ func buildBrowserLoginInjection() string {
 							return;
 						}
 						if (!submitPassword.value) clickAndType(submitPassword, creds.password);
+						submitPassword.dispatchEvent(new Event("change", { bubbles: true }));
+						submitPassword.blur();
 						if (!submitPassword.value) {
 							window.__triPlusAutoLoginInFlight = false;
 							console.warn("Triangulet Plus could not fill the password field; sign-in was not submitted.");

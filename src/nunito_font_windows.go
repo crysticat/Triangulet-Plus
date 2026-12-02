@@ -8,20 +8,20 @@ import (
 	"unsafe"
 )
 
-// The release workflow downloads the licensed Nunito variable font into assets
+// The release workflow downloads the licensed Titan One variable font into assets
 // before building the Windows executable. The wildcard keeps local source builds
 // working even when the binary font asset has not been downloaded.
 
 //go:embed assets/*
-var nunitoAssets embed.FS
+var titanOneAssets embed.FS
 
 var (
-	nunitoFontBytes []byte
-	nunitoFontHandle uintptr
+	titanOneFontBytes []byte
+	titanOneFontHandle uintptr
 )
 
 func init() {
-	data, err := nunitoAssets.ReadFile("assets/Nunito.ttf")
+	data, err := titanOneAssets.ReadFile("assets/TitanOne.ttf")
 	if err != nil || len(data) == 0 {
 		return
 	}
@@ -34,7 +34,7 @@ func init() {
 		uintptr(unsafe.Pointer(&fontsAdded)),
 	)
 	if handle != 0 {
-		nunitoFontBytes = data
-		nunitoFontHandle = handle
+		titanOneFontBytes = data
+		titanOneFontHandle = handle
 	}
 }

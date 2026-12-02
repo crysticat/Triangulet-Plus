@@ -319,15 +319,37 @@ func buildBrowserLoginInjection() string {
 					}
 					input.dispatchEvent(new Event("change", { bubbles: true }));
 				}
-				// Explicitly focus/click each box and type into it in sequence.
+				// The username input event can make React/Vue replace the
+				// password element. Re-query the live field after username entry.
 				clickAndType(username, creds.username);
 				window.setTimeout(function() {
-					clickAndType(password, creds.password);
+					var livePassword = document.querySelector('form input[type="password"], input[type="password"], input[autocomplete="current-password"]');
+					if (!livePassword || !livePassword.isConnected) {
+						window.__triPlusAutoLoginInFlight = false;
+						console.warn("Triangulet Plus could not find the live password field after entering the username.");
+						return;
+					}
+					var liveForm = livePassword.closest("form") || form;
+					clickAndType(livePassword, creds.password);
 					window.setTimeout(function() {
+						// Verify the password is still present on the live input
+						// before submitting; a detached input must never be used.
+						var submitPassword = document.querySelector('form input[type="password"], input[type="password"], input[autocomplete="current-password"]');
+						if (!submitPassword || !submitPassword.isConnected) {
+							window.__triPlusAutoLoginInFlight = false;
+							console.warn("Triangulet Plus password field was replaced before sign-in.");
+							return;
+						}
+						if (!submitPassword.value) clickAndType(submitPassword, creds.password);
+						if (!submitPassword.value) {
+							window.__triPlusAutoLoginInFlight = false;
+							console.warn("Triangulet Plus could not fill the password field; sign-in was not submitted.");
+							return;
+						}
 						window.__triPlusAutoLoginAttempts += 1;
 						sessionSet("triPlusAutoLoginAttempts", window.__triPlusAutoLoginAttempts);
-						var submit = form.querySelector('button[type="submit"], input[type="submit"], button[aria-label*="log in" i], button[aria-label*="login" i], button[aria-label*="sign in" i]');
-						if (!submit) submit = Array.from(form.querySelectorAll("button")).find(function(button) {
+						var submit = liveForm.querySelector('button[type="submit"], input[type="submit"], button[aria-label*="log in" i], button[aria-label*="login" i], button[aria-label*="sign in" i]');
+						if (!submit) submit = Array.from(liveForm.querySelectorAll("button")).find(function(button) {
 							var label = (button.innerText || button.textContent || "").trim().toLowerCase();
 						return (button.type || "submit").toLowerCase() === "submit" ||
 							label === "login" || label === "log in" || label === "sign in";
@@ -337,10 +359,10 @@ func buildBrowserLoginInjection() string {
 					if (submit) {
 						submit.scrollIntoView({ behavior: "auto", block: "center" });
 						submit.click();
-					} else if (typeof form.requestSubmit === "function") {
-						form.requestSubmit();
+					} else if (typeof liveForm.requestSubmit === "function") {
+						liveForm.requestSubmit();
 					} else {
-						form.submit();
+						liveForm.submit();
 					}
 					}, 180);
 				}, 180);
@@ -386,14 +408,12 @@ func launchBrowser() { startBrowserWindow(false) }
 // sends an explicit navigation to the sign-in page when there is no session.
 func openWebsiteForSignIn() {
 	launchBrowser()
-	// Reveal the window immediately; navigation is retried while WebView2 and
-	// its localhost bridge finish starting. Never trust a stale session flag
-	// when the user explicitly asks to open the sign-in page.
+	// Activate the browser once, directly from the user's click. Readiness
+	// polling must never call SetForegroundWindow or steal focus again.
 	showBrowserWindow()
 	go func() {
 		deadline := time.Now().Add(30 * time.Second)
 		for time.Now().Before(deadline) {
-			showBrowserWindow()
 			bridge := currentBrowserBridge()
 			if bridge != nil && bridge.isReady() {
 				target := trianguletSiteURL + "/"
@@ -406,7 +426,6 @@ func openWebsiteForSignIn() {
 			}
 			time.Sleep(300 * time.Millisecond)
 		}
-		showBrowserWindow()
 		messageBox("Triangulet Plus", "The website window opened, but navigation could not be sent to it. Close the website window and try Open website again.", mbOK|mbIconWarning)
 	}()
 }

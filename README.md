@@ -8,11 +8,11 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v64.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v64.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v64.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v64.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v64.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v77.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v77.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v77.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v77.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v77.zip` | app bundles for intel and apple silicon |
 - **Collection dashboard** — browse your trians, stats, opening history, and logs.
 - **Capsule controls** — choose a target or let the app pick one based on your goals.
 - **Hunt tools** — check mystical odds, luck, and estimated time to your next goal.
@@ -22,7 +22,7 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 ## downloads
 
-v64 keeps the signed-in Triangulet website window hidden on startup and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. The website session is refreshed at 59 minutes 30 seconds so the app can sign in again before the one-hour token expires.
+v77 keeps the signed-in Triangulet website window hidden on startup and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. Website session renewal is scheduled before token expiry and survives page navigation. If the site rejects a session (401/403), the opener starts the saved-login flow; Cloudflare checks still require manual completion.
 Get the newest version from the [releases page](../../releases/latest).
 
 | platform | download |

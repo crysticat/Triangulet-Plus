@@ -623,7 +623,7 @@ func (a *App) openOnce(capsule string) (openResp, error) {
 		return openResp{}, rateError{}
 	}
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode == 400 && isSessionRenewalResponse(raw) && navigateBrowserURL(defaultBase+"/logout") {
+	if resp.StatusCode == 400 && isSessionRenewalResponse(raw) && navigateBrowserURL(defaultBase+"/login") {
 		a.setNotice("The website requested a session reset. Sign in again in the website window, then click Refresh.")
 		return openResp{}, errBrowserSessionRenewal
 	}

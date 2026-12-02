@@ -224,7 +224,7 @@ func buildBrowserLoginInjection() string {
 						sessionSet("triPlusRenewalSawLogin", "0");
 						sessionSet("triPlusRenewAt", "0");
 						console.info("Triangulet Plus renewing the website session before token expiry.");
-						window.location.assign("https://tri.pengpowers.xyz/logout");
+						window.location.assign("https://tri.pengpowers.xyz/login");
 					}, Math.max(0, renewAt - Date.now()));
 				}
 				// A hidden WebView may throttle its timer. The 800 ms native
@@ -233,12 +233,12 @@ func buildBrowserLoginInjection() string {
 					sessionSet("triPlusRenewalPending", "1");
 					sessionSet("triPlusRenewalSawLogin", "0");
 					sessionSet("triPlusRenewAt", "0");
-					window.location.assign("https://tri.pengpowers.xyz/logout");
+					window.location.assign("https://tri.pengpowers.xyz/login");
 				}
 			}
 			if (sessionTokenReady && !renewalPending) sessionSet("triPlusAutoLoginAttempts", "0");
 			window.__triPlusAutoLoginAttempts = Number(sessionGet("triPlusAutoLoginAttempts") || 0);
-			// The hourly session renewal intentionally visits /logout first.
+			// The hourly session renewal now goes directly to /login.
 			// Force the site back to its sign-in form so the credential helper
 			// can restore the session rather than leaving the opener logged out.
 			if (path === "/logout" || path === "/logout/") {

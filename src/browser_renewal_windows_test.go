@@ -35,6 +35,12 @@ func TestBrowserRenewalExactScheduleAndRetryLimit(t *testing.T) {
 		"https://tri.pengpowers.xyz/logout",
 		"__triPlusAutoLoginAttempts < 3",
 		"after 3 attempts",
+		"triPlusRenewalPending",
+		"triPlusRenewalSawLogin",
+		"triPlusRenewAt",
+		"triPlusTokenExp",
+		"window.sessionStorage",
+		"renewAt <= Date.now()",
 	} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("renewal/login script missing %q", want)

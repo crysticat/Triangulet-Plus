@@ -255,7 +255,7 @@ func makeBrush(c uintptr) uintptr {
 func makeFont(height, weight int, face string) uintptr {
 	f := utf16Ptr(face)
 	h, _, _ := pCreateFont.Call(uintptr(height), 0, 0, 0, uintptr(weight), 0, 0, 0,
-		1 /*DEFAULT_CHARSET*/, 0, 0, 5 /*CLEARTYPE*/, 0, uintptr(unsafe.Pointer(f)))
+		1 /*DEFAULT_CHARSET*/, 0, 0, 4 /*ANTIALIASED_QUALITY: clean grayscale edges in the off-screen bitmap*/, 0, uintptr(unsafe.Pointer(f)))
 	runtime.KeepAlive(f)
 	return h
 }
@@ -269,7 +269,7 @@ func fontFor(px int, bold bool) uintptr {
 	if f, ok := fonts[k]; ok {
 		return f
 	}
-	f := makeFont(-px, w, "Titan One")
+	f := makeFont(-px, w, "Segoe UI")
 	fonts[k] = f
 	return f
 }

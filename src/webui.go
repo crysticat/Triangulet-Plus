@@ -28,6 +28,7 @@ var webPageRaw []byte
 
 // webPage is the dashboard with the list of every trian filled in.
 var webPage = func() []byte {
+	ensurePresetThemes()
 	type tr struct {
 		N string `json:"n"`
 		R string `json:"r"`

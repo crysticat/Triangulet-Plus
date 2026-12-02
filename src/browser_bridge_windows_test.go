@@ -74,6 +74,13 @@ func TestWebsiteOpenerAppliesPendingCapsuleAndSelectsDefaultForStart(t *testing.
 	}
 }
 
+func TestBrowserBridgeQueuesStartIfOpenerControlIsNotReady(t *testing.T) {
+	s := bridgeScript(bridgeJob{ID: "4", Method: "SET_RUNNING", URL: "true"})
+	if !strings.Contains(s, "if(!ok&&desired){window.__triPlusPendingRunning=true;ok=true;}") {
+		t.Fatal("Start request should be queued when the opener control is not ready")
+	}
+}
+
 func TestBrowserBridgeSetRunningTargetsTheWebsiteOpener(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID: "2", Method: "SET_RUNNING", URL: "true"})
 	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'", "__triPlusPendingRunning=true", "querySelectorAll('button')"} {

@@ -60,7 +60,7 @@ func themeIndex(name string) int {
 			return i
 		}
 	}
-	return 0
+	return -1
 }
 
 // applyTheme switches every colour the painter uses.

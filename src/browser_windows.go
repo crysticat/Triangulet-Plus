@@ -262,7 +262,10 @@ func buildBrowserLoginInjection() string {
 			if (!(window.__triPlusAutoLoginAttempts < 3)) return;
 			if (typeof window.bridgeGetCredentials !== "function") return;
 			window.__triPlusAutoLoginInFlight = true;
-			Promise.resolve(window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || "")).then(function(creds) {
+			var loginFormDelayMs = 1000;
+			// Give the /login page one second to mount its form before reading credentials and filling it.
+			window.setTimeout(function() {
+				Promise.resolve(window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || "")).then(function(creds) {
 				if (!creds || !creds.username || !creds.password) {
 					window.__triPlusAutoLoginInFlight = false;
 					return;
@@ -335,7 +338,8 @@ func buildBrowserLoginInjection() string {
 			}).catch(function(error) {
 				window.__triPlusAutoLoginInFlight = false;
 				console.warn("Triangulet Plus could not fill the website sign-in form.", error);
-			});
+				});
+			}, loginFormDelayMs);
 		} catch (error) {
 			window.__triPlusAutoLoginInFlight = false;
 			console.warn("Triangulet Plus sign-in helper stopped.", error);

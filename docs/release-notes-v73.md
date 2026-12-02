@@ -1,6 +1,7 @@
 # v73
 
-- fix Start opening so it keeps retrying the website bridge until the opener is actually running
+- fix Start opening by queueing the command while the website opener initializes and falling back to its visible Start control
+- report when the website accepts the Start request instead of waiting indefinitely for a delayed status callback
 - prevent an outdated saved capsule name from blocking Start; fall back to the website's available capsule
 - show the website window while Start is waiting for sign-in or the opener
 - fixed the Windows auto-updater waiting behavior so it does not try to replace the running app after a timeout

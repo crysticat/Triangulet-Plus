@@ -226,3 +226,22 @@ func TestBrowserWebsiteOpenerRenewsRejectedSessions(t *testing.T) {
 		}
 	}
 }
+
+func TestBrowserBridgeOpenerStatusHeartbeatAndExpiry(t *testing.T) {
+	b := &browserBridge{openerRunning: true, openerStatusAt: time.Now()}
+	if !b.isOpening() {
+		t.Fatal("fresh running status should be visible")
+	}
+	b.mu.Lock()
+	b.openerStatusAt = time.Now().Add(-6 * time.Second)
+	b.mu.Unlock()
+	if b.isOpening() {
+		t.Fatal("stale running status should expire")
+	}
+}
+
+func TestBrowserOpenerScriptReportsStatusHeartbeat(t *testing.T) {
+	if !strings.Contains(capsuleOpenerScript, "window.setInterval(() => reportOpenerStatus(running), 1000)") {
+		t.Fatal("website opener must periodically synchronize its running state")
+	}
+}

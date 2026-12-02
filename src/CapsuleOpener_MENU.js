@@ -168,6 +168,8 @@
         appRequestedRunning = window.__triPlusPendingRunning;
         window.__triPlusPendingRunning = undefined;
     }
+    // Renewal intent wins over a stale stopped status reported during logout.
+    if (resumeAfterRenewal) appRequestedRunning = true;
 
     // Buttons
     const controls = document.createElement('div');

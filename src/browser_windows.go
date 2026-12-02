@@ -301,27 +301,49 @@ func buildBrowserLoginInjection() string {
 					window.__triPlusAutoLoginInFlight = false;
 					return;
 				}
-				function setValue(input, value) {
+				function clickAndType(input, value) {
+					input.scrollIntoView({ behavior: "auto", block: "center" });
+					input.click();
+					input.focus();
 					var proto = input instanceof HTMLInputElement ? HTMLInputElement.prototype : Object.getPrototypeOf(input);
 					var setter = Object.getOwnPropertyDescriptor(proto, "value");
+					if (setter && setter.set) setter.set.call(input, "");
+					else input.value = "";
+					input.dispatchEvent(new Event("input", { bubbles: true }));
 					if (setter && setter.set) setter.set.call(input, value);
 					else input.value = value;
-					input.dispatchEvent(new Event("input", { bubbles: true }));
+					try {
+						input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+					} catch (_) {
+						input.dispatchEvent(new Event("input", { bubbles: true }));
+					}
 					input.dispatchEvent(new Event("change", { bubbles: true }));
 				}
-				setValue(username, creds.username);
-				setValue(password, creds.password);
-				window.__triPlusAutoLoginAttempts += 1;
-				sessionSet("triPlusAutoLoginAttempts", window.__triPlusAutoLoginAttempts);
-				window.__triPlusAutoLoginDone = true;
-				window.__triPlusAutoLoginInFlight = false;
-				var submit = form.querySelector('button[type="submit"], input[type="submit"]');
-				if (!submit) submit = Array.from(form.querySelectorAll("button")).find(function(button) {
-					return (button.type || "submit").toLowerCase() === "submit";
-				});
-				if (submit) submit.click();
-				else if (typeof form.requestSubmit === "function") form.requestSubmit();
-				else form.submit();
+				// Explicitly focus/click each box and type into it in sequence.
+				clickAndType(username, creds.username);
+				window.setTimeout(function() {
+					clickAndType(password, creds.password);
+					window.setTimeout(function() {
+						window.__triPlusAutoLoginAttempts += 1;
+						sessionSet("triPlusAutoLoginAttempts", window.__triPlusAutoLoginAttempts);
+						var submit = form.querySelector('button[type="submit"], input[type="submit"], button[aria-label*="log in" i], button[aria-label*="login" i], button[aria-label*="sign in" i]');
+						if (!submit) submit = Array.from(form.querySelectorAll("button")).find(function(button) {
+							var label = (button.innerText || button.textContent || "").trim().toLowerCase();
+						return (button.type || "submit").toLowerCase() === "submit" ||
+							label === "login" || label === "log in" || label === "sign in";
+						});
+					window.__triPlusAutoLoginDone = true;
+					window.__triPlusAutoLoginInFlight = false;
+					if (submit) {
+						submit.scrollIntoView({ behavior: "auto", block: "center" });
+						submit.click();
+					} else if (typeof form.requestSubmit === "function") {
+						form.requestSubmit();
+					} else {
+						form.submit();
+					}
+					}, 180);
+				}, 180);
 				console.info("Triangulet Plus submitted the website sign-in form (attempt " + window.__triPlusAutoLoginAttempts + ").");
 				// If the site keeps us on the login form after a rejected or
 				// failed submission, allow a small number of spaced retries.

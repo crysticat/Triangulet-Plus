@@ -76,7 +76,7 @@ func TestWebsiteOpenerAppliesPendingCapsuleAndSelectsDefaultForStart(t *testing.
 
 func TestBrowserBridgeSetRunningTargetsTheWebsiteOpener(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID: "2", Method: "SET_RUNNING", URL: "true"})
-	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'"} {
+	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'", "__triPlusPendingRunning=true", "querySelectorAll('button')"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("set-running script missing %q", want)
 		}

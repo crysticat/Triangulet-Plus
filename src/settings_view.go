@@ -24,15 +24,9 @@ func (p *painter) viewSettings(r Rect) {
 	p.button("bmark", Rect{x + 292, r.Y + 8, 86, 22}, "Bookmarklet", colCard, 1, 11)
 	p.button("uscript", Rect{x + 384, r.Y + 8, 86, 22}, "Userscript", colCard, 1, 11)
 
-	// theme
+	// theme: five fixed built-in choices only
 	row(40, "THEME")
-	sel := themeIndex(s.Theme)
-	if strings.HasPrefix(normTheme(s.Theme), "custom:") || strings.HasPrefix(normTheme(s.Theme), "preset:") {
-		sel = -1
-	}
-	p.seg("theme", Rect{x + 70, r.Y + 34, 210, 28}, []string{"Dark", "Light", "Blue"}, sel)
-	p.button("themegallery", Rect{x + 288, r.Y + 34, 110, 28}, "240+ themes", colAccent, 0, 11)
-
+	p.seg("theme", Rect{x + 70, r.Y + 34, 330, 28}, []string{"Red", "Green", "Blue", "Dark", "White"}, themeIndex(s.Theme))
 	p.toggle("awake", Rect{x + 406, r.Y + 34, w - 406, 28}, "Stay awake", s.KeepAwake)
 
 	// updates
@@ -100,97 +94,3 @@ func (p *painter) viewSettings(r Rect) {
 	}
 }
 
-// viewThemeEditor is the "make your own theme" page inside Settings.
-func (p *painter) viewThemeEditor(r Rect) {
-	s, st := p.s, p.st
-	x, w := r.X+14, r.W-28
-	p.text(Rect{x, r.Y + 8, 300, 22}, "Custom themes", 16, true, colText, 0)
-	p.button("themegallery", Rect{x + 250, r.Y + 6, 150, 26}, "Browse 240 themes", colAccent, 0, 11)
-	p.button("themeback", Rect{r.X + r.W - 14 - 80, r.Y + 6, 80, 26}, "Back", colCard, 1, 12)
-
-	p.label(x, r.Y+40, "SAVED")
-	if len(s.CustomThemes) == 0 {
-		p.text(Rect{x, r.Y + 58, w, 18}, "None yet. Make one below and press Save.", 11, false, colDim, 0)
-	}
-	active := normTheme(s.Theme)
-	for i, c := range s.CustomThemes {
-		cw := 104
-		cx, cy := x+(i%5)*(cw+6), r.Y+58+(i/5)*30
-		p.chip("tsel:"+c.Name, Rect{cx, cy, cw, 26}, shorten(c.Name, 12), active == customKey(c.Name))
-	}
-
-	p.label(x, r.Y+130, "MAKE ONE")
-	rows := []struct{ key, label string }{{"tname", "Name"}, {"tbg", "Background"}, {"tcard", "Cards and panels"}, {"tacc", "Accent (buttons)"}, {"ttext", "Text"}}
-	for i, rw := range rows {
-		y := r.Y + 152 + i*34
-		p.text(Rect{x, y, 128, 28}, rw.label, 12, false, colMuted, 0)
-		fw := 110
-		if i == 0 {
-			fw = 200
-		}
-		fr := Rect{x + 130, y, fw, 28}
-		p.field(fr, rw.key)
-		p.f.Edits[rw.key] = Rect{fr.X + 9, fr.Y + 6, fr.W - 18, 16}
-		if i > 0 {
-			sw := Rect{fr.X + fr.W + 8, y, 28, 28}
-			c, ok := parseHex(st.ThemeHex[rw.key])
-			if !ok {
-				c = colDim
-			}
-			p.c.RoundRect(sw, 7, c)
-			p.c.RoundRectStroke(sw, 7, 1, colEdge)
-		}
-	}
-	p.text(Rect{x + 330, r.Y + 152, 190, 16}, "Start from", 11, true, colAccent, 0)
-	for i, n := range []string{"Dark", "Light", "Blue"} {
-		p.button("tpre:"+itoaInt(i), Rect{x + 330, r.Y + 172 + i*32, 120, 26}, n, colCard, 1, 12)
-	}
-	p.text(Rect{x + 330, r.Y + 272, 196, 14}, "Colours look like #1a2b3c", 10, false, colDim, 0)
-	p.text(Rect{x + 330, r.Y + 286, 196, 14}, "The window updates as you type", 10, false, colDim, 0)
-
-	by := r.Y + 334
-	p.button("tsave", Rect{x, by, 110, 30}, "Save", colAccent, 0, 12)
-	p.button("tdel", Rect{x + 118, by, 110, 30}, "Delete", colCard, 1, 12)
-	if m := strings.TrimSpace(st.SetMsg); m != "" {
-		p.text(Rect{x + 240, by, w - 240, 30}, m, 11, false, colText, 0)
-	}
-}
-
-
-func (p *painter) viewThemeGallery(r Rect) {
-	x, w := r.X+14, r.W-28
-	p.text(Rect{x, r.Y + 8, 300, 22}, "240 preset themes", 16, true, colText, 0)
-	p.button("themeedit", Rect{r.X + r.W - 14 - 250, r.Y + 6, 160, 26}, "Custom themes", colCard, 1, 11)
-	p.button("themegalleryback", Rect{r.X + r.W - 14 - 80, r.Y + 6, 80, 26}, "Back", colCard, 1, 12)
-	p.text(Rect{x, r.Y + 34, w, 16}, "Choose a preset to apply it instantly. Your custom themes stay saved.", 11, false, colMuted, 0)
-	area := Rect{x, r.Y + 56, w, r.H - 66}
-	p.c.RoundRect(area, 8, colPanel)
-	p.c.SetClip(area)
-	p.f.hit(area, "scroll:themes")
-	cols := 3
-	gap := 8
-	cw := (area.W - gap*(cols-1)) / cols
-	rowH := 42
-	rows := (len(presetThemeNames) + cols - 1) / cols
-	total := rows * rowH
-	p.f.MaxScroll["themes"] = maxi(0, total-area.H)
-	offset := p.st.Scroll["themes"]
-	active := normTheme(p.s.Theme)
-	for i, name := range presetThemeNames {
-		row, col := i/cols, i%cols
-		y := area.Y + row*rowH - offset
-		if y+rowH < area.Y || y > area.Y+area.H { continue }
-		x0 := area.X + col*(cw+gap)
-		key := "preset:" + strings.ToLower(name)
-		p.button(key, Rect{x0, y+3, cw, 35}, name, colCard, 1, 11)
-		if active == key {
-			p.c.RoundRectStroke(Rect{x0, y+3, cw, 35}, 7, 2, colAccent)
-		}
-		themesMu.RLock()
-		t := themes[key]
-		themesMu.RUnlock()
-		p.c.RoundRect(Rect{x0+cw-25, y+11, 13, 13}, 6, t.Accent)
-		p.c.RoundRectStroke(Rect{x0+cw-25, y+11, 13, 13}, 6, 1, colEdge)
-	}
-	p.c.ResetClip()
-}

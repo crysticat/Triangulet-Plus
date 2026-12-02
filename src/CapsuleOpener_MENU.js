@@ -270,9 +270,11 @@
             sessionStorage.setItem('triPlusRenewalSawLogin', '0');
             sessionStorage.setItem('triPlusRenewAt', '0');
         } catch (_) {}
-        running = false;
-        reportOpenerStatus(false);
-        startBtn.disabled = false;
+        // Keep reporting the previous running state until the browser navigates.
+        // The native bridge observes the session-ended event and records that it
+        // must resume after login. Reporting false here races that event and loses
+        // the resume request.
+        startBtn.disabled = true;
         stopBtn.disabled = true;
         addLogLine('The site requested a session reset. Opening /login…', 'error');
         console.warn('Triangulet requested a website session reset; navigating to /login.');

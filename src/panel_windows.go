@@ -1108,6 +1108,11 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	case wmEraseBkgnd:
 		return 1
 	case wmPaint:
+		// Windows may discard the visible surface while the window is minimized.
+		// Rebuild the backing bitmap before presenting it after restore.
+		if dirty && memDC != 0 && dibBits != nil {
+			render()
+		}
 		var ps paintStruct
 		hdc, _, _ := pBeginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
 		if backDC != 0 {
@@ -1117,9 +1122,15 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		return 0
 	case wmSize:
 		if panelHwnd != 0 && memDC != 0 {
+			// SIZE_MINIMIZED has no drawable client area. Defer the full redraw
+			// until Windows restores the window and supplies its real dimensions.
+			if wparam == 1 {
+				return 0
+			}
 			updateLayout()
 			dirty = true
 			render()
+			startAnimTimer()
 		}
 		return 0
 	case wmGetMinMax:

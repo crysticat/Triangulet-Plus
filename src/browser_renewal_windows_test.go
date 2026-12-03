@@ -16,6 +16,18 @@ func TestBrowserRenewalLoginFlow(t *testing.T) {
 	}
 }
 
+func TestBrowserLoginInjectionSetsNonceAtEvaluationTime(t *testing.T) {
+	s := buildBrowserLoginInjection("test-page-nonce")
+	for _, want := range []string{
+		"window.__triPlusLoginNonce = \"test-page-nonce\";",
+		"bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || \"\")",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("login injection is missing nonce setup %q", want)
+		}
+	}
+}
+
 func TestUpdateNotesFormatting(t *testing.T) {
 	got := shortNotes("# v71\n\n- **Fixed** start\n- `Better` update")
 	for _, unwanted := range []string{"**", "`", "# v71"} {

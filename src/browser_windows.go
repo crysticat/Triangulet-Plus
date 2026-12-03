@@ -131,10 +131,24 @@ func buildBrowserOpenerInjection(script string) string {
 
 // buildBrowserLoginInjection fills only Triangulet's real login page. It never
 // sends credentials to a login API and deliberately leaves Cloudflare checks manual.
-func buildBrowserLoginInjection() string {
+func buildBrowserLoginInjection(pageNonce ...string) string {
+	nonce := ""
+	if len(pageNonce) > 0 {
+		nonce = strings.TrimSpace(pageNonce[0])
+	}
+	nonceInit := ""
+	if nonce != "" {
+		nonceInit = `window.__triPlusLoginNonce = "` + nonce + `";`
+	}
 	return `(function() {
 		try {
 			if (window.location.origin !== "https://tri.pengpowers.xyz") return;
+			// Set the per-WebView credential nonce at evaluation time as well as
+			// document initialization. Some WebView2 navigations run Init before
+			// location.origin is populated, which otherwise leaves autofill unable
+			// to retrieve the saved credentials after a login redirect.
+			` + nonceInit + `
+
 
 			// Persist the renewal deadline in sessionStorage so page navigation,
 			// reloads and the logout/login redirect do not silently reset the clock.
@@ -577,6 +591,7 @@ func runBrowser(addr, key string, hidden bool) {
 	}
 
 	var bridge *browserBridge
+	loginNonce := ""
 	if addr != "" && key != "" {
 		nonceBytes := make([]byte, 32)
 		if _, err := rand.Read(nonceBytes); err != nil {
@@ -584,6 +599,7 @@ func runBrowser(addr, key string, hidden bool) {
 			return
 		}
 		pageNonce := hex.EncodeToString(nonceBytes)
+		loginNonce = pageNonce
 		bridge = &browserBridge{addr: addr, key: key, pageNonce: pageNonce}
 		w.Init(`if (window.location.origin === "https://tri.pengpowers.xyz") { window.__triPlusLoginNonce = "` + pageNonce + `"; }`)
 		bind := func(name string, fn any) bool {
@@ -625,7 +641,7 @@ func runBrowser(addr, key string, hidden bool) {
 
 	// The site can take time to finish login and its normal browser check.
 	// The bundled opener is added only after the page exposes its live session.
-	loginInject := buildBrowserLoginInjection()
+	loginInject := buildBrowserLoginInjection(loginNonce)
 	inject := buildBrowserOpenerInjection(capsuleOpenerScript)
 	go func() {
 		ticker := time.NewTicker(800 * time.Millisecond)

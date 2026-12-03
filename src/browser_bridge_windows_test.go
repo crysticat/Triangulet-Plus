@@ -88,25 +88,42 @@ func TestWebsiteOpenerAppliesPendingCapsuleAndSelectsDefaultForStart(t *testing.
 func TestBrowserBridgeQueuesStartIfOpenerControlIsNotReady(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID: "4", Method: "SET_RUNNING", URL: "true"})
 	for _, want := range []string{
-		"if(!ok&&desired){",
-		"window.__triPlusPendingRunning=true;",
-		"if(button)button.click();",
+		"window.__triPlusPendingRunning=desired;",
+		"window.__triPlusSetRunning(desired)",
+		"ok=applied||desired;",
+		"Status:ok?202:503",
 	} {
 		if !strings.Contains(s, want) {
-			t.Fatalf("Start fallback missing %q", want)
+			t.Fatalf("queued Start handoff missing %q", want)
 		}
 	}
 }
 
 func TestBrowserBridgeSetRunningTargetsTheWebsiteOpener(t *testing.T) {
 	s := bridgeScript(bridgeJob{ID: "2", Method: "SET_RUNNING", URL: "true"})
-	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'", "__triPlusPendingRunning=true", "querySelectorAll('button')"} {
+	for _, want := range []string{"SET_RUNNING", "__triPlusSetRunning", "j.URL==='true'", "__triPlusPendingRunning=desired", "Status:ok?202:503"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("set-running script missing %q", want)
 		}
 	}
 }
 
+func TestWebsiteOpenerDashboardStartDoesNotDependOnDOMClick(t *testing.T) {
+	for _, want := range []string{
+		"function setOpenerRunning(wanted",
+		"running = true;",
+		"reportOpenerStatus(true)",
+		"if (!setOpenerRunning(wanted, 'dashboard')) return false;",
+		"if (wanted && !selectedPack)",
+	} {
+		if !strings.Contains(capsuleOpenerScript, want) {
+			t.Fatalf("dashboard Start state handling missing %q", want)
+		}
+	}
+	if strings.Contains(capsuleOpenerScript, "if (wanted && !running) startBtn.click()") {
+		t.Fatal("dashboard Start must not depend on a synthetic DOM click")
+	}
+}
 
 func TestBrowserLoginInjectionOnlyRunsOnTheTrianguletOrigin(t *testing.T) {
 	s := buildBrowserLoginInjection()

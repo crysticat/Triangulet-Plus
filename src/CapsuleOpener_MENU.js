@@ -288,7 +288,7 @@
         stopBtn.disabled = true;
         addLogLine('The site requested a session reset. Opening /login…', 'error');
         console.warn('Triangulet requested a website session reset; navigating to /login.');
-        window.setTimeout(() => window.location.assign('/login'), 600);
+        window.setTimeout(() => window.location.assign('/logout'), 1000);
     }
 
     function isCloudflareChallengeResponse(response, body) {
@@ -524,7 +524,11 @@
         appRequestedRunning = true;
         addLogLine('Website session restored; resuming the opener that was running before renewal.');
     }
-    if (appRequestedRunning !== null) applyAppRunningRequest();
+    if (appRequestedRunning !== null) {
+        // Give the restored /stats page and opener controls one full second to settle
+        // before resuming the previously running opener.
+        window.setTimeout(() => applyAppRunningRequest(), 1000);
+    }
 
     // === DRAG BOX ===
     (function drag(el) {

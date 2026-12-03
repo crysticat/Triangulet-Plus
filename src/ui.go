@@ -161,7 +161,7 @@ func (st *UIState) Step(dt float64) {
 
 // Animating is true while something is still moving (or pulsing), so the window knows
 // whether it needs to keep redrawing at full speed.
-func (st *UIState) Animating() bool { return st.moving || st.running || st.enter < 1 }
+func (st *UIState) Animating() bool { return st.moving || st.enter < 1 }
 
 // num returns a number that eases towards v (a count-up when it first appears).
 func (st *UIState) num(key string, v float64) float64 {

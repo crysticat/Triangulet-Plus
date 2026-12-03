@@ -129,6 +129,20 @@ func TestWebsiteOpenerResumeStartsBeforeDashboardRefresh(t *testing.T) {
 	}
 }
 
+func TestCapsuleOpenerPersistsRunningIntentForScheduledRenewal(t *testing.T) {
+	s := capsuleOpenerScript
+	for _, want := range []string{
+		"if (running) sessionStorage.setItem('triPlusResumeOpeningAfterLogin', '1')",
+		"else sessionStorage.removeItem('triPlusResumeOpeningAfterLogin')",
+		"try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}",
+		"window.setInterval(() => {",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("running intent persistence missing %q", want)
+		}
+	}
+}
+
 func TestCapsuleOpenerResumesAfterAutomaticSessionRenewal(t *testing.T) {
 	s := capsuleOpenerScript
 	for _, want := range []string{

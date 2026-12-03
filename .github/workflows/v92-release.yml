@@ -1,13 +1,6 @@
 name: Build and publish Triangulet Plus v92
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v92.md"
-      - ".github/workflows/v92-release.yml"
   workflow_dispatch:
 
 permissions:

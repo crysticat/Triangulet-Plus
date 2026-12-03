@@ -229,6 +229,7 @@
 
     closeBtn.addEventListener('click', () => {
         running = false;
+        try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}
         if (activeOpenController) {
             try { activeOpenController.abort(); } catch (_) {}
             activeOpenController = null;
@@ -261,9 +262,17 @@
         return statusReportQueue;
     }
 
-    // Keep the desktop dashboard synchronized even if one status message is delayed.
-    // The native bridge expires this heartbeat if the website window disappears.
-    window.setInterval(() => reportOpenerStatus(running), 1000);
+    // Persist the actual running intent alongside the dashboard heartbeat. The native
+    // scheduled logout/login renewal runs from a separate injection and otherwise
+    // cannot reliably know whether the opener was active in a background WebView.
+    // This marker is removed on Stop and restored automatically on the renewed /stats.
+    window.setInterval(() => {
+        try {
+            if (running) sessionStorage.setItem('triPlusResumeOpeningAfterLogin', '1');
+            else sessionStorage.removeItem('triPlusResumeOpeningAfterLogin');
+        } catch (_) {}
+        reportOpenerStatus(running);
+    }, 1000);
 
     function isSessionRenewalResponse(status, body) {
         if (status !== 400) return false;

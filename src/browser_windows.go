@@ -248,7 +248,7 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 						sessionSet("triPlusRenewalSawLogin", "0");
 						sessionSet("triPlusRenewAt", "0");
 						console.info("Triangulet Plus renewing the website session before token expiry.");
-						window.location.assign("https://tri.pengpowers.xyz/login");
+						window.location.assign("https://tri.pengpowers.xyz/logout");
 					}, Math.max(0, renewAt - Date.now()));
 				}
 				// A hidden WebView may throttle its timer. The 800 ms native
@@ -257,7 +257,7 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 					sessionSet("triPlusRenewalPending", "1");
 					sessionSet("triPlusRenewalSawLogin", "0");
 					sessionSet("triPlusRenewAt", "0");
-					window.location.assign("https://tri.pengpowers.xyz/login");
+					window.location.assign("https://tri.pengpowers.xyz/logout");
 				}
 			}
 			if (sessionTokenReady && !renewalPending) sessionSet("triPlusAutoLoginAttempts", "0");
@@ -269,7 +269,7 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 				if (renewalPending) sessionSet("triPlusRenewalSawLogin", "0");
 				if (!window.__triPlusRenewalRedirected) {
 					window.__triPlusRenewalRedirected = true;
-					window.setTimeout(function() { window.location.replace("/login"); }, 900);
+					window.setTimeout(function() { window.location.replace("/login"); }, 1000);
 				}
 				return;
 			}
@@ -287,6 +287,7 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 			if (typeof window.bridgeGetCredentials !== "function") return;
 			window.__triPlusAutoLoginInFlight = true;
 			var loginFormDelayMs = 1000;
+			var loginActionDelayMs = 1000;
 			// Give the /login page one second to mount its form before reading credentials and filling it.
 			window.setTimeout(function() {
 				Promise.resolve(window.bridgeGetCredentials(window.location.origin, window.__triPlusLoginNonce || "")).then(function(creds) {
@@ -390,8 +391,8 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 					} else {
 						liveForm.submit();
 					}
-					}, 180);
-				}, 180);
+					}, loginActionDelayMs);
+				}, loginActionDelayMs);
 				console.info("Triangulet Plus submitted the website sign-in form (attempt " + window.__triPlusAutoLoginAttempts + ").");
 				// If the site keeps us on the login form after a rejected or
 				// failed submission, allow a small number of spaced retries.

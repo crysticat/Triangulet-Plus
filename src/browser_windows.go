@@ -679,52 +679,46 @@ func startBrowserOpenerWhenReady(h *Hub, bridge *browserBridge, force bool) {
 	}
 	go func() {
 		p := h.primary
-		if !browserSessionAvailable() {
-			return
-		}
-		if err := p.LoadCapsules(); err != nil {
-			p.logf("auto-open: could not load capsules: %v", err)
-			return
-		}
-		if err := p.SyncInventory(); err != nil {
-			p.logf("auto-open: could not load inventory: %v", err)
-			return
-		}
-		h.sync()
-		capsule := h.cfg().Capsule
-		if capsule == "" {
-			p.mu.Lock()
-			available := append([]string(nil), p.capsules...)
-			p.mu.Unlock()
-			if len(available) == 0 {
-				p.logf("auto-open: no capsules are available")
-				return
-			}
-			h.SelectCapsule(available[0])
-			capsule = available[0]
-		}
+		// Resume the website opener immediately after the browser reports its
+		// restored tokenraw session. Dashboard capsule/inventory refreshes can
+		// stall or fail; they must not block the website's Start command.
+		capsule := strings.TrimSpace(h.cfg().Capsule)
 		deadline := time.Now().Add(60 * time.Second)
 		for time.Now().Before(deadline) && browserSessionAvailable() {
-			if bridge.setCapsule(capsule) && bridge.setRunning(true) {
-				// A successful bridge response can mean the Start request was
-				// queued while the opener UI was still mounting. Do not treat
-				// that acknowledgement as a running opener: wait for its live
-				// heartbeat, and resend Start if the button was not ready yet.
+			if capsule != "" {
+				bridge.setCapsule(capsule)
+			}
+			if bridge.setRunning(true) {
 				statusDeadline := time.Now().Add(4 * time.Second)
 				for time.Now().Before(statusDeadline) && browserSessionAvailable() {
 					if bridge.isOpening() {
-						p.logf("auto-open: started website opener with capsule %s", capsule)
+						if capsule != "" {
+							p.logf("auto-open: started website opener with capsule %s", capsule)
+						} else {
+							p.logf("auto-open: resumed website opener")
+						}
+						// Refresh dashboard data only after the website opener
+						// has confirmed that it is running.
+						go func() {
+							if err := p.LoadCapsules(); err != nil {
+								p.logf("auto-open: capsule refresh: %v", err)
+								return
+							}
+							if err := p.SyncInventory(); err != nil {
+								p.logf("auto-open: inventory refresh: %v", err)
+							}
+							h.sync()
+						}()
 						return
 					}
-					time.Sleep(250 * time.Millisecond)
+					time.Sleep(200 * time.Millisecond)
 				}
 			}
-			time.Sleep(500 * time.Millisecond)
+			time.Sleep(250 * time.Millisecond)
 		}
 		p.logf("auto-open: website opener did not report running before the startup timeout")
 	}()
 }
-
 func setBrowserOpenerRunning(running bool) bool {
 	bridge := currentBrowserBridge()
 	return bridge != nil && bridge.setRunning(running)

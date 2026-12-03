@@ -1037,6 +1037,10 @@ type Snapshot struct {
 	UpdateBusy       bool
 	UpdateMsg        string
 	UpdateNote       string // result of a manual "check for updates"
+	ReleaseVersion string
+	ReleaseCount int
+	ReleaseBusy bool
+	ReleaseNote string
 	AutoUpdate       bool
 	Theme            string
 	CustomThemes     []CustomTheme

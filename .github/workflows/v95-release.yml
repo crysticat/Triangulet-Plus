@@ -41,7 +41,7 @@ jobs:
           if ((Get-Item src/assets/TitanOne.ttf).Length -lt 20000) { throw "Titan One font download was incomplete" }
       - name: Generate Windows icon and version resources
         working-directory: src
-        run: python tools/genres.py 94
+        run: python tools/genres.py 95
       - name: Resolve Go module dependencies
         working-directory: src
         run: go mod tidy

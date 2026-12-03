@@ -1006,6 +1006,19 @@ func handleClick(id string) {
 		hub.update(func(c *Config) { c.KeepAwake = !c.KeepAwake })
 	case id == "chkupd":
 		hub.CheckUpdateNow(true)
+	case id == "releases":
+		hub.LoadPreviousReleases()
+	case id == "releaseprev":
+		hub.MovePreviousRelease(-1)
+	case id == "releasenext":
+		hub.MovePreviousRelease(1)
+	case id == "releaseinstall":
+		snap := hub.Snapshot()
+		if snap.ReleaseVersion == "" {
+			messageBox("Triangulet Plus", "Load previous versions first, then choose a release.", mbOK|mbIconInformation)
+		} else if messageBox2("Triangulet Plus", "Install v"+snap.ReleaseVersion+" and restart Triangulet Plus? This will downgrade the app to that release.", mbOKCancel|mbIconWarning) {
+			hub.InstallSelectedRelease(applyUpdate)
+		}
 	case id == "updcheck":
 		hub.update(func(c *Config) { c.NoUpdateCheck = !c.NoUpdateCheck })
 	case id == "autoupd":

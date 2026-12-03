@@ -7,5 +7,6 @@
 - Keeps the v95 immediate Start-before-dashboard-refresh behavior and existing app features.
 - Added a previous-version picker listing published releases with a compatible installer for this operating system.
 - Older releases install through the existing updater checksum, executable validation, installer handoff and restart flow.
+- Automatic updating is turned off when downgrading, so the app does not immediately upgrade itself back after restart; it can be re-enabled in Settings.
 - Retains the v97 opener performance improvements and existing app features.
 - Cloudflare verification remains manual; automatic code signing is not configured in the release workflow.

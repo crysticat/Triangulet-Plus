@@ -240,11 +240,14 @@
         box.remove();
     });
 
+    // Keep the log bounded. An endlessly growing DOM was slowing long AFK sessions.
+    const MAX_LOG_LINES = 100;
     function addLogLine(text, type = 'info') {
         const el = document.createElement('div');
         el.textContent = text;
         if (type === 'error') el.style.color = '#f55';
         logs.appendChild(el);
+        while (logs.childElementCount > MAX_LOG_LINES) logs.firstElementChild.remove();
         logs.scrollTop = logs.scrollHeight;
     }
 
@@ -385,29 +388,37 @@
 
 
 
+    // Coalesce rarity-list repainting: each successful pull updates the counters,
+    // but rebuilding the entire rarity DOM for every request costs throughput.
+    let countsRenderPending = false;
     function renderCounts() {
-        counts.innerHTML = '';
-        rarities.forEach(r => {
-            const title = document.createElement('div');
-            title.style.fontWeight = '700';
-            title.style.marginTop = '4px';
-            title.textContent = r;
-            counts.appendChild(title);
-            const items = unlocks[r];
-            if (!items || Object.keys(items).length === 0) {
-                const none = document.createElement('div');
-                none.textContent = '—';
-                none.style.fontSize = '12px';
-                counts.appendChild(none);
-            } else {
-                Object.keys(items).forEach(k => {
-                    const line = document.createElement('div');
-                    line.textContent = `${k}: ${items[k].toLocaleString()}x`;
-                    line.style.fontSize = '12px';
-                    counts.appendChild(line);
-                });
-            }
-        });
+        if (countsRenderPending) return;
+        countsRenderPending = true;
+        window.setTimeout(() => {
+            countsRenderPending = false;
+            counts.innerHTML = '';
+            rarities.forEach(r => {
+                const title = document.createElement('div');
+                title.style.fontWeight = '700';
+                title.style.marginTop = '4px';
+                title.textContent = r;
+                counts.appendChild(title);
+                const items = unlocks[r];
+                if (!items || Object.keys(items).length === 0) {
+                    const none = document.createElement('div');
+                    none.textContent = '—';
+                    none.style.fontSize = '12px';
+                    counts.appendChild(none);
+                } else {
+                    Object.keys(items).forEach(k => {
+                        const line = document.createElement('div');
+                        line.textContent = `${k}: ${items[k].toLocaleString()}x`;
+                        line.style.fontSize = '12px';
+                        counts.appendChild(line);
+                    });
+                }
+            });
+        }, 200);
     }
 
     async function doOpen() {
@@ -459,7 +470,11 @@
     async function openLoop() {
         while (true) {
             if (running) await doOpen();
-            await new Promise(r => setTimeout(r, openDelayMs));
+            // A sub-millisecond setting is effectively zero. Avoid adding an extra
+            // timer turn between sequential requests; each fetch already yields.
+            if (openDelayMs >= 1) {
+                await new Promise(r => setTimeout(r, openDelayMs));
+            }
         }
     }
     openLoop();

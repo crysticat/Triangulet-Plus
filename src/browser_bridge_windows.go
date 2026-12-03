@@ -546,19 +546,45 @@ func (b *browserBridge) setRunning(running bool) bool {
 	}
 	req.Header.Set("X-Bridge-Key", b.key)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
-	if err != nil {
-		return false
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	resp, err := (&http.Client{Timeout: 6 * time.Second}).Do(req)
+	if err != nil || resp == nil {
 		return false
 	}
 	var result bridgeResult
-	if json.NewDecoder(io.LimitReader(resp.Body, bridgeMaxBody)).Decode(&result) != nil {
+	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, bridgeMaxBody)).Decode(&result)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || decodeErr != nil ||
+		result.Status < 200 || result.Status >= 300 || result.Error != "" {
 		return false
 	}
-	return result.Status >= 200 && result.Status < 300 && result.Error == ""
+
+	// A bridge acknowledgement only means the page received or queued the
+	// command. Require a newer website heartbeat with the requested state.
+	confirmedAfter := time.Now()
+	return b.waitForOpenerState(running, confirmedAfter, 4*time.Second)
+}
+
+// waitForOpenerState ignores the previous heartbeat. This prevents the native
+// dashboard from treating a queued Start/Stop command as already completed.
+func (b *browserBridge) waitForOpenerState(wanted bool, after time.Time, timeout time.Duration) bool {
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	ticker := time.NewTicker(75 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		b.mu.Lock()
+		confirmed := !b.openerStatusAt.IsZero() &&
+			b.openerStatusAt.After(after) && b.openerRunning == wanted
+		b.mu.Unlock()
+		if confirmed {
+			return true
+		}
+		select {
+		case <-deadline.C:
+			return false
+		case <-ticker.C:
+		}
+	}
 }
 
 

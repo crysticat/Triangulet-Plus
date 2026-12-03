@@ -452,6 +452,12 @@
             addLogLine(source === 'button' ? 'Opener started.' : 'Opener started from Triangulet Plus.');
             return true;
         }
+        if (!running) {
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            reportOpenerStatus(false);
+            return true;
+        }
         running = false;
         reportOpenerStatus(false);
         startBtn.disabled = false;
@@ -486,8 +492,28 @@
         return running === wanted;
     }
     window.__triPlusSetRunning = function(on) {
-        appRequestedRunning = !!on;
-        return applyAppRunningRequest();
+        const wanted = !!on;
+        appRequestedRunning = wanted;
+        if (!appControlsReady) return false;
+        if (wanted && !selectedPack) {
+            if (packSelect.options.length > 1) {
+                packSelect.selectedIndex = 1;
+                packSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (!selectedPack) return false;
+        }
+        if (wanted && !running) {
+            if (startBtn.disabled) return false;
+            startBtn.click();
+        } else if (!wanted && running) {
+            if (stopBtn.disabled) return false;
+            stopBtn.click();
+        }
+        if (running === wanted) {
+            appRequestedRunning = null;
+            return true;
+        }
+        return false;
     };
     appControlsReady = true;
     if (resumeAfterRenewal) {

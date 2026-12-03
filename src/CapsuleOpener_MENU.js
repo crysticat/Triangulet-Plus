@@ -437,43 +437,56 @@
     }
     openLoop();
 
-    startBtn.addEventListener('click', () => {
-        appRequestedRunning = null;
-        if (!selectedPack) return addLogLine('Select a capsule first.', 'error');
-        running = true;
-        resumeAfterRenewal = false;
-        try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}
-        reportOpenerStatus(true);
-        startBtn.disabled = true;
-        stopBtn.disabled = false;
-        addLogLine('Opener started.');
-    });
-
-    stopBtn.addEventListener('click', () => {
-        appRequestedRunning = null;
+    // Keep opener state independent of DOM button enabled state. This avoids
+    // WebView automation silently losing a Start click during control mounting.
+    function setOpenerRunning(wanted, source = 'dashboard') {
+        if (wanted && !selectedPack) return false;
+        if (wanted) {
+            if (running) return true;
+            running = true;
+            resumeAfterRenewal = false;
+            try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}
+            reportOpenerStatus(true);
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            addLogLine(source === 'button' ? 'Opener started.' : 'Opener started from Triangulet Plus.');
+            return true;
+        }
         running = false;
         reportOpenerStatus(false);
         startBtn.disabled = false;
         stopBtn.disabled = true;
-        addLogLine('Opener stopped.');
+        addLogLine(source === 'button' ? 'Opener stopped.' : 'Opener stopped from Triangulet Plus.');
+        return true;
+    }
+
+    startBtn.addEventListener('click', () => {
+        appRequestedRunning = null;
+        if (!setOpenerRunning(true, 'button')) addLogLine('Select a capsule first.', 'error');
     });
 
-    // Dashboard start/stop commands wait for a capsule if its selection is still syncing.
-    function applyAppRunningRequest() {
-        if (!appControlsReady || appRequestedRunning === null || !selectedPack) return false;
-        const wanted = appRequestedRunning;
+    stopBtn.addEventListener('click', () => {
         appRequestedRunning = null;
-        if (wanted && !running) startBtn.click();
-        else if (!wanted && running) stopBtn.click();
+        setOpenerRunning(false, 'button');
+    });
+
+    // Keep dashboard requests pending until a capsule and the controls are ready.
+    function applyAppRunningRequest() {
+        if (!appControlsReady || appRequestedRunning === null) return false;
+        const wanted = appRequestedRunning;
+        if (wanted && !selectedPack) {
+            if (packSelect.options.length > 1) {
+                packSelect.selectedIndex = 1;
+                packSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (!selectedPack) return false;
+        }
+        if (!setOpenerRunning(wanted, 'dashboard')) return false;
+        appRequestedRunning = null;
         return running === wanted;
     }
     window.__triPlusSetRunning = function(on) {
         appRequestedRunning = !!on;
-        if (!selectedPack && on && packSelect.options.length > 1) {
-            packSelect.selectedIndex = 1;
-            packSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        if (!selectedPack) return false;
         return applyAppRunningRequest();
     };
     appControlsReady = true;

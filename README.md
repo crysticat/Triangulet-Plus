@@ -8,11 +8,11 @@ An unofficial desktop companion for legacy Triangulet. It brings capsule control
 
 | system | file | what it is |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v91.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v91.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v91.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v91.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v91.zip` | app bundles for intel and apple silicon |
+| windows 10 or 11 | `TrianguletPlus-Setup-v92.exe` | installer with start menu and desktop shortcuts |
+| windows | `TrianguletPlus-v92.exe` | portable version; no install needed |
+| windows | `TrianguletOpener-v92.exe` | compatibility copy of the portable app |
+| windows | `TrianguletPlus-Windows-v92.zip` | portable app, installer, and release notes |
+| mac | `TrianguletPlus-mac-v92.zip` | app bundles for intel and apple silicon |
 - **Collection dashboard** — browse your trians, stats, opening history, and logs.
 - **Capsule controls** — choose a target or let the app pick one based on your goals.
 - **Hunt tools** — check mystical odds, luck, and estimated time to your next goal.

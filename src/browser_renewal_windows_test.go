@@ -3,6 +3,7 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -102,6 +103,28 @@ func TestBrowserLoginAutofillDetectsLoginFormOnAnyTrianguletPath(t *testing.T) {
 		if !strings.Contains(s, want) {
 			t.Fatalf("website login autofill missing %q", want)
 		}
+	}
+}
+
+func TestWebsiteOpenerResumeStartsBeforeDashboardRefresh(t *testing.T) {
+	source, err := os.ReadFile("browser_windows.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(source)
+	start := strings.Index(s, "func startBrowserOpenerWhenReady(")
+	end := strings.Index(s, "\nfunc setBrowserOpenerRunning(", start)
+	if start < 0 || end < 0 {
+		t.Fatal("website opener startup function was not found")
+	}
+	startup := s[start:end]
+	startCommand := strings.Index(startup, "bridge.setRunning(true)")
+	refresh := strings.Index(startup, "p.LoadCapsules()")
+	if startCommand < 0 || refresh < 0 || startCommand > refresh {
+		t.Fatal("website opener Start must be requested before dashboard capsule/inventory refresh")
+	}
+	if !strings.Contains(startup, "capsule := strings.TrimSpace(h.cfg().Capsule)") {
+		t.Fatal("startup must permit the website opener to choose a capsule when none is configured")
 	}
 }
 

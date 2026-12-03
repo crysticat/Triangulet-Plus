@@ -188,6 +188,28 @@ func (a *App) checkRepo(repo string) (*UpdateInfo, error) {
 	return info, nil
 }
 
+// ListPreviousReleases returns published releases with compatible assets older than this build.
+func (a *App) ListPreviousReleases() ([]UpdateInfo, error) {
+	repo:=a.updateRepo()
+	if repo=="" { return nil,errors.New("updateRepo in config.json is not a valid owner/repo") }
+	req,err:=http.NewRequest("GET",updateAPI+"/repos/"+repo+"/releases?per_page=100",nil); if err!=nil{return nil,err}
+	req.Header.Set("Accept","application/vnd.github+json"); req.Header.Set("User-Agent","TrianguletOpener/"+appVersion)
+	resp,err:=a.client.Do(req); if err!=nil{return nil,err}; defer resp.Body.Close()
+	if resp.StatusCode!=http.StatusOK{return nil,fmt.Errorf("GitHub answered HTTP %d",resp.StatusCode)}
+	var releases []ghRelease
+	if err=json.NewDecoder(io.LimitReader(resp.Body,8<<20)).Decode(&releases);err!=nil{return nil,err}
+	out:=make([]UpdateInfo,0,len(releases))
+	for _,rel:=range releases {
+		if rel.Draft||rel.Prerelease||!versionNewer(appVersion,rel.Tag){continue}
+		info:=UpdateInfo{Tag:rel.Tag,Notes:rel.Body}
+		if v:=parseVer(rel.Tag);len(v)>0{parts:=make([]string,len(v));for i,n:=range v{parts[i]=strconv.Itoa(n)};info.Version=strings.Join(parts,".")}
+		for _,as:=range rel.Assets{if assetMatch(as.Name){info.ExeURL,info.Size=as.URL,as.Size;if d:=strings.ToLower(as.Digest);strings.HasPrefix(d,"sha256:")&&len(d)==71{info.Digest=d[7:]}}}
+		for _,as:=range rel.Assets{n:=strings.ToLower(as.Name);if info.ExeURL!=""&&(n==strings.ToLower(pathBase(info.ExeURL))+".sha256"||n=="sha256sums"||n=="sha256sums.txt"){info.SumURL=as.URL}}
+		if info.ExeURL!=""&&info.Version!=""{out=append(out,info)}
+	}
+	return out,nil
+}
+
 func pathBase(raw string) string {
 	if u, err := url.Parse(raw); err == nil {
 		return filepath.Base(u.Path)
@@ -339,6 +361,20 @@ func (h *Hub) maybeCheckUpdate() {
 	} else if due {
 		h.CheckUpdateNow(false)
 	}
+}
+
+// LoadPreviousReleases fetches compatible published release history.
+func (h *Hub) LoadPreviousReleases() {
+	h.mu.Lock(); if h.releaseBusy {h.mu.Unlock();return}; h.releaseBusy=true;h.releaseNote="Loading published versions...";h.mu.Unlock()
+	h.bg(func(){items,err:=h.primary.ListPreviousReleases();h.mu.Lock();h.releaseBusy=false
+		if err!=nil{h.releaseNote="Could not load versions: "+err.Error()}else{h.releaseOptions=items;h.releaseIndex=0;if len(items)==0{h.releaseNote="No compatible older releases were found."}else{h.releaseNote=fmt.Sprintf("%d older releases available",len(items))}}
+		h.mu.Unlock()})
+}
+func (h *Hub) MovePreviousRelease(delta int) {
+	h.mu.Lock();defer h.mu.Unlock();if len(h.releaseOptions)==0{return};h.releaseIndex=(h.releaseIndex+delta)%len(h.releaseOptions);if h.releaseIndex<0{h.releaseIndex+=len(h.releaseOptions)}
+}
+func (h *Hub) InstallSelectedRelease(apply func(string) error) {
+	h.mu.Lock();if h.releaseBusy||len(h.releaseOptions)==0||h.releaseIndex<0||h.releaseIndex>=len(h.releaseOptions){h.mu.Unlock();return};info:=h.releaseOptions[h.releaseIndex];h.upd=&info;h.mu.Unlock();h.InstallUpdate(apply)
 }
 
 // DismissWhatsNew hides the release notes shown after an update.

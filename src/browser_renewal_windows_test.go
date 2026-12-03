@@ -28,6 +28,21 @@ func TestBrowserLoginInjectionSetsNonceAtEvaluationTime(t *testing.T) {
 	}
 }
 
+func TestBrowserRenewalReturnsToStatsAfterTokenRestored(t *testing.T) {
+	s := buildBrowserLoginInjection("test-page-nonce")
+	for _, want := range []string{
+		`sessionSet("triPlusReturnToStats", "1")`,
+		`sessionGet("triPlusReturnToStats") === "1"`,
+		`window.location.replace("/stats")`,
+		`path !== "/stats" && path !== "/stats/"`,
+		`sessionSet("triPlusReturnToStats", "0")`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("renewal redirect to stats is missing %q", want)
+		}
+	}
+}
+
 func TestUpdateNotesFormatting(t *testing.T) {
 	got := shortNotes("# v71\n\n- **Fixed** start\n- `Better` update")
 	for _, unwanted := range []string{"**", "`", "# v71"} {

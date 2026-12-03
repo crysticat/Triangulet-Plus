@@ -120,8 +120,14 @@ func TestWebsiteOpenerDashboardStartDoesNotDependOnDOMClick(t *testing.T) {
 			t.Fatalf("dashboard Start state handling missing %q", want)
 		}
 	}
-	if strings.Contains(capsuleOpenerScript, "if (wanted && !running) startBtn.click()") {
-		t.Fatal("dashboard Start must not depend on a synthetic DOM click")
+	if strings.Contains(capsuleOpenerScript, "startBtn.click()") || strings.Contains(capsuleOpenerScript, "stopBtn.click()") {
+		t.Fatal("dashboard Start/Stop must use the opener state transition, not synthetic DOM clicks")
+	}
+	if !strings.Contains(capsuleOpenerScript, "statusReportQueue = statusReportQueue.then") {
+		t.Fatal("opener status reports must be serialized to prevent stale heartbeat races")
+	}
+	if !strings.Contains(capsuleOpenerScript, "activeOpenController.abort()") {
+		t.Fatal("Stop must cancel an in-flight opening request where possible")
 	}
 }
 
@@ -271,5 +277,23 @@ func TestBrowserBridgeOpenerStatusHeartbeatAndExpiry(t *testing.T) {
 func TestBrowserOpenerScriptReportsStatusHeartbeat(t *testing.T) {
 	if !strings.Contains(capsuleOpenerScript, "window.setInterval(() => reportOpenerStatus(running), 1000)") {
 		t.Fatal("website opener must periodically synchronize its running state")
+	}
+}
+
+func TestBrowserBridgeWaitsForFreshStartStopHeartbeat(t *testing.T) {
+	b := &browserBridge{openerRunning: false, openerStatusAt: time.Now()}
+	after := time.Now()
+	if b.waitForOpenerState(false, after, 120*time.Millisecond) {
+		t.Fatal("pre-command stopped heartbeat must not confirm a new Stop command")
+	}
+	go func() {
+		time.Sleep(40 * time.Millisecond)
+		b.mu.Lock()
+		b.openerRunning = true
+		b.openerStatusAt = time.Now()
+		b.mu.Unlock()
+	}()
+	if !b.waitForOpenerState(true, after, time.Second) {
+		t.Fatal("fresh running heartbeat should confirm Start")
 	}
 }

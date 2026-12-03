@@ -113,7 +113,8 @@ func TestWebsiteOpenerResumeStartsBeforeDashboardRefresh(t *testing.T) {
 	}
 	s := string(source)
 	start := strings.Index(s, "func startBrowserOpenerWhenReady(")
-	end := strings.Index(s, "\nfunc setBrowserOpenerRunning(", start)
+	endOffset := strings.Index(s[start:], "\nfunc setBrowserOpenerRunning(")
+	end := start + endOffset
 	if start < 0 || end < 0 {
 		t.Fatal("website opener startup function was not found")
 	}

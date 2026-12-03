@@ -209,14 +209,27 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 			if (sessionTokenReady && renewalPending && renewalSawLogin &&
 				path !== "/logout" && path !== "/logout/" &&
 				(path !== "/login" && path !== "/login/" || !loginFormVisible)) {
-				// Clear pending only after the sign-in page was visited and a
-				// live token returned; don't clear it on the pre-logout page.
+				// A renewed token is not enough: return to the actual opener page.
+				// Keep this marker in same-origin sessionStorage across the redirect.
+				sessionSet("triPlusReturnToStats", "1");
 				sessionSet("triPlusRenewalPending", "0");
 				sessionSet("triPlusRenewalSawLogin", "0");
 				sessionSet("triPlusAutoLoginAttempts", "0");
 				sessionSet("triPlusTokenExp", tokenExp || "");
 				sessionSet("triPlusRenewAt", renewalDeadline(tokenExp));
 				renewalPending = false;
+			}
+			// The website's opener UI is mounted on /stats. Always send a
+			// successfully renewed session there before trying to resume opening.
+			if (sessionTokenReady && !renewalPending && sessionGet("triPlusReturnToStats") === "1") {
+				if (path !== "/stats" && path !== "/stats/") {
+					if (!window.__triPlusStatsRedirecting) {
+						window.__triPlusStatsRedirecting = true;
+						window.location.replace("/stats");
+					}
+					return;
+				}
+				sessionSet("triPlusReturnToStats", "0");
 			}
 			if (sessionTokenReady && !renewalPending) {
 				var savedExp = sessionGet("triPlusTokenExp") || "";

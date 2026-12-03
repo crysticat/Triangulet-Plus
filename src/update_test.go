@@ -92,6 +92,24 @@ func TestListPreviousReleases(t *testing.T) {
 	if len(got)!=1||got[0].Version!="96"||got[0].ExeURL!=srv.URL+"/download"{t.Fatalf("unexpected previous releases: %+v",got)}
 }
 
+func TestInstallSelectedReleaseDisablesAutoUpdate(t *testing.T) {
+	prog:=fakeProgram()
+	sum:=sha256.Sum256(prog)
+	srv:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.Write(prog)}))
+	defer srv.Close()
+	old:=updateStrict;updateStrict=false;defer func(){updateStrict=old}()
+	h:=newTestHub(t,newFakeSite(100));defer h.Close()
+	h.mu.Lock()
+	h.releaseOptions=[]UpdateInfo{{Version:"96",Tag:"v96",ExeURL:srv.URL+"/download",Digest:hex.EncodeToString(sum[:]),Size:int64(len(prog))}}
+	h.releaseIndex=0
+	h.mu.Unlock()
+	got:=make(chan string,1)
+	h.InstallSelectedRelease(func(p string)error{got<-p;return nil})
+	if h.cfg().AutoUpdate { t.Fatal("automatic updating remained enabled after selecting a downgrade") }
+	waitFor(t,5*time.Second,"downgrade installer handoff",func()bool{return len(got)==1})
+	if b,err:=os.ReadFile(<-got);err!=nil||len(b)!=len(prog){t.Fatal("downgrade installer did not receive the verified release")}
+}
+
 func TestAllowedUpdateHost(t *testing.T) {
 	for _, host := range []string{
 		"https://github.com/crysticatt/Triangulet-Plus/releases/download/v61/TrianguletPlus-v61.exe",

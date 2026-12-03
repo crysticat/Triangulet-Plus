@@ -50,7 +50,7 @@ jobs:
       - name: Run website bridge and opener tests
         working-directory: src
         timeout-minutes: 2
-        run: go test -run 'Test(InstallerUpdateHelperWaitsForAppThenRunsSetup|PerformanceGuideCopyContent|BuiltInThemesAreExactlyFive|Browser|Webhook|UpdateNotesFormatting|Credential|Credentials|WebsiteOpenerDelayConfig|WebsiteOpenerApplies|Discord|SaveWebsite|PublishedReleaseAssetMatchesUpdater|AllowedUpdateHost|ListPreviousReleases|WindowsUpdateHelper|QuoteWindowsArg)' ./...
+        run: go test -run 'Test(InstallerUpdateHelperWaitsForAppThenRunsSetup|PerformanceGuideCopyContent|BuiltInThemesAreExactlyFive|Browser|Webhook|UpdateNotesFormatting|Credential|Credentials|WebsiteOpenerDelayConfig|WebsiteOpenerApplies|Discord|SaveWebsite|PublishedReleaseAssetMatchesUpdater|AllowedUpdateHost|ListPreviousReleases|InstallSelectedReleaseDisablesAutoUpdate|WindowsUpdateHelper|QuoteWindowsArg)' ./...
       - name: Build portable Windows x64 executable
         working-directory: src
         shell: pwsh

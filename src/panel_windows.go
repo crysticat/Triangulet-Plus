@@ -529,18 +529,21 @@ func pixelAt(x, y int) Col {
 	return Col{canvas.Pix[i], canvas.Pix[i+1], canvas.Pix[i+2], 255}
 }
 
-func drawTexts(f *Frame) {
-	pSetBkMode.Call(backDC, 1) // TRANSPARENT
+func drawTexts(dc uintptr, f *Frame) {
+	if dc == 0 || f == nil {
+		return
+	}
+	pSetBkMode.Call(dc, 1) // TRANSPARENT
 	for _, t := range f.Texts {
 		if t.S == "" || t.R.W <= 0 || t.Col.A == 0 {
 			continue
 		}
-		pSelectObject.Call(backDC, fontFor(maxi(sl(t.Size), 6), t.Bold))
+		pSelectObject.Call(dc, fontFor(maxi(sl(t.Size), 6), t.Bold))
 		col := t.Col
 		if col.A < 255 { // fade towards what is behind the text
 			col = lerpCol(pixelAt(t.R.X+2, t.R.Y+t.R.H/2), Col{col.R, col.G, col.B, 255}, float64(col.A)/255)
 		}
-		pSetTextColor.Call(backDC, uintptr(col.R)|uintptr(col.G)<<8|uintptr(col.B)<<16)
+		pSetTextColor.Call(dc, uintptr(col.R)|uintptr(col.G)<<8|uintptr(col.B)<<16)
 		flags := uintptr(0x4 | 0x20 | 0x8000) // VCENTER | SINGLELINE | END_ELLIPSIS
 		switch t.Align {
 		case 1:
@@ -551,15 +554,15 @@ func drawTexts(f *Frame) {
 		r := sceneRect(t.R)
 		clipped := !t.Clip.Empty()
 		if clipped {
-			pSaveDC.Call(backDC)
+			pSaveDC.Call(dc)
 			cr := sceneRect(t.Clip)
-			pIntersectClip.Call(backDC, uintptr(cr.Left), uintptr(cr.Top), uintptr(cr.Right), uintptr(cr.Bottom))
+			pIntersectClip.Call(dc, uintptr(cr.Left), uintptr(cr.Top), uintptr(cr.Right), uintptr(cr.Bottom))
 		}
 		p := utf16Ptr(t.S)
-		pDrawText.Call(backDC, uintptr(unsafe.Pointer(p)), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags)
+		pDrawText.Call(dc, uintptr(unsafe.Pointer(p)), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags)
 		runtime.KeepAlive(p)
 		if clipped {
-			pRestoreDC.Call(backDC, ^uintptr(0))
+			pRestoreDC.Call(dc, ^uintptr(0))
 		}
 	}
 }
@@ -591,7 +594,8 @@ func render() {
 	pSetStretchMode.Call(backDC, 4)                                 // HALFTONE: smooth scaling
 	pStretchBlt.Call(backDC, uintptr(viewX), uintptr(viewY), uintptr(sl(winW)), uintptr(sl(winH)),
 		memDC, 0, 0, winW, winH, 0x00CC0020)
-	drawTexts(&f)
+	// Text is drawn in WM_PAINT onto the live window DC, not cached in the
+	// resizable back buffer. Windows can discard/recreate that buffer on restore.
 	placeEdits(&f)
 	pInvalidateRect.Call(panelHwnd, 0, 0)
 }
@@ -1108,6 +1112,9 @@ func panelWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		hdc, _, _ := pBeginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
 		if backDC != 0 {
 			pBitBlt.Call(hdc, 0, 0, uintptr(backW), uintptr(backH), backDC, 0, 0, 0x00CC0020) // SRCCOPY
+			// Always render labels after the cached background. This avoids
+			// blank text after minimize/restore, resize, or DWM surface loss.
+			drawTexts(hdc, &lastFrame)
 		}
 		pEndPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
 		return 0

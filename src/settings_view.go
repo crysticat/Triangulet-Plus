@@ -35,60 +35,49 @@ func (p *painter) viewSettings(r Rect) {
 	hw := (w - 8) / 2
 	p.toggle("updcheck", Rect{x, r.Y + 116, hw, 26}, "Look for updates", !s.NoUpdateCheck)
 	p.toggle("autoupd", Rect{x + hw + 8, r.Y + 116, hw, 26}, "Install by itself (when hidden)", s.AutoUpdate)
-
-	// security
-	row(154, "PASSWORD")
-	p.toggle("hourly", Rect{x + w - 190, r.Y + 148, 190, 20}, "Hourly summary", s.HourlySummary)
-	if s.Protected {
-		soft(172, "Saved passwords are encrypted for this PC, so a copied config.json is useless elsewhere.", colGood)
-	} else {
-		soft(172, "Saved passwords are kept as plain text in config.json on this system. Keep that file private.", colWarn)
-	}
-
-	// phone alerts
-	row(200, "PHONE ALERTS (ntfy)")
-	soft(218, "Install the ntfy app, subscribe to your topic, and rare pulls and warnings arrive on your phone.", colMuted)
-	tf := Rect{x, r.Y + 238, 200, 28}
+	row(148, "PREVIOUS VERSIONS")
+	p.text(Rect{x, r.Y + 166, 150, 22}, s.ReleaseNote, 10, false, colMuted, 0)
+	loadLabel := "Load versions"
+	if s.ReleaseBusy { loadLabel = "Loading..." }
+	p.button("releases", Rect{x + 156, r.Y + 162, 112, 26}, loadLabel, colCard, 1, 10)
+	p.button("releaseprev", Rect{x + 276, r.Y + 162, 28, 26}, "<", colCard, 1, 12)
+	versionLabel := "—"
+	if s.ReleaseVersion != "" { versionLabel = "v" + s.ReleaseVersion }
+	p.text(Rect{x + 308, r.Y + 162, 74, 26}, versionLabel, 11, true, colText, 1)
+	p.button("releasenext", Rect{x + 386, r.Y + 162, 28, 26}, ">", colCard, 1, 12)
+	p.button("releaseinstall", Rect{x + 420, r.Y + 162, 94, 26}, "Install", colAccent, 0, 11)
+	row(194, "PASSWORD")
+	p.toggle("hourly", Rect{x + w - 190, r.Y + 188, 190, 20}, "Hourly summary", s.HourlySummary)
+	if s.Protected { soft(212, "Saved passwords are encrypted for this PC, so a copied config.json is useless elsewhere.", colGood) } else { soft(212, "Saved passwords are kept as plain text in config.json on this system. Keep that file private.", colWarn) }
+	row(240, "PHONE ALERTS (ntfy)")
+	soft(258, "Install the ntfy app, subscribe to your topic, and rare pulls and warnings arrive on your phone.", colMuted)
+	tf := Rect{x, r.Y + 278, 200, 28}
 	p.field(tf, "ntfy")
 	p.f.Edits["ntfy"] = Rect{tf.X + 9, tf.Y + 6, tf.W - 18, 16}
-	p.button("ntfyrand", Rect{tf.X + 208, r.Y + 238, 64, 28}, "Random", colCard, 1, 11)
-	p.button("ntfytest", Rect{tf.X + 280, r.Y + 238, 52, 28}, "Test", colCard, 1, 11)
-	p.toggle("ntfyon", Rect{tf.X + 340, r.Y + 238, w - 340, 28}, "Send to phone", s.NtfyOn)
-
-	// Website session / saved-login test
-	row(268, "WEBSITE SESSION")
-	soft(286, "Test the saved login by visiting logout and signing in again.", colMuted)
-	p.button("testrelogin", Rect{x, r.Y + 306, 150, 28}, "Test relogin", colAccent, 0, 11)
-
-	// backup
-	row(342, "BACKUP")
-	soft(360, "Saves your settings, logins and History in one encrypted file (Desktop). Import reads the newest one.", colMuted)
-	bf := Rect{x, r.Y + 380, 200, 28}
+	p.button("ntfyrand", Rect{tf.X + 208, r.Y + 278, 64, 28}, "Random", colCard, 1, 11)
+	p.button("ntfytest", Rect{tf.X + 280, r.Y + 278, 52, 28}, "Test", colCard, 1, 11)
+	p.toggle("ntfyon", Rect{tf.X + 340, r.Y + 278, w - 340, 28}, "Send to phone", s.NtfyOn)
+	row(308, "WEBSITE SESSION")
+	soft(326, "Test the saved login by visiting logout and signing in again.", colMuted)
+	p.button("testrelogin", Rect{x, r.Y + 346, 150, 28}, "Test relogin", colAccent, 0, 11)
+	row(382, "BACKUP")
+	soft(400, "Saves your settings, logins and History in one encrypted file (Desktop). Import reads the newest one.", colMuted)
+	bf := Rect{x, r.Y + 420, 200, 28}
 	p.field(bf, "bpass")
 	p.f.Edits["bpass"] = Rect{bf.X + 9, bf.Y + 6, bf.W - 18, 16}
-	p.button("bexport", Rect{bf.X + 208, r.Y + 380, 64, 28}, "Export", colAccent, 0, 12)
-	p.button("bimport", Rect{bf.X + 280, r.Y + 380, 64, 28}, "Import", colCard, 1, 12)
-	p.button("exportdebug", Rect{bf.X + 352, r.Y + 380, w - 352, 28}, "Export debug log", colCard, 1, 11)
-
-	// downtime
-	row(412, "DOWNTIME (paused hours, every day)")
-	df := Rect{x, r.Y + 430, 300, 26}
+	p.button("bexport", Rect{bf.X + 208, r.Y + 420, 64, 28}, "Export", colAccent, 0, 12)
+	p.button("bimport", Rect{bf.X + 280, r.Y + 420, 64, 28}, "Import", colCard, 1, 12)
+	p.button("exportdebug", Rect{bf.X + 352, r.Y + 420, w - 352, 28}, "Export debug log", colCard, 1, 11)
+	row(452, "DOWNTIME / PERFORMANCE")
+	df := Rect{x, r.Y + 470, 300, 26}
 	p.field(df, "down")
 	p.f.Edits["down"] = Rect{df.X + 9, df.Y + 5, df.W - 18, 16}
 	dn := "e.g. 3:20pm-4pm, 2am-2:30am"
-	if s.Down {
-		dn = "Paused now, resumes at " + s.DownEnd
-	}
-	p.text(Rect{x + 308, r.Y + 430, w - 308, 26}, dn, 10, false, colDim, 0)
-
-	// Copyable performance checklist and browser Network measurement guide.
-	row(448, "PERFORMANCE GUIDE")
+	if s.Down { dn = "Paused now, resumes at " + s.DownEnd }
+	p.text(Rect{x + 308, r.Y + 470, w - 308, 26}, dn, 10, false, colDim, 0)
 	guideW := (w - 8) / 2
-	p.button("copyperf", Rect{x, r.Y + 466, guideW, 28}, "Copy steps 1-5", colCard, 1, 11)
-	p.button("copystages", Rect{x + guideW + 8, r.Y + 466, guideW, 28}, "Copy F12 measurement guide", colCard, 1, 10)
-
-	if m := strings.TrimSpace(st.SetMsg); m != "" {
-		p.text(Rect{x, r.Y + 498, w, 16}, m, 11, false, colText, 0)
-	}
+	p.button("copyperf", Rect{x, r.Y + 500, guideW, 24}, "Copy steps 1-5", colCard, 1, 10)
+	p.button("copystages", Rect{x + guideW + 8, r.Y + 500, guideW, 24}, "Copy F12 guide", colCard, 1, 10)
+	if m := strings.TrimSpace(st.SetMsg); m != "" { p.text(Rect{x, r.Y + 526, w, 16}, m, 10, false, colText, 0) }
 }
 

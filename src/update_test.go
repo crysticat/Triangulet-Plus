@@ -73,6 +73,25 @@ func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
 	}
 }
 
+func TestListPreviousReleases(t *testing.T) {
+	prog:=fakeProgram();sum:=sha256.Sum256(prog);digest:="sha256:"+hex.EncodeToString(sum[:])
+	var srv *httptest.Server
+	srv=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path!="/repos/test/repo/releases"{http.NotFound(w,r);return}
+		json.NewEncoder(w).Encode([]map[string]any{
+			{"tag_name":"v96","assets":[]map[string]any{{"name":assetFor(),"browser_download_url":srv.URL+"/download","size":len(prog),"digest":digest}}},
+			{"tag_name":"v97","assets":[]map[string]any{{"name":assetFor(),"browser_download_url":srv.URL+"/download","size":len(prog),"digest":digest}}},
+			{"tag_name":"v95","assets":[]map[string]any{{"name":"notes.txt","browser_download_url":srv.URL+"/notes","size":10}}},
+			{"tag_name":"v94","draft":true,"assets":[]map[string]any{{"name":assetFor(),"browser_download_url":srv.URL+"/download","size":len(prog),"digest":digest}}},
+		})
+	}))
+	defer srv.Close();old:=updateAPI;updateAPI=srv.URL;defer func(){updateAPI=old}()
+	h:=newTestHub(t,newFakeSite(100));defer h.Close()
+	h.primary.mu.Lock();h.primary.cfg.UpdateRepo="test/repo";h.primary.mu.Unlock()
+	got,err:=h.primary.ListPreviousReleases();if err!=nil{t.Fatal(err)}
+	if len(got)!=1||got[0].Version!="96"||got[0].ExeURL!=srv.URL+"/download"{t.Fatalf("unexpected previous releases: %+v",got)}
+}
+
 func TestAllowedUpdateHost(t *testing.T) {
 	for _, host := range []string{
 		"https://github.com/crysticatt/Triangulet-Plus/releases/download/v61/TrianguletPlus-v61.exe",

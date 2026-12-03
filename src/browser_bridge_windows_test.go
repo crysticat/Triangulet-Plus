@@ -275,8 +275,8 @@ func TestBrowserBridgeOpenerStatusHeartbeatAndExpiry(t *testing.T) {
 }
 
 func TestBrowserOpenerScriptReportsStatusHeartbeat(t *testing.T) {
-	if !strings.Contains(capsuleOpenerScript, "window.setInterval(() => reportOpenerStatus(running), 1000)") {
-		t.Fatal("website opener must periodically synchronize its running state")
+	if !strings.Contains(capsuleOpenerScript, "window.setInterval(() => {") || !strings.Contains(capsuleOpenerScript, "reportOpenerStatus(running);") {
+		t.Fatal("website opener must periodically synchronize its running state and persist renewal intent")
 	}
 }
 

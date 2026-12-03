@@ -374,7 +374,7 @@ func (h *Hub) MovePreviousRelease(delta int) {
 	h.mu.Lock();defer h.mu.Unlock();if len(h.releaseOptions)==0{return};h.releaseIndex=(h.releaseIndex+delta)%len(h.releaseOptions);if h.releaseIndex<0{h.releaseIndex+=len(h.releaseOptions)}
 }
 func (h *Hub) InstallSelectedRelease(apply func(string) error) {
-	h.mu.Lock();if h.releaseBusy||len(h.releaseOptions)==0||h.releaseIndex<0||h.releaseIndex>=len(h.releaseOptions){h.mu.Unlock();return};info:=h.releaseOptions[h.releaseIndex];h.upd=&info;h.mu.Unlock();h.InstallUpdate(apply)
+	h.mu.Lock();if h.releaseBusy||len(h.releaseOptions)==0||h.releaseIndex<0||h.releaseIndex>=len(h.releaseOptions){h.mu.Unlock();return};info:=h.releaseOptions[h.releaseIndex];h.upd=&info;h.mu.Unlock();h.SetAutoUpdate(false);h.InstallUpdate(apply)
 }
 
 // DismissWhatsNew hides the release notes shown after an update.

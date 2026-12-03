@@ -1,13 +1,6 @@
 name: Build and publish Triangulet Plus v88
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "README.md"
-      - "docs/release-notes-v88.md"
-      - ".github/workflows/v88-release.yml"
   workflow_dispatch:
 
 permissions:

@@ -95,7 +95,7 @@ func TestBrowserLoginAutofillDetectsLoginFormOnAnyTrianguletPath(t *testing.T) {
 			`submitPassword.dispatchEvent(new Event("change", { bubbles: true }));`,
 			`submitPassword.blur();`,
 			`submit.click();`,
-			`}, 180);`,
+			`}, loginActionDelayMs);`,
 				`window.location.origin === "https://tri.pengpowers.xyz"`,
 		} {
 		if !strings.Contains(s, want) {

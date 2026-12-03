@@ -67,6 +67,10 @@ type Hub struct {
 	applyUpd  func(newExe string) error // swaps the program and restarts (set by main)
 	updTried  time.Time
 	bootAt    time.Time
+	releaseOptions []UpdateInfo
+	releaseIndex int
+	releaseBusy bool
+	releaseNote string
 
 	hist      []HistBucket
 	histMu    sync.Mutex
@@ -638,6 +642,8 @@ func (h *Hub) Snapshot() Snapshot {
 		s.UpdateVer, s.UpdateNotes = h.upd.Version, h.upd.Notes
 	}
 	s.UpdateBusy, s.UpdateMsg, s.UpdateNote = h.updBusy, h.updMsg, h.updNote
+	s.ReleaseCount,s.ReleaseBusy,s.ReleaseNote=len(h.releaseOptions),h.releaseBusy,h.releaseNote
+	if len(h.releaseOptions)>0&&h.releaseIndex>=0&&h.releaseIndex<len(h.releaseOptions){s.ReleaseVersion=h.releaseOptions[h.releaseIndex].Version}
 	s.AutoUpdate = cfg.AutoUpdate
 	s.Theme, s.NtfyOn, s.NtfyTopic, s.NoUpdateCheck = normTheme(cfg.Theme), cfg.NtfyOn, cfg.NtfyTopic, cfg.NoUpdateCheck
 	s.CustomThemes = append([]CustomTheme(nil), cfg.CustomThemes...)

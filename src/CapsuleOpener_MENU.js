@@ -56,6 +56,7 @@
     let opened = 0;
     let running = false;
     let inFlight = false;
+    let activeOpenController = null;
     // Preserve the opener's prior running state across the website's logout/login renewal.
     let resumeAfterRenewal = false;
     try { resumeAfterRenewal = sessionStorage.getItem('triPlusResumeOpeningAfterLogin') === '1'; } catch (_) {}
@@ -228,6 +229,10 @@
 
     closeBtn.addEventListener('click', () => {
         running = false;
+        if (activeOpenController) {
+            try { activeOpenController.abort(); } catch (_) {}
+            activeOpenController = null;
+        }
         resumeAfterRenewal = false;
         try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}
         reportOpenerStatus(false);
@@ -242,13 +247,18 @@
         logs.scrollTop = logs.scrollHeight;
     }
 
+    let statusReportQueue = Promise.resolve();
     function reportOpenerStatus(on) {
-        try {
-            const result = window.bridgeOpenerStatus && window.bridgeOpenerStatus(!!on);
-            if (result && typeof result.catch === 'function') result.catch(console.error);
-        } catch (err) {
+        const desired = !!on;
+        statusReportQueue = statusReportQueue.then(() => {
+            // Drop an older queued status if a newer Start/Stop changed state.
+            if (desired !== running) return;
+            if (typeof window.bridgeOpenerStatus !== 'function') return;
+            return window.bridgeOpenerStatus(desired);
+        }).catch(err => {
             console.warn('Could not report opener status to Triangulet Plus', err);
-        }
+        });
+        return statusReportQueue;
     }
 
     // Keep the desktop dashboard synchronized even if one status message is delayed.
@@ -395,11 +405,14 @@
         if (!selectedPack) return addLogLine('No pack selected.', 'error');
         if (inFlight) return;
         inFlight = true;
+        const controller = new AbortController();
+        activeOpenController = controller;
         try {
             const res = await websiteRequest(API_OPEN, {
                 method: 'POST',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-                body: JSON.stringify({ capsule: selectedPack })
+                body: JSON.stringify({ capsule: selectedPack }),
+                signal: controller.signal
             });
             if (!res.ok) throw new Error('Open failed: ' + res.status);
             const response = await res.json();
@@ -422,9 +435,14 @@
                 console.log(response);
             }
         } catch (err) {
-            if (!renewalPending) addLogLine('Open error: ' + err.message, 'error');
-            console.error(err);
+            if (err && err.name === 'AbortError') {
+                // Stop cancels the outstanding browser request where possible.
+            } else if (!renewalPending) {
+                addLogLine('Open error: ' + err.message, 'error');
+                console.error(err);
+            }
         } finally {
+            if (activeOpenController === controller) activeOpenController = null;
             inFlight = false;
         }
     }
@@ -459,6 +477,10 @@
             return true;
         }
         running = false;
+        if (activeOpenController) {
+            try { activeOpenController.abort(); } catch (_) {}
+            activeOpenController = null;
+        }
         reportOpenerStatus(false);
         startBtn.disabled = false;
         stopBtn.disabled = true;
@@ -492,28 +514,10 @@
         return running === wanted;
     }
     window.__triPlusSetRunning = function(on) {
-        const wanted = !!on;
-        appRequestedRunning = wanted;
+        appRequestedRunning = !!on;
         if (!appControlsReady) return false;
-        if (wanted && !selectedPack) {
-            if (packSelect.options.length > 1) {
-                packSelect.selectedIndex = 1;
-                packSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            if (!selectedPack) return false;
-        }
-        if (wanted && !running) {
-            if (startBtn.disabled) return false;
-            startBtn.click();
-        } else if (!wanted && running) {
-            if (stopBtn.disabled) return false;
-            stopBtn.click();
-        }
-        if (running === wanted) {
-            appRequestedRunning = null;
-            return true;
-        }
-        return false;
+        const applied = applyAppRunningRequest();
+        return applied && running === !!on;
     };
     appControlsReady = true;
     if (resumeAfterRenewal) {

@@ -18,6 +18,10 @@
 > [!WARNING]
 > **unofficial.** this is a fan-made app and has nothing to do with triangulet or its owner. it acts as your account, so opening a lot, very fast, can get an account limited or banned. use it at your own risk.
 
+## 🧭 new here? start with howitworks.md
+
+[**`docs/howitworks.md`**](docs/howitworks.md) explains the whole project in plain words: what the app is, how every part works, the story of each version, how a release is built from nothing, and the rules to follow. it's written so someone with only this repo can rebuild a release from scratch. read it first if you want to work on the code.
+
 ## ✨ highlights
 
 - 🌐 **the real site, in a window.** the app shows the actual triangulet website, runs the capsule opener inside it, and puts a dashboard on top.
@@ -142,7 +146,7 @@ the windows browser uses [go-webview](https://github.com/moxcomic/go-webview). e
 | [`src/`](src) | the app: opener engine, dashboard, windows ui, mac dashboard, updater |
 | [`src/CapsuleOpener_MENU.js`](src/CapsuleOpener_MENU.js) | the opener script that runs inside the website page |
 | [`src/installer/`](src/installer) | the windows installer |
-| [`docs/`](docs) | release notes for every version and the discord relay worker |
+| [`docs/`](docs) | release notes for every version, [`continue.md`](docs/continue.md) (the full project guide) and the discord relay worker |
 | [`signing/`](signing) | notes and scripts for code signing |
 | [`.github/workflows/`](.github/workflows) | the release workflow |
 

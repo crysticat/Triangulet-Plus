@@ -1,116 +1,169 @@
-# triangulet plus
+<div align="center">
 
-An unofficial desktop companion for legacy Triangulet. It brings capsule controls, collection tracking, and your opening history into one place, while keeping the Triangulet website at the center of the experience.
+# 🔺 triangulet plus
 
-[**Download the latest release**](../../releases/latest) · [Open Triangulet](https://tri.pengpowers.xyz)
+**a tray app for [legacy triangulet](https://tri.pengpowers.xyz) that opens capsules for you, signs back in by itself, and keeps track of what you pull.**
 
-## what you get
+![windows](https://img.shields.io/badge/windows-10%20%7C%2011-0078d4?logo=windows&logoColor=white)
+![mac](https://img.shields.io/badge/mac-apple%20silicon%20%7C%20intel-555555?logo=apple&logoColor=white)
+![go](https://img.shields.io/badge/built%20with-go-00add8?logo=go&logoColor=white)
+![license](https://img.shields.io/badge/license-mit-green)
 
-| system | file | what it is |
+**[download](#-download)** · **[features](#-features)** · **[how it works](#-how-it-works)** · **[settings](#-settings)** · **[build from source](#-build-from-source)** · **[credits](#-credits)**
+
+</div>
+
+---
+
+> [!WARNING]
+> **unofficial.** this is a fan-made app and has nothing to do with triangulet or its owner. it acts as your account, so opening a lot, very fast, can get an account limited or banned. use it at your own risk.
+
+## ✨ highlights
+
+- 🌐 **the real site, in a window.** the app shows the actual triangulet website, runs the capsule opener inside it, and puts a dashboard on top.
+- 🫥 **lives in the tray.** close the window and it keeps going. click the tray icon to bring it back.
+- 🔑 **signs itself back in.** the site's login runs out after about an hour. the app signs out and in again and keeps opening.
+- 📊 **knows what you have.** your collection, odds, luck, history and auction in one place.
+- 🔄 **updates itself.** checks github, verifies the download, installs and restarts. you can also go back to an older version.
+
+## 🖼️ screenshots
+
+<div align="center">
+
+<a href="docs/web-trians.png"><img src="docs/web-trians.png" width="720" alt="the trians tab"></a>
+
+**the trians tab: what you own, what's missing, and how far along you are**
+
+</div>
+
+## 🧩 features
+
+| | feature | what it does |
 |---|---|---|
-| windows 10 or 11 | `TrianguletPlus-Setup-v96.exe` | installer with start menu and desktop shortcuts |
-| windows | `TrianguletPlus-v96.exe` | portable version; no install needed |
-| windows | `TrianguletOpener-v96.exe` | compatibility copy of the portable app |
-| windows | `TrianguletPlus-Windows-v96.zip` | portable app, installer, and release notes |
-| mac | `TrianguletPlus-mac-v96.zip` | app bundles for intel and apple silicon |
-- **Collection dashboard** — browse your trians, stats, opening history, and logs.
-- **Capsule controls** — choose a target or let the app pick one based on your goals.
-- **Hunt tools** — check mystical odds, luck, and estimated time to your next goal.
-- **Wishlist** — keep track of the trians you want and target their capsules.
-- **Auction tools** — access the auction section using your signed-in website session.
-- **Background support** — keep the app running in the tray and bring the website window back when you need it.
+| ✅ | **trians** | your whole collection with owned and missing, a progress bar and search |
+| ✅ | **stats** | pulls per minute, rarity bars, packs since your last mystical |
+| ✅ | **hunt** | the capsules with the best mystical odds right now |
+| ✅ | **modes** | fixed, next, hunt, least (the trian you own the fewest of) and wish (your wishlist only) |
+| ✅ | **log** | chroma, mystical and unique pulls |
+| ✅ | **history** | capsules per hour or day, and your coins over time |
+| ✅ | **auction** | put trians up for sale |
+| ✅ | **luck** | how long a full collection should take, how lucky you've been, and a copy support report button |
+| ✅ | **wishlist** | star the trians you want |
+| ✅ | **themes** | red, green, blue, dark and white |
+| ✅ | **discord activity** | shows "opening capsules" and your total on your discord profile |
+| ✅ | **discord mystical alerts** | a message in a channel for every mystical, through a small cloudflare worker |
+| ✅ | **updates and downgrades** | sha-256 checked installs, and a picker for older versions |
+| 🧪 | **auto sign-in and renewal** | fills the real login page for you and signs back in every ~59 minutes. [^live] |
+| 🧪 | **start / stop from the dashboard** | the dashboard controls the opener inside the website window. [^live] |
+| 🍎 | **mac** | the older app: a dashboard in your browser. no website window yet |
 
-## downloads
+**legend:** ✅ working · 🧪 built and tested by the build, but still being checked on real machines · 🍎 mac only
 
-Choose from five built-in app themes in Settings: red, green, blue, dark, and white. The former light theme is now named white; older settings are migrated automatically.
+[^live]: the build can't open the real site or click through a real window, so these are the parts to report if something looks off.
 
-v78 keeps the signed-in Triangulet website window hidden on startup and offers five themes: red, green, blue, dark, and white and prevents duplicate embedded website windows. Use the website button in the dashboard or tray to show the existing window. Website session renewal is scheduled before token expiry and survives page navigation. Renewal now waits one second before logout, one second before redirecting to login, and one second between username/password/sign-in actions. v96 persists the opener's running intent during active heartbeats and restores it through scheduled and session-error relogins; explicit Stop clears that resume marker. If the site rejects a session (401/403), the opener starts the saved-login flow; Cloudflare checks still require manual completion.
-Get the newest version from the [releases page](../../releases/latest).
+## 📥 download
 
-| platform | download |
-| --- | --- |
-| Windows 10/11 | Installer or portable .exe |
-| macOS — Intel | Included in the macOS app bundle |
-| macOS — Apple Silicon | Included in the macOS app bundle |
+1. open the [latest release](../../releases/latest).
+2. download the file for your system:
 
-The macOS ZIP contains both app bundles. Separate Mac updater binaries may also appear in a release; most users should download the ZIP.
+   | system | file | what it is |
+   |---|---|---|
+   | windows 10/11 | `trianguletplus-setup-vnn.exe` | the installer. no admin needed, keeps your settings on update. |
+   | windows | `trianguletplus-vnn.exe` | portable. run it from any folder. |
+   | windows | `trianguletplus-windows-vnn.zip` | both of the above plus the release notes. |
+   | mac | `trianguletplus-mac-vnn.zip` | apple silicon and intel apps plus an install script. |
 
-Windows uses Microsoft Edge WebView2. It is already installed on most Windows 10 and 11 computers.
+3. run it. windows may say **unknown publisher** because the app isn't code-signed: choose **more info**, then **run anyway**. on a mac, right-click the install script and choose **open** the first time.
 
-## getting started on Windows
+**requirements:** windows needs the **microsoft edge webview2 runtime**. windows 11 and up-to-date windows 10 already have it. if the app says it can't start the browser, install it from microsoft and try again.
 
-1. Download and install Triangulet Plus, or use the portable executable.
-2. Open the app and enter your Triangulet username and password in the website sign-in section.
-3. Select **save login** to store your details locally.
-4. Open the website window. Triangulet Plus fills the real Triangulet sign-in form for you.
-5. Complete any Cloudflare check yourself if one appears.
+## 🚀 how it works
 
-**auto open** is enabled by default. after the website session signs in, the app loads your capsule list and inventory, applies the dashboard's current mode and capsule target, then starts website opener. Turn **auto open** off in the dashboard to sign in without starting openings. The separate **run at startup** setting controls whether the app itself launches when Windows starts.
-Saved Windows credentials are protected with Windows DPAPI. The sign-in helper is restricted to the Triangulet website and fills its normal login form; it does not use a separate password-submission service.
+1. open the app. it shows the triangulet website in its own window.
+2. sign in there and finish the cloudflare check if the site shows one. you do this yourself, like in any browser.
+3. the app runs the capsule opener inside the signed-in page, and the dashboard shows what's happening.
+4. close the window and it hides to the tray. use **exit** in the tray menu to really quit.
 
-## opening capsules
+you can type your username and password into the dashboard so the app signs in for you. they're saved on your pc and protected with windows dpapi, and the app only ever types them into the real triangulet login page. **test relogin** in settings runs the whole sign-out and sign-in once so you can watch it work.
 
-On Windows, the signed-in Triangulet website handles capsule openings. Triangulet Plus reads the session and opening results to keep the dashboard's collection and stats up to date.
+> [!NOTE]
+> **no cloudflare bypass.** the app never solves or hides the site's check. if the site wants one, do it in the website window. if the site blocks the app anyway, that's the site's choice.
 
-The capsule modes are:
+## ⚙️ settings
 
-- **fixed** uses the capsule you select in the dashboard.
-- **next** advances to the next capsule after a mystical.
-- **hunt** chooses capsules using the app's mystical-odds ranking.
-- **least** targets the trian you own the fewest of, then selects that trian's capsule. for example, when the least-owned target belongs to Space, website opener switches to Space.
-- **wish** does the same for trians on your wishlist.
+| setting | what it does |
+|---|---|
+| **auto open** | start opening as soon as you're signed in (on by default) |
+| **delay** | the pause between opens, in milliseconds. browser timers are loose, so a tiny number like 0.01 means "as fast as the browser lets me", not an exact speed |
+| **themes** | red, green, blue, dark, white |
+| **discord** | activity status needs the discord desktop app. mystical alerts use [`docs/cloudflare-discord-relay-v75.js`](docs/cloudflare-discord-relay-v75.js). keep your webhook url in the worker's secret named `DISCORD_WEBHOOK_URL`, never in the app |
+| **updates** | checks this repo's releases, downloads the installer, checks it against github's sha-256, then installs and restarts. you can turn it off |
+| **previous versions** | pick an older release and install it. this turns automatic updating off so the app doesn't jump straight back. turn it on again in settings |
+| **export debug log / copy support report** | for bug reports. secrets are left out, but read them before you share |
 
-the website opener delay is customizable in the dashboard and syncs to the live website opener. The default is **0.01 ms**. This is a requested timer value, not a guaranteed real-world interval: browsers may round timer delays and clamp repeated timers, while network response time also affects how quickly capsules can open.
+## 🍎 mac
 
-successful website opener pulls are synced back into the app's stats, history, luck, and wishlist calculations. the dashboard's mystical goal also stops website opener. the auction page submits through the same signed-in website session.
-- **Fixed** — keep opening the capsule you selected.
-- **Next** — move to the next capsule after a mystical.
-- **Hunt** — choose capsules using their mystical odds.
-- **Least** — target the trian you own the fewest of, then use its capsule.
-- **Wish** — target trians on your wishlist.
+the mac build is the older app: no window of its own, it runs in the background and shows a dashboard in your browser. the website window and the website opener are **windows only** for now, so on a mac the site's cloudflare check can still block the app.
 
-**Auto open** can start opening once the website session is ready. The separate **run at startup** setting controls whether the app launches when you sign in to your computer.
+## 🗂️ files and privacy
 
-The configured opener timer is **0.01 ms**. That is a timer setting, not a guaranteed real-world opening rate. Browser scheduling, site responses, and network speed all affect the actual pace.
+everything lives in `%appdata%\trianguletopener` (the old name is kept so updates carry your settings over): `config.json`, logs and history. the app only talks to the triangulet site, github (for updates), and discord if you turn that on.
 
-Closing the Windows website window hides it; Triangulet Plus stays available in the system tray. Use the app or tray menu to bring the window back. The app also prevents a second copy from starting when one is already running.
+## 🛠️ build from source
 
-## macOS
+releases are built by github actions, so you don't need to build to get an update.
 
-The macOS release includes separate builds for Intel and Apple Silicon. Its dashboard and opener integration are different from the Windows embedded-website flow; the Windows website sign-in helper is Windows-only.
+**prerequisites**
 
-To install:
+| tool | version | why |
+|---|---|---|
+| [go](https://go.dev/dl/) | 1.22 or newer | the whole app |
+| python + pillow | any recent | makes the icon resource |
+| titan one font | `src/assets/TitanOne.ttf` | the ui font (the workflow downloads it) |
+| node | optional | runs the opener-loop test |
 
-1. Download and unzip the macOS ZIP from the latest release.
-2. Run install.command. It copies the matching app to /Applications.
-3. Open Triangulet Plus from Applications.
+**build**
 
-The app is not notarized, so macOS may block the first launch. When that happens, Control-click the app, choose **Open**, and confirm.
+```sh
+cd src
+python tools/genres.py 98
+go build -trimpath -ldflags="-s -w -H=windowsgui" -o trianguletplus.exe .
+go test .
+```
 
-## privacy and troubleshooting
+**how releases happen:** one workflow, [`.github/workflows/release.yml`](.github/workflows/release.yml), reads the version from `src/scene.go`. when a push to `main` has a new version and a matching `docs/release-notes-vnn.md`, it runs the tests, builds the windows installer and portable exe and the mac apps, and publishes the release. if that version's release already exists it does nothing.
 
-Settings, logs, and other app data are stored locally on your computer. On Windows, saved sign-in details are protected with DPAPI. Diagnostic logs may include account names or usage details, so check them before sharing.
+the windows browser uses [go-webview](https://github.com/moxcomic/go-webview). everything else is the go standard library.
 
-Cloudflare verification is always manual. Triangulet Plus does not bypass website checks, and sign-in or opening behavior can be affected by changes or downtime on the Triangulet site.
+## 📁 project layout
 
-## building from source
+| path | what's in it |
+|---|---|
+| [`src/`](src) | the app: opener engine, dashboard, windows ui, mac dashboard, updater |
+| [`src/CapsuleOpener_MENU.js`](src/CapsuleOpener_MENU.js) | the opener script that runs inside the website page |
+| [`src/installer/`](src/installer) | the windows installer |
+| [`docs/`](docs) | release notes for every version and the discord relay worker |
+| [`signing/`](signing) | notes and scripts for code signing |
+| [`.github/workflows/`](.github/workflows) | the release workflow |
 
-You need Go 1.22 or newer.
+## 🤝 contributing
 
-    cd src
-    go test ./...
-    go build -trimpath -o triangulet-plus .
+found a bug? open an issue and attach the **support report** from the luck tab (read it first and remove anything private). pull requests are welcome: run `go test .` before you open one.
 
-The GitHub Actions release workflow builds the Windows installer and portable app, along with macOS app bundles for Intel and Apple Silicon.
+## 🙏 credits
 
-the project is maintained by **crysticat**. the website opener is bundled in `src/CapsuleOpener_MENU.js`.
-## about
+- owned and maintained by [crysticat](https://github.com/crysticat).
+- the capsule opener script that runs in the page is bmincs' original, [`bmincsfr/triangulet`](https://github.com/bmincsfr/Triangulet), kept in [`src/CapsuleOpener_MENU.js`](src/CapsuleOpener_MENU.js) and extended for the dashboard.
+- ui font: titan one, under the sil open font license.
 
-Maintained by **crysticatt** and released under the MIT License.
+## 📄 license
 
-Triangulet Plus is an unofficial fan-made project. It is not affiliated with, endorsed by, or operated by Triangulet or its owner. Use it responsibly and follow the website's rules.
+[mit](LICENSE).
 
+---
 
-## performance diagnostics (v80)
+<div align="center">
 
-Settings has two copy buttons: **Copy steps 1-5** copies the performance optimization checklist, and **Copy F12 measurement guide** copies a browser DevTools Network walkthrough. It explains identifying the normal pack-opening request, reading its Timing breakdown (including TTFB and Content Download), recording request counts/durations/status codes, calculating successful packs per second, and comparing network wait with client rendering. The guide warns not to share cookies, authorization headers, tokens, or sensitive payloads, and not to replay or modify requests.
+made by crysticat · not affiliated with triangulet
+
+</div>

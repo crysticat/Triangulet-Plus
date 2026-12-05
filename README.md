@@ -153,7 +153,6 @@ found a bug? open an issue and attach the **support report** from the luck tab (
 ## 🙏 credits
 
 - owned and maintained by [crysticat](https://github.com/crysticat).
-- the capsule opener script that runs in the page is bmincs' original, [`bmincsfr/triangulet`](https://github.com/bmincsfr/Triangulet), kept in [`src/CapsuleOpener_MENU.js`](src/CapsuleOpener_MENU.js) and extended for the dashboard.
 - ui font: titan one, under the sil open font license.
 
 ## 📄 license

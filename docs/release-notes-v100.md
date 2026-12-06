@@ -6,7 +6,7 @@
 - Updated the pull log to include newly discovered Rare trians as notable entries, alongside Chroma, Mystical, and Unique pulls; new Common and Uncommon pulls remain excluded.
 - Corrected stale tests for custom themes, the current config migration generation, and the legacy light-to-white theme mapping. The Paste token test now uses a closed local port and waits for background cleanup instead of touching the live game site.
 - Fixed the v99 release workflow trigger so it only runs for its own release-notes file; later source pushes cannot rebuild and overwrite v99. The v100 workflow is similarly scoped to its v100 release-notes file.
-- Pinned both CI build jobs and the module toolchain to Go 1.27.4. CI uses the pinned module graph and go mod download rather than running go mod tidy during the release build.
+- Pinned both CI build jobs and the module toolchain to Go 1.27.4. Dependency versions and checksums are locked in src/go.mod and src/go.sum; CI downloads and verifies them with go mod download and go mod verify instead of running go mod tidy during release builds.
 - CI now runs the complete go test . suite on Windows and the Linux build host, plus JavaScript syntax checks and versioned Windows/macOS builds.
 
 Cloudflare verification and actual Start-button interaction still require a real Windows machine with the live website; CI cannot verify those interactions. Automatic code signing is not configured in the release workflow.

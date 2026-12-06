@@ -47,7 +47,7 @@ func TestOldConfigGetsAutoUpdateOnce(t *testing.T) {
 	t.Setenv("TRIOPENER_DIR", dir)
 	_ = os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"autoUpdate": false, "theme": "light"}`), 0o600)
 	a := NewApp(dir)
-	if !a.cfg.AutoUpdate || a.cfg.CfgVer != 38 || a.cfg.Theme != "light" || !a.cfg.KeepAwake {
+	if !a.cfg.AutoUpdate || a.cfg.CfgVer != 60 || a.cfg.Theme != "light" || !a.cfg.KeepAwake {
 		t.Fatalf("migration: %+v", a.cfg)
 	}
 	a.cfg.AutoUpdate = false // the person turns it off again: must stay off

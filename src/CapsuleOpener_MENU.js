@@ -461,7 +461,7 @@
             if (err && err.name === 'AbortError') {
                 // Stop cancels the outstanding browser request where possible.
             } else if (!renewalPending) {
-                const statusMatch = String(err && err.message || '').match(/Open failed:\\s*(\\d{3})/);
+                const statusMatch = String(err && err.message || '').match(/Open failed:\s*(\d{3})/);
                 if (!statusMatch || Number(statusMatch[1]) === 403 || Number(statusMatch[1]) === 429 || Number(statusMatch[1]) >= 500) {
                     consecutiveOpenFailures = Math.min(consecutiveOpenFailures + 1, 7);
                 }

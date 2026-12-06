@@ -61,6 +61,17 @@ func normTheme(name string) string {
 			return name
 		}
 	}
+	// A custom theme is valid only while it is registered from the saved config.
+	// Check the map under its dedicated lock so deleted or malformed names still
+	// fall back safely without racing registerCustom.
+	if strings.HasPrefix(name, "custom:") {
+		themesMu.RLock()
+		_, exists := themes[name]
+		themesMu.RUnlock()
+		if exists {
+			return name
+		}
+	}
 	return "dark"
 }
 
@@ -77,7 +88,9 @@ func themeIndex(name string) int {
 // applyTheme switches every colour the painter uses.
 func applyTheme(name string) {
 	curTheme = normTheme(name)
+	themesMu.RLock()
 	t := themes[curTheme]
+	themesMu.RUnlock()
 	colBg, colPanel, colCard, colCardHi, colEdge, colField = t.Bg, t.Panel, t.Card, t.CardHi, t.Edge, t.Field
 	colAccent, colAccentD, colCyan = t.Accent, t.AccentD, t.Cyan
 	colText, colMuted, colDim = t.Text, t.Muted, t.Dim

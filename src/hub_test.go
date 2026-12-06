@@ -195,9 +195,8 @@ func TestHubRunsManyWorkersAndLanes(t *testing.T) {
 			w.mu.Unlock()
 			states = append(states, state)
 		}
-		t.Fatalf("timed out waiting for 4 workers running: configured=%d running=%d appRunning=%v token=%v creds=%v gatePaused=%v workersInHub=%d wanted=%v filling=%v primaryBase=%s info=%q notice=%q workerStates=%s",
-			s.Workers, s.WorkersRunning, s.Running, s.HasToken, s.HasCreds, cloudflarePaused(), actualWorkers, wanted, filling, h.primary.cfg.BaseURL, s.Info, s.Notice, strings.Join(states, " | "))
-		t.Logf("Cloudflare gate diagnostics: %s", cloudflareDiagnostic())
+		t.Fatalf("timed out waiting for 4 workers running: configured=%d running=%d appRunning=%v token=%v creds=%v gatePaused=%v workersInHub=%d wanted=%v filling=%v primaryBase=%s info=%q notice=%q workerStates=%s cloudflareDiagnostic=%q",
+			s.Workers, s.WorkersRunning, s.Running, s.HasToken, s.HasCreds, cloudflarePaused(), actualWorkers, wanted, filling, h.primary.cfg.BaseURL, s.Info, s.Notice, strings.Join(states, " | "), cloudflareDiagnostic())
 	}
 	waitFor(t, 20*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
 	h.Stop()

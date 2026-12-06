@@ -4,11 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"
-      - "README.md"
       - "docs/release-notes-v99.md"
-      - ".github/workflows/v99-release.yml"
-  workflow_dispatch:
 
 permissions:
   contents: write

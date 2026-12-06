@@ -645,10 +645,11 @@ func (h *Hub) Snapshot() Snapshot {
 	s.ReleaseCount,s.ReleaseBusy,s.ReleaseNote=len(h.releaseOptions),h.releaseBusy,h.releaseNote
 	if len(h.releaseOptions)>0&&h.releaseIndex>=0&&h.releaseIndex<len(h.releaseOptions){s.ReleaseVersion=h.releaseOptions[h.releaseIndex].Version}
 	s.AutoUpdate = cfg.AutoUpdate
-	s.Theme, s.NtfyOn, s.NtfyTopic, s.NoUpdateCheck = normTheme(cfg.Theme), cfg.NtfyOn, cfg.NtfyTopic, cfg.NoUpdateCheck
+	themeName := normTheme(cfg.Theme)
+	s.Theme, s.NtfyOn, s.NtfyTopic, s.NoUpdateCheck = themeName, cfg.NtfyOn, cfg.NtfyTopic, cfg.NoUpdateCheck
 	s.CustomThemes = append([]CustomTheme(nil), cfg.CustomThemes...)
 	themesMu.RLock()
-	s.ThemeVars = themeVars(themes[normTheme(cfg.Theme)])
+	s.ThemeVars = themeVars(themes[themeName])
 	themesMu.RUnlock()
 	s.Protected = sealImpl != nil
 	s.KeepAwake = cfg.KeepAwake

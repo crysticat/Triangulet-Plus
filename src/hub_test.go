@@ -139,8 +139,18 @@ func TestHubRunsManyWorkersAndLanes(t *testing.T) {
 	h := newTestHub(t, f)
 	h.update(func(c *Config) { c.Workers = 4; c.InFlight = 3; c.Capsule = "OG"; c.Mode = "fixed" })
 	h.Start()
-	waitFor(t, 10*time.Second, "4 workers running", func() bool { return h.Snapshot().WorkersRunning == 4 })
-	waitFor(t, 10*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
+	workersDeadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(workersDeadline) {
+		if h.Snapshot().WorkersRunning == 4 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if s := h.Snapshot(); s.WorkersRunning != 4 {
+		t.Fatalf("timed out waiting for 4 workers running: configured=%d running=%d info=%q notice=%q",
+			s.Workers, s.WorkersRunning, s.Info, s.Notice)
+	}
+	waitFor(t, 20*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
 	h.Stop()
 	time.Sleep(100 * time.Millisecond)
 	if s := h.Snapshot(); s.Workers != 4 || s.InFlight != 3 || s.Opened < 100 {

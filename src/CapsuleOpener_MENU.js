@@ -469,11 +469,16 @@
 
     async function openLoop() {
         while (true) {
-            if (running) await doOpen();
-            // A sub-millisecond setting is effectively zero. Avoid adding an extra
-            // timer turn between sequential requests; each fetch already yields.
-            if (openDelayMs >= 1) {
-                await new Promise(r => setTimeout(r, openDelayMs));
+            if (running) {
+                await doOpen();
+                // Always yield to the browser event loop between requests. The
+                // configured delay may be sub-millisecond, but skipping a timer
+                // lets the async loop starve rendering, input, and page timers.
+                await new Promise(r => setTimeout(r, Math.max(1, openDelayMs)));
+            } else {
+                // The opener is initialized stopped. Without this idle wait the
+                // loop spins synchronously and freezes the website immediately.
+                await new Promise(r => setTimeout(r, 100));
             }
         }
     }

@@ -308,7 +308,8 @@
         if (String(response.headers.get('cf-mitigated') || '').toLowerCase() === 'challenge') return true;
         const text = String(body || '').toLowerCase();
         return ['just a moment', 'challenge-platform', 'cf-chl', 'cf-challenge',
-            'verify you are human', 'checking your browser', 'enable javascript and cookies']
+            'verify you are human', 'checking your browser', 'enable javascript and cookies', 'performing security verification',
+            'attention required', 'sorry, you have been blocked', 'cloudflare ray id', 'error code: 1020']
             .some(marker => text.includes(marker));
     }
 
@@ -421,9 +422,25 @@
         }, 200);
     }
 
+    // Back off after every kind of failed open (401, 403, 429, 5xx, network and
+    // unexpected replies), honour Retry-After, and let Start or a success clear it.
     let consecutiveOpenFailures = 0;
+    let openBackoffUntil = 0;
+    function noteOpenFailure(retryAfterSeconds) {
+        consecutiveOpenFailures = Math.min(consecutiveOpenFailures + 1, 7);
+        let wait = Math.min(64000, 1000 * Math.pow(2, consecutiveOpenFailures - 1));
+        const seconds = Number(retryAfterSeconds);
+        if (Number.isFinite(seconds) && seconds > 0) wait = Math.max(wait, Math.min(seconds, 300) * 1000);
+        openBackoffUntil = Date.now() + wait;
+        return wait;
+    }
+    function clearOpenBackoff() {
+        consecutiveOpenFailures = 0;
+        openBackoffUntil = 0;
+    }
+
     async function doOpen() {
-        if (!selectedPack) return addLogLine('No pack selected.', 'error');
+        if (!selectedPack) return false;
         if (inFlight) return;
         inFlight = true;
         const controller = new AbortController();
@@ -435,10 +452,15 @@
                 body: JSON.stringify({ capsule: selectedPack }),
                 signal: controller.signal
             });
-            if (!res.ok) throw new Error('Open failed: ' + res.status);
+            if (!res.ok) {
+                const err = new Error('Open failed: ' + res.status);
+                err.status = res.status;
+                err.retryAfter = res.headers && res.headers.get ? res.headers.get('Retry-After') : null;
+                throw err;
+            }
             const response = await res.json();
             if (response?.rarity && response?.trian) {
-                consecutiveOpenFailures = 0;
+                clearOpenBackoff();
                 try {
                     const report = window.bridgeReportPull && window.bridgeReportPull(selectedPack, response.rarity, response.trian, !!response.new);
                     if (report && typeof report.catch === 'function') report.catch(console.error);
@@ -453,7 +475,7 @@
                 addLogLine(`${response.rarity} ${response.trian} (${unlocks[response.rarity][response.trian]}x)`);
                 renderCounts();
             } else {
-                consecutiveOpenFailures = Math.min(consecutiveOpenFailures + 1, 7);
+                noteOpenFailure(null);
                 addLogLine('Unexpected response', 'error');
                 console.log(response);
             }
@@ -461,11 +483,8 @@
             if (err && err.name === 'AbortError') {
                 // Stop cancels the outstanding browser request where possible.
             } else if (!renewalPending) {
-                const statusMatch = String(err && err.message || '').match(/Open failed:\s*(\d{3})/);
-                if (!statusMatch || Number(statusMatch[1]) === 403 || Number(statusMatch[1]) === 429 || Number(statusMatch[1]) >= 500) {
-                    consecutiveOpenFailures = Math.min(consecutiveOpenFailures + 1, 7);
-                }
-                addLogLine('Open error: ' + err.message, 'error');
+                const wait = noteOpenFailure(err && err.retryAfter);
+                addLogLine('Open error: ' + (err && err.message) + ' (retrying in ' + Math.round(wait / 1000) + 's)', 'error');
                 console.error(err);
             }
         } finally {
@@ -477,13 +496,16 @@
     async function openLoop() {
         while (true) {
             if (running) {
-                await doOpen();
-                if (consecutiveOpenFailures > 0) {
-                    // Cloudflare/rate-limit and server failures need a cooling-off
-                    // period, not a tight retry. Exponential delay starts at 1s
-                    // and caps at 64s; a successful response resets it.
-                    const backoffMs = Math.min(64000, 1000 * Math.pow(2, consecutiveOpenFailures - 1));
-                    await new Promise(r => setTimeout(r, backoffMs));
+                const attempted = await doOpen();
+                if (attempted === false) {
+                    // No capsule is selected: wait instead of spinning and flooding the log.
+                    await new Promise(r => setTimeout(r, 250));
+                } else if (Date.now() < openBackoffUntil) {
+                    // Cooling-off after a failed request, in short slices so Stop and
+                    // Start react at once. Exponential from 1s up to 64s.
+                    while (running && Date.now() < openBackoffUntil) {
+                        await new Promise(r => setTimeout(r, 250));
+                    }
                 } else {
                     // Always yield even with sub-millisecond user delay.
                     await new Promise(r => setTimeout(r, Math.max(1, openDelayMs)));
@@ -503,6 +525,7 @@
         if (wanted) {
             if (running) return true;
             running = true;
+            clearOpenBackoff();
             resumeAfterRenewal = false;
             try { sessionStorage.removeItem('triPlusResumeOpeningAfterLogin'); } catch (_) {}
             reportOpenerStatus(true);

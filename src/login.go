@@ -316,6 +316,7 @@ func isChallenge(status int, mitigated string, body []byte) bool {
 		"just a moment", "challenge-platform", "cf-chl", "cf-challenge",
 		"verify you are human", "checking your browser",
 		"performing security verification", "enable javascript and cookies",
+		"attention required", "sorry, you have been blocked", "cloudflare ray id", "error code: 1020",
 	} {
 		if strings.Contains(b, marker) {
 			return true

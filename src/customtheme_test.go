@@ -26,8 +26,8 @@ func TestCustomThemes(t *testing.T) {
 	if err := h.SaveCustomTheme(CustomTheme{Name: "  Sunset  ", Bg: "#201020", Card: "#301830", Accent: "#ff7a30", Text: "#ffeedd"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := normTheme("custom:sunset"); got != "dark" {
-		t.Fatalf("custom theme must not be a built-in choice: %q", got)
+	if got := normTheme("custom:sunset"); got != "custom:sunset" {
+		t.Fatalf("saved custom theme should remain selected: %q", got)
 	}
 	h.SetTheme("custom:sunset")
 	s := h.Snapshot()
@@ -52,6 +52,6 @@ func TestCustomThemes(t *testing.T) {
 		t.Fatalf("after delete: %q %d", s.Theme, len(s.CustomThemes))
 	}
 	if normTheme("custom:sunset") != "dark" {
-		t.Fatal("deleted theme still selectable")
+		t.Fatal("deleted theme must fall back to dark")
 	}
 }

@@ -137,6 +137,8 @@ func TestHubRunsManyWorkersAndLanes(t *testing.T) {
 	f := newFakeSite(1_000_000)
 	defer f.srv.Close()
 	h := newTestHub(t, f)
+	// Keep this worker orchestration test independent of asynchronous login.
+	h.primary.SetToken(testJWT)
 	h.update(func(c *Config) { c.Workers = 4; c.InFlight = 3; c.Capsule = "OG"; c.Mode = "fixed" })
 	h.Start()
 	workersDeadline := time.Now().Add(20 * time.Second)
@@ -165,6 +167,8 @@ func TestStopsExactlyWhenCoinsRunOut(t *testing.T) {
 	f := newFakeSite(25 * 40) // exactly 40 capsules
 	defer f.srv.Close()
 	h := newTestHub(t, f)
+	// This test is about coin exhaustion, not login retries.
+	h.primary.SetToken(testJWT)
 	h.update(func(c *Config) { c.Workers = 3; c.InFlight = 4; c.Capsule = "OG"; c.Mode = "fixed" })
 	h.Start()
 	coinsDeadline := time.Now().Add(20 * time.Second)

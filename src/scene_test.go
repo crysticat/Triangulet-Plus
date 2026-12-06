@@ -114,7 +114,12 @@ func TestSceneHitsAndAnimation(t *testing.T) {
 	for _, h := range f.Hits {
 		found[h.ID] = true
 	}
-	for _, id := range []string{"login", "start", "hide", "mode:0", "mode:2", "spread:1", "workers+", "inflight-", "startup", "boot", "tab:2", "refresh", "tv:1", "speedtest", "acct>", "acct<", "acctnew", "acct-"} {
+	expected := []string{"login", "start", "hide", "mode:0", "mode:2", "spread:1", "tab:2", "refresh", "tv:1", "speedtest"}
+	if !websiteOpenerMode() {
+		// Native app mode exposes worker, startup, and saved-account controls.
+		expected = append(expected, "workers+", "inflight-", "startup", "boot", "acct>", "acct<", "acctnew", "acct-")
+	}
+	for _, id := range expected {
 		if id == "spread:1" {
 			continue // only shown in Hunt mode, which this sample is in
 		}

@@ -145,7 +145,11 @@ func TestHubRunsManyWorkersAndLanes(t *testing.T) {
 	if h.primary.tokenValue() != testJWT {
 		t.Fatal("test token was not stored")
 	}
-	h.update(func(c *Config) { c.Workers = 4; c.InFlight = 3; c.Capsule = "OG"; c.Mode = "fixed" })
+	h.update(func(c *Config) { c.BaseURL = f.srv.URL; c.Workers = 4; c.InFlight = 3; c.Capsule = "OG"; c.Mode = "fixed" })
+	if h.primary.cfg.BaseURL != f.srv.URL {
+		t.Fatalf("primary base URL = %q, want fake site %q", h.primary.cfg.BaseURL, f.srv.URL)
+	}
+	resetCloudflareGate()
 	h.Start()
 	workersDeadline := time.Now().Add(20 * time.Second)
 	for time.Now().Before(workersDeadline) {
@@ -189,7 +193,8 @@ func TestStopsExactlyWhenCoinsRunOut(t *testing.T) {
 	if _, err := h.primary.SetToken(testJWT); err != nil {
 		t.Fatalf("set test token: %v", err)
 	}
-	h.update(func(c *Config) { c.Workers = 3; c.InFlight = 4; c.Capsule = "OG"; c.Mode = "fixed" })
+	h.update(func(c *Config) { c.BaseURL = f.srv.URL; c.Workers = 3; c.InFlight = 4; c.Capsule = "OG"; c.Mode = "fixed" })
+	resetCloudflareGate()
 	h.Start()
 	coinsDeadline := time.Now().Add(20 * time.Second)
 	for time.Now().Before(coinsDeadline) {

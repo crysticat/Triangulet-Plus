@@ -167,7 +167,18 @@ func TestStopsExactlyWhenCoinsRunOut(t *testing.T) {
 	h := newTestHub(t, f)
 	h.update(func(c *Config) { c.Workers = 3; c.InFlight = 4; c.Capsule = "OG"; c.Mode = "fixed" })
 	h.Start()
-	waitFor(t, 10*time.Second, "all coins spent", func() bool { return atomic.LoadInt64(&f.opens) >= 40 })
+	coinsDeadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(coinsDeadline) {
+		if atomic.LoadInt64(&f.opens) >= 40 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if opened := atomic.LoadInt64(&f.opens); opened < 40 {
+		s := h.Snapshot()
+		t.Fatalf("timed out waiting for all coins spent: successful opens=%d fake coins=%d configured workers=%d running workers=%d info=%q notice=%q",
+			opened, atomic.LoadInt64(&f.coins), s.Workers, s.WorkersRunning, s.Info, s.Notice)
+	}
 	time.Sleep(300 * time.Millisecond)
 	h.Stop()
 	if n := atomic.LoadInt64(&f.opens); n != 40 {

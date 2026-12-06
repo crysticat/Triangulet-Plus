@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -35,11 +36,37 @@ func fakeProgram() []byte {
 	return b
 }
 
-func assetFor() string {
-	if runtime.GOOS == "windows" {
-		return "TrianguletPlus-Setup-v99.exe"
+func relTag(offset int) string {
+	parts := parseVer(appVersion)
+	if len(parts) == 0 {
+		return "v" + appVersion
 	}
-	return "TrianguletOpener-mac-" + runtime.GOARCH + "-v99"
+	parts = append([]int(nil), parts...)
+	last := len(parts) - 1
+	parts[last] += offset
+	if parts[last] < 0 {
+		parts[last] = 0
+	}
+	versionParts := make([]string, len(parts))
+	for i, part := range parts {
+		versionParts[i] = strconv.Itoa(part)
+	}
+	return "v" + strings.Join(versionParts, ".")
+}
+
+func relVer(offset int) string {
+	return strings.TrimPrefix(relTag(offset), "v")
+}
+
+func assetForTag(tag string) string {
+	if runtime.GOOS == "windows" {
+		return "TrianguletPlus-Setup-" + tag + ".exe"
+	}
+	return "TrianguletOpener-mac-" + runtime.GOARCH + "-" + tag
+}
+
+func assetFor() string {
+	return assetForTag(relTag(0))
 }
 
 func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
@@ -74,22 +101,45 @@ func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
 }
 
 func TestListPreviousReleases(t *testing.T) {
-	prog:=fakeProgram();sum:=sha256.Sum256(prog);digest:="sha256:"+hex.EncodeToString(sum[:])
+	prog := fakeProgram()
+	sum := sha256.Sum256(prog)
+	digest := "sha256:" + hex.EncodeToString(sum[:])
+	currentTag := relTag(0)
+	previousTag := relTag(-1)
+	noAssetTag := relTag(-2)
+	draftTag := relTag(-3)
+
 	var srv *httptest.Server
-	srv=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
-		if r.URL.Path!="/repos/test/repo/releases"{http.NotFound(w,r);return}
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/repos/test/repo/releases" {
+			http.NotFound(w, r)
+			return
+		}
 		json.NewEncoder(w).Encode([]map[string]any{
-			{"tag_name":"v96","assets":[]map[string]any{{"name":assetFor(),"browser_download_url":srv.URL+"/download","size":len(prog),"digest":digest}}},
-			{"tag_name":"v97","assets":[]map[string]any{{"name":assetFor(),"browser_download_url":srv.URL+"/download","size":len(prog),"digest":digest}}},
-			{"tag_name":"v95","assets":[]map[string]any{{"name":"notes.txt","browser_download_url":srv.URL+"/notes","size":10}}},
-			{"tag_name":"v94","draft":true,"assets":[]map[string]any{{"name":assetFor(),"browser_download_url":srv.URL+"/download","size":len(prog),"digest":digest}}},
+			{"tag_name": currentTag, "assets": []map[string]any{{"name": assetForTag(currentTag), "browser_download_url": srv.URL + "/current", "size": len(prog), "digest": digest}}},
+			{"tag_name": previousTag, "assets": []map[string]any{{"name": assetForTag(previousTag), "browser_download_url": srv.URL + "/download", "size": len(prog), "digest": digest}}},
+			{"tag_name": noAssetTag, "assets": []map[string]any{{"name": "notes.txt", "browser_download_url": srv.URL + "/notes", "size": 10}}},
+			{"tag_name": draftTag, "draft": true, "assets": []map[string]any{{"name": assetForTag(draftTag), "browser_download_url": srv.URL + "/draft", "size": len(prog), "digest": digest}}},
 		})
 	}))
-	defer srv.Close();old:=updateAPI;updateAPI=srv.URL;defer func(){updateAPI=old}()
-	h:=newTestHub(t,newFakeSite(100));defer h.Close()
-	h.primary.mu.Lock();h.primary.cfg.UpdateRepo="test/repo";h.primary.mu.Unlock()
-	got,err:=h.primary.ListPreviousReleases();if err!=nil{t.Fatal(err)}
-	if len(got)!=1||got[0].Version!="96"||got[0].ExeURL!=srv.URL+"/download"{t.Fatalf("unexpected previous releases: %+v",got)}
+	defer srv.Close()
+	old := updateAPI
+	updateAPI = srv.URL
+	defer func() { updateAPI = old }()
+
+	h := newTestHub(t, newFakeSite(100))
+	defer h.Close()
+	h.primary.mu.Lock()
+	h.primary.cfg.UpdateRepo = "test/repo"
+	h.primary.mu.Unlock()
+
+	got, err := h.primary.ListPreviousReleases()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Version != relVer(-1) || got[0].ExeURL != srv.URL+"/download" {
+		t.Fatalf("unexpected previous releases: %+v", got)
+	}
 }
 
 func TestInstallSelectedReleaseDisablesAutoUpdate(t *testing.T) {
@@ -132,7 +182,7 @@ func TestUpdateCheckAndDownload(t *testing.T) {
 	sum := sha256.Sum256(prog)
 	good := "sha256:" + hex.EncodeToString(sum[:])
 	digest := good
-	tag := "v99"
+	tag := relTag(1)
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -153,7 +203,7 @@ func TestUpdateCheckAndDownload(t *testing.T) {
 	h := newTestHub(t, newFakeSite(100))
 	defer h.Close()
 	info, err := h.primary.CheckUpdate()
-	if err != nil || info == nil || info.Version != "99" || !strings.HasSuffix(info.ExeURL, "/dl/prog") {
+	if err != nil || info == nil || info.Version != relVer(1) || !strings.HasSuffix(info.ExeURL, "/dl/prog") {
 		t.Fatalf("check: %+v %v", info, err)
 	}
 	dest := filepath.Join(t.TempDir(), "new")
@@ -169,7 +219,7 @@ func TestUpdateCheckAndDownload(t *testing.T) {
 		t.Fatal("bad checksum accepted")
 	}
 	// the same version is not an update
-	tag = "v" + appVersion
+	tag = relTag(0)
 	if i, _ := h.primary.CheckUpdate(); i != nil {
 		t.Fatal("same version offered")
 	}
@@ -191,7 +241,7 @@ func TestInstallUpdateFlow(t *testing.T) {
 	h := newTestHub(t, newFakeSite(100))
 	defer h.Close()
 	h.mu.Lock()
-	h.upd = &UpdateInfo{Version: "99", ExeURL: srv.URL + "/p", Digest: hex.EncodeToString(sum[:])}
+	h.upd = &UpdateInfo{Version: relVer(1), ExeURL: srv.URL + "/p", Digest: hex.EncodeToString(sum[:])}
 	h.mu.Unlock()
 	got := make(chan string, 1)
 	h.InstallUpdate(func(p string) error { got <- p; return nil })

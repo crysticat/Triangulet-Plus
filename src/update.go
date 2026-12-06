@@ -188,26 +188,74 @@ func (a *App) checkRepo(repo string) (*UpdateInfo, error) {
 	return info, nil
 }
 
-// ListPreviousReleases returns published releases with compatible assets older than this build.
+// ListPreviousReleases returns every published release with compatible assets older than this build.
+// GitHub paginates the release list; do not silently hide releases after the first 100.
 func (a *App) ListPreviousReleases() ([]UpdateInfo, error) {
-	repo:=a.updateRepo()
-	if repo=="" { return nil,errors.New("updateRepo in config.json is not a valid owner/repo") }
-	req,err:=http.NewRequest("GET",updateAPI+"/repos/"+repo+"/releases?per_page=100",nil); if err!=nil{return nil,err}
-	req.Header.Set("Accept","application/vnd.github+json"); req.Header.Set("User-Agent","TrianguletOpener/"+appVersion)
-	resp,err:=a.client.Do(req); if err!=nil{return nil,err}; defer resp.Body.Close()
-	if resp.StatusCode!=http.StatusOK{return nil,fmt.Errorf("GitHub answered HTTP %d",resp.StatusCode)}
-	var releases []ghRelease
-	if err=json.NewDecoder(io.LimitReader(resp.Body,8<<20)).Decode(&releases);err!=nil{return nil,err}
-	out:=make([]UpdateInfo,0,len(releases))
-	for _,rel:=range releases {
-		if rel.Draft||rel.Prerelease||!versionNewer(appVersion,rel.Tag){continue}
-		info:=UpdateInfo{Tag:rel.Tag,Notes:rel.Body}
-		if v:=parseVer(rel.Tag);len(v)>0{parts:=make([]string,len(v));for i,n:=range v{parts[i]=strconv.Itoa(n)};info.Version=strings.Join(parts,".")}
-		for _,as:=range rel.Assets{if assetMatch(as.Name){info.ExeURL,info.Size=as.URL,as.Size;if d:=strings.ToLower(as.Digest);strings.HasPrefix(d,"sha256:")&&len(d)==71{info.Digest=d[7:]}}}
-		for _,as:=range rel.Assets{n:=strings.ToLower(as.Name);if info.ExeURL!=""&&(n==strings.ToLower(pathBase(info.ExeURL))+".sha256"||n=="sha256sums"||n=="sha256sums.txt"){info.SumURL=as.URL}}
-		if info.ExeURL!=""&&info.Version!=""{out=append(out,info)}
+	repo := a.updateRepo()
+	if repo == "" {
+		return nil, errors.New("updateRepo in config.json is not a valid owner/repo")
 	}
-	return out,nil
+
+	out := make([]UpdateInfo, 0)
+	for page := 1; ; page++ {
+		req, err := http.NewRequest("GET", fmt.Sprintf("%s/repos/%s/releases?per_page=100&page=%d", updateAPI, repo, page), nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/vnd.github+json")
+		req.Header.Set("User-Agent", "TrianguletOpener/"+appVersion)
+		resp, err := a.client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			return nil, fmt.Errorf("GitHub answered HTTP %d while loading release page %d", resp.StatusCode, page)
+		}
+		var releases []ghRelease
+		err = json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&releases)
+		resp.Body.Close()
+		if err != nil {
+			return nil, err
+		}
+
+		for _, rel := range releases {
+			if rel.Draft || rel.Prerelease || !versionNewer(appVersion, rel.Tag) {
+				continue
+			}
+			info := UpdateInfo{Tag: rel.Tag, Notes: rel.Body}
+			if v := parseVer(rel.Tag); len(v) > 0 {
+				parts := make([]string, len(v))
+				for i, n := range v {
+					parts[i] = strconv.Itoa(n)
+				}
+				info.Version = strings.Join(parts, ".")
+			}
+			for _, as := range rel.Assets {
+				if assetMatch(as.Name) {
+					info.ExeURL, info.Size = as.URL, as.Size
+					d := strings.ToLower(as.Digest)
+					if strings.HasPrefix(d, "sha256:") && len(d) == 71 {
+						info.Digest = d[7:]
+					}
+				}
+			}
+			for _, as := range rel.Assets {
+				n := strings.ToLower(as.Name)
+				if info.ExeURL != "" && (n == strings.ToLower(pathBase(info.ExeURL))+".sha256" || n == "sha256sums" || n == "sha256sums.txt") {
+					info.SumURL = as.URL
+				}
+			}
+			if info.ExeURL != "" && info.Version != "" {
+				out = append(out, info)
+			}
+		}
+
+		if len(releases) < 100 {
+			break
+		}
+	}
+	return out, nil
 }
 
 func pathBase(raw string) string {

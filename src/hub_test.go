@@ -110,7 +110,6 @@ func newTestHub(t *testing.T, f *fakeSite) *Hub {
 	// The Cloudflare gate is process-wide in production. Isolate fake-site
 	// tests so an earlier challenge cannot pause unrelated httptest requests.
 	resetCloudflareGate()
-	t.Cleanup(resetCloudflareGate)
 	t.Setenv("TRIOPENER_DIR", t.TempDir())
 	h := NewHub(dataDir())
 	h.primary.cfg.BaseURL = f.srv.URL
@@ -118,7 +117,29 @@ func newTestHub(t *testing.T, f *fakeSite) *Hub {
 	h.primary.cfg.Username, h.primary.cfg.Password = "u", "p"
 	h.primary.cfg.LoginPath, h.primary.cfg.LoginField = "/api/login", "name"
 	h.primary.errBackoff = time.Millisecond
-	t.Cleanup(h.Close)
+	t.Cleanup(func() {
+		h.Close()
+		// Hub.Close waits for supervisor and pull loops, but login retries are
+		// launched separately. Let those settle before resetting the shared
+		// Cloudflare circuit breaker for the next fake-site test.
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			h.mu.Lock()
+			ws := append([]*App(nil), h.workers...)
+			h.mu.Unlock()
+			pending := false
+			for _, w := range ws {
+				w.mu.Lock()
+				pending = pending || w.logging
+				w.mu.Unlock()
+			}
+			if !pending {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		resetCloudflareGate()
+	})
 	return h
 }
 

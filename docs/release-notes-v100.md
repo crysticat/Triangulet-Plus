@@ -3,7 +3,7 @@
 - Fixed custom themes falling back to dark: a saved custom theme stays selected while it is registered; deleting it still safely returns to dark.
 - The previous-versions picker now paginates through the full GitHub releases history instead of stopping after the first 100 releases.
 - Added exponential retry backoff for website opener failures including HTTP 403, 429, and server errors. The wait starts at 1 second and caps at 64 seconds; a successful response resets it. This reduces repeated requests during blocks and rate limits and does not bypass Cloudflare.
-- Updated the pull log to include newly discovered trians as notable entries, alongside Chroma, Mystical, and Unique pulls.
+- Updated the pull log to include newly discovered Rare trians as notable entries, alongside Chroma, Mystical, and Unique pulls; new Common and Uncommon pulls remain excluded.
 - Corrected stale tests for custom themes, the current config migration generation, and the legacy light-to-white theme mapping. The Paste token test now uses a closed local port and waits for background cleanup instead of touching the live game site.
 - Fixed the v99 release workflow trigger so it only runs for its own release-notes file; later source pushes cannot rebuild and overwrite v99. The v100 workflow is similarly scoped to its v100 release-notes file.
 - Pinned both CI build jobs and the module toolchain to Go 1.27.4. CI uses the pinned module graph and go mod download rather than running go mod tidy during the release build.

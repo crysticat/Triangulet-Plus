@@ -458,6 +458,14 @@ func (h *Hub) ensureRunning(w *App, cost int64) {
 		w.mu.Unlock()
 		go func() {
 			err := w.LoginRetry(func() bool { return !h.wanted() })
+			// Keep logging true until post-login initialization has finished.
+			// Shutdown and test cleanup wait for this flag; clearing it before
+			// these requests finish can leak a late Cloudflare-gate update into
+			// the next test.
+			if err == nil && w == h.primary {
+				_ = w.LoadCapsules()
+				_ = w.SyncInventory()
+			}
 			w.mu.Lock()
 			w.logging = false
 			if err != nil && strings.Contains(err.Error(), "rejected") {
@@ -465,10 +473,6 @@ func (h *Hub) ensureRunning(w *App, cost int64) {
 				defer h.alert("warn", "Login rejected", "Wrong username or password. Open the window and log in again.")
 			}
 			w.mu.Unlock()
-			if err == nil && w == h.primary {
-				_ = w.LoadCapsules()
-				_ = w.SyncInventory()
-			}
 		}()
 		return
 	}

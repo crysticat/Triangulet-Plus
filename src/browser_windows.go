@@ -381,16 +381,38 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 						return (button.type || "submit").toLowerCase() === "submit" ||
 							label === "login" || label === "log in" || label === "sign in";
 						});
+					// Prefer native form submission so built-in validation and the
+					// site's framework submit handlers receive a real submit event.
+					// HTMLFormElement.submit() bypasses both and can leave the page stuck.
+					var submitAccepted = false;
+					if (submit && submit.disabled) {
+						console.warn("Triangulet Plus found the sign-in button, but it is disabled.");
+					} else if (typeof liveForm.requestSubmit === "function") {
+						try {
+							if (submit && submit.form === liveForm) liveForm.requestSubmit(submit);
+							else liveForm.requestSubmit();
+							submitAccepted = true;
+						} catch (submitError) {
+							console.warn("Triangulet Plus native sign-in submission failed; trying the visible button.", submitError);
+						}
+					}
+					if (!submitAccepted && submit && submit.isConnected && !submit.disabled) {
+						try {
+							submit.scrollIntoView({ behavior: "auto", block: "center" });
+							submit.click();
+							submitAccepted = true;
+						} catch (clickError) {
+							console.warn("Triangulet Plus could not activate the sign-in button.", clickError);
+						}
+					}
+					if (!submitAccepted) {
+						window.__triPlusAutoLoginInFlight = false;
+						window.__triPlusAutoLoginDone = false;
+						console.warn("Triangulet Plus could not submit the sign-in form; the login page was left unchanged.");
+						return;
+					}
 					window.__triPlusAutoLoginDone = true;
 					window.__triPlusAutoLoginInFlight = false;
-					if (submit) {
-						submit.scrollIntoView({ behavior: "auto", block: "center" });
-						submit.click();
-					} else if (typeof liveForm.requestSubmit === "function") {
-						liveForm.requestSubmit();
-					} else {
-						liveForm.submit();
-					}
 					}, loginActionDelayMs);
 				}, loginActionDelayMs);
 				console.info("Triangulet Plus submitted the website sign-in form (attempt " + window.__triPlusAutoLoginAttempts + ").");

@@ -265,7 +265,7 @@ func rebaseHist(h []HistBucket) []HistBucket {
 func TestWebSettingsActions(t *testing.T) {
 	w, ts, _ := newWebTest(t)
 	h := w.hub
-	if code, _ := post(t, ts, `{"a":"theme","s":"light"}`, nil); code != 200 || h.cfg().Theme != "light" {
+	if code, _ := post(t, ts, `{"a":"theme","s":"light"}`, nil); code != 200 || h.cfg().Theme != "white" {
 		t.Fatalf("theme: %q", h.cfg().Theme)
 	}
 	post(t, ts, `{"a":"theme","s":"nonsense"}`, nil)

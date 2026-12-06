@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// PullEvent is one entry of the pull log: every Chroma-or-better pull.
+// PullEvent is one entry of the pull log: new trians and Chroma-or-better pulls.
 type PullEvent struct {
 	Time    time.Time
 	Trian   string
@@ -19,6 +19,11 @@ type PullEvent struct {
 const logKeep = 300
 
 func notable(r openResp) bool {
+	// A first discovery is notable regardless of rarity; also retain the
+	// high-rarity entries even when the trian was already owned.
+	if r.New {
+		return true
+	}
 	switch r.Rarity {
 	case "Chroma", "Mystical", "Unique":
 		return true
@@ -26,7 +31,7 @@ func notable(r openResp) bool {
 	return false
 }
 
-// logPull records Chroma-or-better pulls in memory and appends them to pull-log.csv.
+// logPull records new trians and Chroma-or-better pulls in memory and appends them to pull-log.csv.
 func (h *Hub) logPull(capsule string, r openResp) {
 	if !notable(r) {
 		return

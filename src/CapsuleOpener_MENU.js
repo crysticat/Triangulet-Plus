@@ -421,6 +421,7 @@
         }, 200);
     }
 
+    let consecutiveOpenFailures = 0;
     async function doOpen() {
         if (!selectedPack) return addLogLine('No pack selected.', 'error');
         if (inFlight) return;
@@ -437,6 +438,7 @@
             if (!res.ok) throw new Error('Open failed: ' + res.status);
             const response = await res.json();
             if (response?.rarity && response?.trian) {
+                consecutiveOpenFailures = 0;
                 try {
                     const report = window.bridgeReportPull && window.bridgeReportPull(selectedPack, response.rarity, response.trian, !!response.new);
                     if (report && typeof report.catch === 'function') report.catch(console.error);
@@ -451,6 +453,7 @@
                 addLogLine(`${response.rarity} ${response.trian} (${unlocks[response.rarity][response.trian]}x)`);
                 renderCounts();
             } else {
+                consecutiveOpenFailures = Math.min(consecutiveOpenFailures + 1, 7);
                 addLogLine('Unexpected response', 'error');
                 console.log(response);
             }
@@ -458,6 +461,10 @@
             if (err && err.name === 'AbortError') {
                 // Stop cancels the outstanding browser request where possible.
             } else if (!renewalPending) {
+                const statusMatch = String(err && err.message || '').match(/Open failed:\\s*(\\d{3})/);
+                if (!statusMatch || Number(statusMatch[1]) === 403 || Number(statusMatch[1]) === 429 || Number(statusMatch[1]) >= 500) {
+                    consecutiveOpenFailures = Math.min(consecutiveOpenFailures + 1, 7);
+                }
                 addLogLine('Open error: ' + err.message, 'error');
                 console.error(err);
             }
@@ -471,13 +478,18 @@
         while (true) {
             if (running) {
                 await doOpen();
-                // Always yield to the browser event loop between requests. The
-                // configured delay may be sub-millisecond, but skipping a timer
-                // lets the async loop starve rendering, input, and page timers.
-                await new Promise(r => setTimeout(r, Math.max(1, openDelayMs)));
+                if (consecutiveOpenFailures > 0) {
+                    // Cloudflare/rate-limit and server failures need a cooling-off
+                    // period, not a tight retry. Exponential delay starts at 1s
+                    // and caps at 64s; a successful response resets it.
+                    const backoffMs = Math.min(64000, 1000 * Math.pow(2, consecutiveOpenFailures - 1));
+                    await new Promise(r => setTimeout(r, backoffMs));
+                } else {
+                    // Always yield even with sub-millisecond user delay.
+                    await new Promise(r => setTimeout(r, Math.max(1, openDelayMs)));
+                }
             } else {
-                // The opener is initialized stopped. Without this idle wait the
-                // loop spins synchronously and freezes the website immediately.
+                // The opener is initialized stopped; idle without spinning.
                 await new Promise(r => setTimeout(r, 100));
             }
         }

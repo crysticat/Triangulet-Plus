@@ -191,6 +191,11 @@ func TestStopsExactlyWhenCoinsRunOut(t *testing.T) {
 	if left := atomic.LoadInt64(&f.coins); left != 0 {
 		t.Fatalf("coins left %d", left)
 	}
+	// The UI coin pool is refreshed asynchronously; sync once after the
+	// server-side exact-balance assertion before checking the snapshot.
+	if err := h.primary.SyncInventory(); err != nil {
+		t.Fatalf("SyncInventory after exhaustion: %v", err)
+	}
 	if s := h.Snapshot(); s.PacksLeft != 0 {
 		t.Fatalf("packs left %d", s.PacksLeft)
 	}

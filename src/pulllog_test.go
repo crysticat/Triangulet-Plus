@@ -2,7 +2,7 @@ package main
 
 import "testing"
 
-func TestNotableOnlyChromaOrHigher(t *testing.T) {
+func TestNotablePullLogCriteria(t *testing.T) {
 	cases := []struct {
 		name string
 		rarity string
@@ -14,6 +14,7 @@ func TestNotableOnlyChromaOrHigher(t *testing.T) {
 		{"uncommon", "Uncommon", false, false},
 		{"new uncommon", "Uncommon", true, false},
 		{"rare", "Rare", false, false},
+		{"new rare", "Rare", true, true},
 		{"epic", "Epic", false, false},
 		{"legendary", "Legendary", false, false},
 		{"chroma", "Chroma", false, true},

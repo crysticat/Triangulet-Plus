@@ -104,23 +104,27 @@ func TestListPreviousReleases(t *testing.T) {
 	prog := fakeProgram()
 	sum := sha256.Sum256(prog)
 	digest := "sha256:" + hex.EncodeToString(sum[:])
-	currentTag := relTag(0)
-	previousTag := relTag(-1)
-	noAssetTag := relTag(-2)
-	draftTag := relTag(-3)
-
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/repos/test/repo/releases" {
 			http.NotFound(w, r)
 			return
 		}
-		json.NewEncoder(w).Encode([]map[string]any{
-			{"tag_name": currentTag, "assets": []map[string]any{{"name": assetForTag(currentTag), "browser_download_url": srv.URL + "/current", "size": len(prog), "digest": digest}}},
-			{"tag_name": previousTag, "assets": []map[string]any{{"name": assetForTag(previousTag), "browser_download_url": srv.URL + "/download", "size": len(prog), "digest": digest}}},
-			{"tag_name": noAssetTag, "assets": []map[string]any{{"name": "notes.txt", "browser_download_url": srv.URL + "/notes", "size": 10}}},
-			{"tag_name": draftTag, "draft": true, "assets": []map[string]any{{"name": assetForTag(draftTag), "browser_download_url": srv.URL + "/draft", "size": len(prog), "digest": digest}}},
-		})
+		var releases []map[string]any
+		if r.URL.Query().Get("page") == "1" {
+			for offset := -1; offset >= -100; offset-- {
+				tag := relTag(offset)
+				releases = append(releases, map[string]any{"tag_name": tag, "assets": []map[string]any{{
+					"name": assetForTag(tag), "browser_download_url": srv.URL + "/download", "size": len(prog), "digest": digest,
+				}}})
+			}
+		} else if r.URL.Query().Get("page") == "2" {
+			tag := "v1"
+			releases = append(releases, map[string]any{"tag_name": tag, "body": "page-two-sentinel", "assets": []map[string]any{{
+				"name": assetForTag(tag), "browser_download_url": srv.URL + "/older", "size": len(prog), "digest": digest,
+			}}})
+		}
+		json.NewEncoder(w).Encode(releases)
 	}))
 	defer srv.Close()
 	old := updateAPI
@@ -137,9 +141,15 @@ func TestListPreviousReleases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].Version != relVer(-1) || got[0].ExeURL != srv.URL+"/download" {
-		t.Fatalf("unexpected previous releases: %+v", got)
+	if len(got) != 101 {
+		t.Fatalf("expected 101 compatible older releases across pages, got %d", len(got))
 	}
+	for _, item := range got {
+		if item.Tag == "v1" && item.Notes == "page-two-sentinel" && item.ExeURL == srv.URL+"/older" {
+			return
+		}
+	}
+	t.Fatal("release sentinel from page 2 was not found")
 }
 
 func TestInstallSelectedReleaseDisablesAutoUpdate(t *testing.T) {

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -289,6 +290,22 @@ func TestLoginCloudflareChallenge(t *testing.T) {
 func TestPasteToken(t *testing.T) {
 	t.Setenv("TRIOPENER_DIR", t.TempDir())
 	h := NewHub(dataDir())
+	defer h.Close()
+
+	// PasteToken asynchronously refreshes the capsule list. Point that request
+	// at a recently closed local port so this test can never contact the live site.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	h.primary.mu.Lock()
+	h.primary.cfg.BaseURL = "http://" + addr
+	h.primary.mu.Unlock()
+
 	if _, err := h.PasteToken("nonsense"); err == nil {
 		t.Fatal("expected an error for text with no token")
 	}

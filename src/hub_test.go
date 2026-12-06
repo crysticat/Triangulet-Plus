@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -155,10 +156,19 @@ func TestHubRunsManyWorkersAndLanes(t *testing.T) {
 	}
 	if s := h.Snapshot(); s.WorkersRunning != 4 {
 		h.mu.Lock()
+		ws := append([]*App(nil), h.workers...)
 		actualWorkers, wanted, filling := len(h.workers), h.want, h.filling
 		h.mu.Unlock()
-		t.Fatalf("timed out waiting for 4 workers running: configured=%d running=%d appRunning=%v token=%v creds=%v gatePaused=%v workersInHub=%d wanted=%v filling=%v info=%q notice=%q",
-			s.Workers, s.WorkersRunning, s.Running, s.HasToken, s.HasCreds, cloudflarePaused(), actualWorkers, wanted, filling, s.Info, s.Notice)
+		states := make([]string, 0, len(ws))
+		for i, w := range ws {
+			w.mu.Lock()
+			state := fmt.Sprintf("%d:base=%s token=%v capsule=%s running=%v logging=%v info=%q notice=%q",
+				i, w.cfg.BaseURL, w.cfg.Token != "", w.cfg.Capsule, w.running, w.logging, w.info, w.notice)
+			w.mu.Unlock()
+			states = append(states, state)
+		}
+		t.Fatalf("timed out waiting for 4 workers running: configured=%d running=%d appRunning=%v token=%v creds=%v gatePaused=%v workersInHub=%d wanted=%v filling=%v primaryBase=%s info=%q notice=%q workerStates=%s",
+			s.Workers, s.WorkersRunning, s.Running, s.HasToken, s.HasCreds, cloudflarePaused(), actualWorkers, wanted, filling, h.primary.cfg.BaseURL, s.Info, s.Notice, strings.Join(states, " | "))
 	}
 	waitFor(t, 20*time.Second, "pulls", func() bool { return atomic.LoadInt64(&f.opens) > 100 })
 	h.Stop()

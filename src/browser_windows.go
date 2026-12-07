@@ -282,6 +282,7 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 			// when a real password form is present on the verified site origin.
 			if (path !== "/" && path !== "/login" && path !== "/login/" && !loginFormVisible) return;
 			if (window.__triPlusAutoLoginInFlight || window.__triPlusAutoLoginDone) return;
+			if (Date.now() < (window.__triPlusAutoLoginRetryAt || 0)) return;
 			if (renewalPending && sessionGet("triPlusRenewalSawLogin") !== "1") return;
 			if (!(window.__triPlusAutoLoginAttempts < 3)) return;
 			if (typeof window.bridgeGetCredentials !== "function") return;
@@ -406,6 +407,13 @@ func buildBrowserLoginInjection(pageNonce ...string) string {
 						}
 					}
 					if (!submitAccepted) {
+						// Nothing was sent (for example the button stays disabled until the
+						// person finishes the site's own verification). Do not use up one of
+						// the three sign-in attempts, and wait before trying again so the
+						// password is not retyped over the person's own input every cycle.
+						window.__triPlusAutoLoginAttempts = Math.max(0, window.__triPlusAutoLoginAttempts - 1);
+						sessionSet("triPlusAutoLoginAttempts", window.__triPlusAutoLoginAttempts);
+						window.__triPlusAutoLoginRetryAt = Date.now() + 5000;
 						window.__triPlusAutoLoginInFlight = false;
 						window.__triPlusAutoLoginDone = false;
 						console.warn("Triangulet Plus could not submit the sign-in form; the login page was left unchanged.");

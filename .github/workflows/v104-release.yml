@@ -1,16 +1,16 @@
-name: Build and publish Triangulet Plus v101
+name: Build and publish Triangulet Plus v104
 
 on:
   push:
     branches: [main]
     paths:
-      - "docs/release-notes-v101.md"
+      - "docs/release-notes-v104.md"
 
 permissions:
   contents: write
 
 concurrency:
-  group: triangulet-v101-release
+  group: triangulet-v104-release
   cancel-in-progress: true
 
 jobs:
@@ -38,7 +38,7 @@ jobs:
           if ((Get-Item src/assets/TitanOne.ttf).Length -lt 20000) { throw "Titan One font download was incomplete" }
       - name: Generate Windows icon and version resources
         working-directory: src
-        run: python tools/genres.py 101
+        run: python tools/genres.py 104
       - name: Resolve Go module dependencies
         working-directory: src
         run: |
@@ -60,30 +60,30 @@ jobs:
           $env:GOOS = "windows"
           $env:GOARCH = "amd64"
           $env:CGO_ENABLED = "0"
-          go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v101.exe .
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v104.exe .
       - name: Build versioned installer and portable alias
         working-directory: src
         shell: pwsh
         run: |
-          Copy-Item ../dist/TrianguletPlus-v101.exe installer/TrianguletOpener.exe -Force
+          Copy-Item ../dist/TrianguletPlus-v104.exe installer/TrianguletOpener.exe -Force
           Push-Location installer
-          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=101" -o ../../dist/TrianguletPlus-Setup-v101.exe .
+          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=104" -o ../../dist/TrianguletPlus-Setup-v104.exe .
           Pop-Location
-          Copy-Item ../dist/TrianguletPlus-v101.exe ../dist/TrianguletOpener-v101.exe -Force
+          Copy-Item ../dist/TrianguletPlus-v104.exe ../dist/TrianguletOpener-v104.exe -Force
       - name: Package Windows release ZIP
         shell: pwsh
         run: |
-          Copy-Item docs/release-notes-v101.md dist/release-notes-v101.md
-          Compress-Archive -Path dist/TrianguletPlus-v101.exe,dist/TrianguletPlus-Setup-v101.exe,dist/release-notes-v101.md -DestinationPath dist/TrianguletPlus-Windows-v101.zip -Force
+          Copy-Item docs/release-notes-v104.md dist/release-notes-v104.md
+          Compress-Archive -Path dist/TrianguletPlus-v104.exe,dist/TrianguletPlus-Setup-v104.exe,dist/release-notes-v104.md -DestinationPath dist/TrianguletPlus-Windows-v104.zip -Force
       - name: Upload Windows release assets
         uses: actions/upload-artifact@v4
         with:
           name: windows-release
           path: |
-            dist/TrianguletPlus-v101.exe
-            dist/TrianguletPlus-Setup-v101.exe
-            dist/TrianguletOpener-v101.exe
-            dist/TrianguletPlus-Windows-v101.zip
+            dist/TrianguletPlus-v104.exe
+            dist/TrianguletPlus-Setup-v104.exe
+            dist/TrianguletOpener-v104.exe
+            dist/TrianguletPlus-Windows-v104.zip
           if-no-files-found: error
 
   macos:
@@ -121,7 +121,7 @@ jobs:
             if [ "$arch" = "amd64" ]; then label="Intel"; else label="Apple Silicon"; fi
             app="../dist/mac/Triangulet Plus ($label).app"
             mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-            binary="../dist/TrianguletPlus-mac-$arch-v101"
+            binary="../dist/TrianguletPlus-mac-$arch-v104"
             GOOS=darwin GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$binary" .
             cp "$binary" "$app/Contents/MacOS/TrianguletPlus"
             chmod +x "$app/Contents/MacOS/TrianguletPlus"
@@ -134,8 +134,8 @@ jobs:
             <key>CFBundleIdentifier</key><string>xyz.triangulet.plus</string>
             <key>CFBundleExecutable</key><string>TrianguletPlus</string>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>101</string>
-            <key>CFBundleVersion</key><string>101</string>
+            <key>CFBundleShortVersionString</key><string>104</string>
+            <key>CFBundleVersion</key><string>104</string>
             <key>LSMinimumSystemVersion</key><string>10.15</string>
           </dict></plist>
           PLIST
@@ -162,7 +162,7 @@ jobs:
           INSTALL
           chmod +x ../dist/mac/install.command
           cat > ../dist/mac/README-mac.txt <<'README'
-          triangulet plus v101 for mac
+          triangulet plus v104 for mac
 
           1. unzip this package.
           2. run install.command to copy the app into /Applications.
@@ -170,22 +170,22 @@ jobs:
              choose open, then confirm.
 
           this mac build uses the existing dashboard and opens it in your default
-          browser. the embedded website opener is windows-only in v101.
+          browser. the embedded website opener is windows-only in v104.
 
           included app bundles:
           - Triangulet Plus (Intel).app: intel macs (x86_64)
           - Triangulet Plus (Apple Silicon).app: apple silicon macs (arm64)
           README
           cd ../dist/mac
-          zip -qr ../../dist/TrianguletPlus-mac-v101.zip .
+          zip -qr ../../dist/TrianguletPlus-mac-v104.zip .
       - name: Upload macOS release package
         uses: actions/upload-artifact@v4
         with:
           name: macos-release
           path: |
-            dist/TrianguletPlus-mac-v101.zip
-            dist/TrianguletPlus-mac-amd64-v101
-            dist/TrianguletPlus-mac-arm64-v101
+            dist/TrianguletPlus-mac-v104.zip
+            dist/TrianguletPlus-mac-amd64-v104
+            dist/TrianguletPlus-mac-arm64-v104
           if-no-files-found: error
 
   publish:
@@ -205,23 +205,23 @@ jobs:
         with:
           name: macos-release
           path: dist
-      - name: Publish GitHub release v101
+      - name: Publish GitHub release v104
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v101
-          name: v101
-          body_path: docs/release-notes-v101.md
+          tag_name: v104
+          name: v104
+          body_path: docs/release-notes-v104.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
           overwrite_files: true
           files: |
-            dist/TrianguletPlus-v101.exe
-            dist/TrianguletPlus-Setup-v101.exe
-            dist/TrianguletOpener-v101.exe
-            dist/TrianguletPlus-Windows-v101.zip
-            dist/TrianguletPlus-mac-v101.zip
-            dist/TrianguletPlus-mac-amd64-v101
-            dist/TrianguletPlus-mac-arm64-v101
+            dist/TrianguletPlus-v104.exe
+            dist/TrianguletPlus-Setup-v104.exe
+            dist/TrianguletOpener-v104.exe
+            dist/TrianguletPlus-Windows-v104.zip
+            dist/TrianguletPlus-mac-v104.zip
+            dist/TrianguletPlus-mac-amd64-v104
+            dist/TrianguletPlus-mac-arm64-v104
 
-# v101 release workflow: opener backoff and Cloudflare block-page fixes.
+# v104 release workflow: bug fixes.

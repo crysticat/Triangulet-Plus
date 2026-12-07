@@ -18,7 +18,7 @@ func TestOpenerBackoffHelpers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(b)
+	src := strings.ReplaceAll(string(b), "\r\n", "\n") // Windows checkouts use CRLF
 	start := strings.Index(src, "let consecutiveOpenFailures = 0;")
 	end := strings.Index(src, "async function doOpen()")
 	if start < 0 || end < start {
@@ -48,7 +48,7 @@ func TestOpenerLoopDoesNotSpinWithoutCapsuleOrAfterFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(b)
+	src := strings.ReplaceAll(string(b), "\r\n", "\n") // Windows checkouts use CRLF
 	for _, want := range []string{
 		"attempted === false",
 		"Date.now() < openBackoffUntil",
@@ -75,12 +75,13 @@ func TestCloudflareBlockPagesAreNotMistakenForExpiredLogins(t *testing.T) {
 	if isChallenge(403, "", []byte(`{"error":"bad token"}`)) {
 		t.Error("a plain token error must not count as a Cloudflare block")
 	}
-	src, err := os.ReadFile("CapsuleOpener_MENU.js")
+	jsBytes, err := os.ReadFile("CapsuleOpener_MENU.js")
 	if err != nil {
 		t.Fatal(err)
 	}
+	src := strings.ReplaceAll(string(jsBytes), "\r\n", "\n")
 	for _, m := range []string{"attention required", "sorry, you have been blocked", "error code: 1020"} {
-		if !strings.Contains(string(src), m) {
+		if !strings.Contains(src, m) {
 			t.Errorf("website script does not know %q", m)
 		}
 	}

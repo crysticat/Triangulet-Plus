@@ -16,9 +16,12 @@ func (p *painter) viewSettings(r Rect) {
 	p.button("bmark", Rect{x + 292, r.Y + 8, 86, 22}, "Bookmarklet", colCard, 1, 11)
 	p.button("uscript", Rect{x + 384, r.Y + 8, 86, 22}, "Userscript", colCard, 1, 11)
 
-	// theme: five fixed built-in choices only
+	// theme: two short rows of built-in choices (the first five, then the newer ones)
 	row(40, "THEME")
-	p.seg("theme", Rect{x + 70, r.Y + 34, 330, 28}, []string{"Red", "Green", "Blue", "Dark", "White"}, themeIndex(s.Theme))
+	ti := themeIndex(s.Theme)
+	if strings.HasPrefix(normTheme(s.Theme), "custom:") { ti = -1 }
+	p.seg("theme", Rect{x + 70, r.Y + 30, 330, 20}, themeLabels[:5], selIn(ti, 0, 5))
+	p.seg("themeb", Rect{x + 70, r.Y + 53, 330, 20}, themeLabels[5:], selIn(ti, 5, 10))
 	p.toggle("awake", Rect{x + 406, r.Y + 34, w - 406, 28}, "Stay awake", s.KeepAwake)
 
 	// updates

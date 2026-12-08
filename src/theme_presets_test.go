@@ -2,8 +2,8 @@ package main
 
 import "testing"
 
-func TestBuiltInThemesAreExactlyFive(t *testing.T) {
-	want := []string{"red", "green", "blue", "dark", "white"}
+func TestBuiltInThemes(t *testing.T) {
+	want := []string{"red", "green", "blue", "dark", "white", "blooket", "blocky", "sunset", "galaxy", "candy"}
 	if len(themeNames) != len(want) {
 		t.Fatalf("got %d built-in themes, want %d: %v", len(themeNames), len(want), themeNames)
 	}
@@ -26,5 +26,23 @@ func TestBuiltInThemesAreExactlyFive(t *testing.T) {
 	}
 	if got := normTheme("custom:personal"); got != "dark" {
 		t.Errorf("custom theme maps to %q, want dark", got)
+	}
+}
+
+func TestThemeLabelsMatchNamesAndDarkStaysFourth(t *testing.T) {
+	if len(themeLabels) != len(themeNames) {
+		t.Fatalf("%d labels for %d themes", len(themeLabels), len(themeNames))
+	}
+	if themeNames[3] != "dark" || themeIndex("nonsense") != 3 {
+		t.Errorf("dark must stay at index 3 for the fallback")
+	}
+	for i := range themeNames {
+		if selIn(i, 0, 5) >= 0 && selIn(i, 5, 10) >= 0 {
+			t.Errorf("theme %d is highlighted in both rows", i)
+		}
+		th := themes[themeNames[i]]
+		if th.Text == th.Bg || th.Accent == th.Card || th.Bg == th.Card {
+			t.Errorf("theme %q has colours that blend together", themeNames[i])
+		}
 	}
 }

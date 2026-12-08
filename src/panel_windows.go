@@ -989,7 +989,9 @@ func handleClick(id string) {
 		ui.Settings = !ui.Settings
 		ui.SetMsg = ""
 	case strings.HasPrefix(id, "theme:"):
-		setThemeNow(themeNames[atoiOr(id[6:], 0)%len(themeNames)])
+		setThemeNow(themeNames[atoiOr(id[6:], 0)%5])
+	case strings.HasPrefix(id, "themeb:"):
+		setThemeNow(themeNames[5+atoiOr(id[7:], 0)%(len(themeNames)-5)])
 	case id == "hourly":
 		hub.update(func(c *Config) { c.HourlySummary = !c.HourlySummary })
 	case id == "cliptok":

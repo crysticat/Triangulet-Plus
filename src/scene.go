@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const appVersion = "106"
+const appVersion = "107"
 
 var tabNames = []string{"Trians", "Stats", "Hunt", "Log", "History", "Auction", "Luck", "Wishlist"}
 
@@ -436,7 +436,9 @@ func (p *painter) websiteSettings(r Rect) {
 	p.text(Rect{r.X + r.W - 214, r.Y + 30, 190, 16}, "version "+appVersion, 11, false, colDim, 2)
 
 	p.label(x, r.Y+82, "appearance")
-	p.seg("theme", Rect{x, r.Y + 108, 460, 30}, []string{"red", "green", "blue", "dark", "white"}, themeIndex(p.s.Theme))
+	wti := themeIndex(p.s.Theme)
+	p.seg("theme", Rect{x, r.Y + 98, 460, 28}, themeLabels[:5], selIn(wti, 0, 5))
+	p.seg("themeb", Rect{x, r.Y + 132, 460, 28}, themeLabels[5:], selIn(wti, 5, 10))
 
 	p.label(x, r.Y+172, "updates")
 	note := p.s.UpdateNote

@@ -350,3 +350,12 @@ func (p *painter) stepper(id string, r Rect, value string) {
 }
 
 func itoaInt(n int) string { return fmtInt(n) }
+
+// selIn maps a theme index onto one theme row: the position inside the row, or -1 when the
+// chosen theme is in the other row (so only one row shows a highlighted choice).
+func selIn(idx, lo, hi int) int {
+	if idx >= lo && idx < hi {
+		return idx - lo
+	}
+	return -1
+}

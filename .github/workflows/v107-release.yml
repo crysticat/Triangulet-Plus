@@ -1,0 +1,118 @@
+name: Build and publish Triangulet Plus v107
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/release-notes-v107.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: triangulet-v107-release
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: src/go.sum
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install icon generator dependency
+        run: python -m pip install --upgrade pillow
+      - name: Download licensed Titan One font for embedding
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src/assets | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/titanone/TitanOne-Regular.ttf" -OutFile src/assets/TitanOne.ttf
+          if ((Get-Item src/assets/TitanOne.ttf).Length -lt 20000) { throw "Titan One font download was incomplete" }
+      - name: Generate Windows icon and version resources
+        working-directory: src
+        run: python tools/genres.py 107
+      - name: Resolve Go module dependencies
+        working-directory: src
+        run: |
+          go mod download all
+          go mod download github.com/moxcomic/go-webview@v0.0.0-20260607144546-7391706e06ab
+          go mod verify
+          Get-Content go.sum
+      - name: Check embedded opener JavaScript
+        run: node --check src/CapsuleOpener_MENU.js
+      - name: Run full Go test suite
+        working-directory: src
+        timeout-minutes: 8
+        run: go test .
+      - name: Build portable Windows x64 executable
+        working-directory: src
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o ../dist/TrianguletPlus-v107.exe .
+      - name: Build versioned installer and portable alias
+        working-directory: src
+        shell: pwsh
+        run: |
+          Copy-Item ../dist/TrianguletPlus-v107.exe installer/TrianguletOpener.exe -Force
+          Push-Location installer
+          go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=107" -o ../../dist/TrianguletPlus-Setup-v107.exe .
+          Pop-Location
+          Copy-Item ../dist/TrianguletPlus-v107.exe ../dist/TrianguletOpener-v107.exe -Force
+      - name: Package Windows release ZIP
+        shell: pwsh
+        run: |
+          Copy-Item docs/release-notes-v107.md dist/release-notes-v107.md
+          Compress-Archive -Path dist/TrianguletPlus-v107.exe,dist/TrianguletPlus-Setup-v107.exe,dist/release-notes-v107.md -DestinationPath dist/TrianguletPlus-Windows-v107.zip -Force
+      - name: Upload Windows release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            dist/TrianguletPlus-v107.exe
+            dist/TrianguletPlus-Setup-v107.exe
+            dist/TrianguletOpener-v107.exe
+            dist/TrianguletPlus-Windows-v107.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    needs: [windows-x64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Windows assets
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: dist
+      - name: Publish GitHub release v107
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v107
+          name: v107
+          body_path: docs/release-notes-v107.md
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          files: |
+            dist/TrianguletPlus-v107.exe
+            dist/TrianguletPlus-Setup-v107.exe
+            dist/TrianguletOpener-v107.exe
+            dist/TrianguletPlus-Windows-v107.zip
+
+# v107 release workflow: bug fixes.

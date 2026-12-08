@@ -61,7 +61,7 @@ func TestScenePreview(t *testing.T) {
 		t.Skip("set PREVIEW_DIR to render previews")
 	}
 	os.MkdirAll(dir, 0o755)
-	for tab := 0; tab < 12; tab++ {
+	for tab := 0; tab < 17; tab++ {
 		applyTheme("dark")
 		st := NewUIState()
 		st.Settle = true
@@ -80,6 +80,10 @@ func TestScenePreview(t *testing.T) {
 			s.Theme = themeNames[tab-7]
 			applyTheme(s.Theme)
 			st.SetMsg = "Saved: C:\\Users\\you\\Desktop\\TrianguletOpener-backup-2026-11-20.tribackup"
+		case tab >= 12: // Settings page in each newer built-in theme
+			st.Tab, st.Settings = 0, true
+			s.Theme = themeNames[5+tab-12]
+			applyTheme(s.Theme)
 		case tab == 11: // the custom theme editor
 			st.Tab, st.Settings, st.ThemeEdit = 0, true, true
 			s.CustomThemes = []CustomTheme{{Name: "Sunset", Bg: "#201020", Card: "#301830", Accent: "#ff7a30", Text: "#ffeedd"}, {Name: "Mint", Bg: "#eaf6f0", Card: "#ffffff", Accent: "#1aa36a", Text: "#12302a"}}

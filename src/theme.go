@@ -17,25 +17,25 @@ var themeNames = []string{"red", "green", "blue", "dark", "white"}
 var themes = map[string]Theme{
 	"red": {
 		Bg: RGB(34, 10, 20), Panel: RGB(46, 13, 27), Card: RGB(61, 18, 35), CardHi: RGB(78, 25, 44), Edge: RGB(112, 39, 59), Field: RGB(27, 8, 17),
-		Accent: RGB(245, 65, 86), AccentD: RGB(190, 42, 64), Cyan: RGB(255, 157, 170),
+		Accent: RGB(255, 72, 92), AccentD: RGB(200, 44, 66), Cyan: RGB(255, 157, 170),
 		Text: RGB(255, 239, 242), Muted: RGB(220, 151, 164), Dim: RGB(151, 94, 108),
 		Good: RGB(66, 214, 132), Bad: RGB(236, 84, 98), BadD: RGB(190, 56, 72), Warn: RGB(255, 196, 92), Track: RGB(99, 39, 58),
 	},
 	"green": {
 		Bg: RGB(9, 30, 22), Panel: RGB(12, 41, 29), Card: RGB(17, 54, 38), CardHi: RGB(24, 70, 49), Edge: RGB(37, 99, 68), Field: RGB(6, 24, 17),
-		Accent: RGB(58, 210, 126), AccentD: RGB(35, 154, 91), Cyan: RGB(125, 245, 180),
+		Accent: RGB(44, 222, 118), AccentD: RGB(26, 164, 84), Cyan: RGB(125, 245, 180),
 		Text: RGB(237, 255, 245), Muted: RGB(145, 207, 171), Dim: RGB(91, 148, 116),
 		Good: RGB(66, 214, 132), Bad: RGB(236, 84, 98), BadD: RGB(190, 56, 72), Warn: RGB(255, 196, 92), Track: RGB(34, 85, 58),
 	},
 	"blue": {
 		Bg: RGB(5, 24, 64), Panel: RGB(8, 33, 82), Card: RGB(13, 46, 104), CardHi: RGB(20, 60, 128), Edge: RGB(40, 88, 164), Field: RGB(5, 19, 50),
-		Accent: RGB(72, 172, 255), AccentD: RGB(40, 130, 226), Cyan: RGB(126, 236, 255),
+		Accent: RGB(64, 180, 255), AccentD: RGB(32, 138, 236), Cyan: RGB(126, 236, 255),
 		Text: RGB(240, 247, 255), Muted: RGB(152, 188, 235), Dim: RGB(104, 144, 200),
 		Good: RGB(72, 220, 140), Bad: RGB(244, 92, 106), BadD: RGB(196, 58, 76), Warn: RGB(255, 200, 96), Track: RGB(36, 78, 146),
 	},
 	"dark": {
 		Bg: RGB(10, 17, 34), Panel: RGB(13, 22, 44), Card: RGB(18, 30, 58), CardHi: RGB(24, 39, 74), Edge: RGB(34, 52, 94), Field: RGB(9, 15, 32),
-		Accent: RGB(59, 140, 255), AccentD: RGB(40, 104, 214), Cyan: RGB(92, 225, 255),
+		Accent: RGB(52, 152, 255), AccentD: RGB(30, 112, 226), Cyan: RGB(92, 225, 255),
 		Text: RGB(236, 243, 255), Muted: RGB(140, 160, 204), Dim: RGB(92, 112, 158),
 		Good: RGB(66, 214, 132), Bad: RGB(236, 84, 98), BadD: RGB(190, 56, 72), Warn: RGB(255, 196, 92), Track: RGB(40, 58, 100),
 	},

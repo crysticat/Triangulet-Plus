@@ -223,8 +223,12 @@ func (p *painter) fade(r Rect, bg Col, textFrom int, a float64) {
 }
 
 func (p *painter) card(r Rect, fill Col) {
-	p.c.RoundRect(r, 10, fill)
-	p.c.RoundRectStroke(r, 10, 1, colEdge)
+	// chunky Blooket-style card: darker lower lip, then the face, then a soft edge.
+	lip := lerpCol(fill, RGB(0, 0, 0), 0.28)
+	p.c.RoundRect(r, 14, lip)
+	face := Rect{r.X, r.Y, r.W, maxi(r.H-3, 1)}
+	p.c.RoundRect(face, 14, fill)
+	p.c.RoundRectStroke(face, 14, 1, colEdge)
 }
 
 func (p *painter) label(x, y int, s string) {
@@ -233,8 +237,8 @@ func (p *painter) label(x, y int, s string) {
 
 func (p *painter) field(r Rect, id string) {
 	foc := p.st.num("sg:f:"+id, b2f(p.st.Focus == id))
-	p.c.RoundRect(r, 7, colField)
-	p.c.RoundRectStroke(r, 7, 1, lerpCol(colEdge, colAccent, foc))
+	p.c.RoundRect(r, 10, colField)
+	p.c.RoundRectStroke(r, 10, 2, lerpCol(colEdge, colAccent, foc))
 	if foc > 0.02 {
 		p.c.RoundRectStroke(r.Inset(-1, -1), 8, 1, colAccent.Op(0.35*foc))
 	}
@@ -257,14 +261,19 @@ func (p *painter) button(id string, r Rect, caption string, base Col, kind int, 
 	if kind == 0 {
 		fill := lerpCol(base, RGB(255, 255, 255), 0.16*h)
 		fill = lerpCol(fill, RGB(0, 0, 0), 0.22*press)
-		p.c.RoundRect(r, 9, fill)
-		p.text(r, caption, size, true, RGB(255, 255, 255), 1)
+		// raised chunky button with a darker base that sinks when pressed.
+		lip := lerpCol(base, RGB(0, 0, 0), 0.38)
+		drop := int(4 * (1 - press))
+		top := Rect{r.X, r.Y + 4 - drop, r.W, maxi(r.H-4, 1)}
+		p.c.RoundRect(r, 12, lip)
+		p.c.RoundRect(top, 12, fill)
+		p.text(top, caption, size, true, RGB(255, 255, 255), 1)
 	} else {
 		fill := lerpCol(colCard, colCardHi, h)
 		fill = lerpCol(fill, colField, 0.5*press)
-		p.c.RoundRect(r, 9, fill)
-		p.c.RoundRectStroke(r, 9, 1, lerpCol(colEdge, colAccent, h))
-		p.text(r, caption, size, false, lerpCol(colMuted, colText, h), 1)
+		p.c.RoundRect(r, 12, fill)
+		p.c.RoundRectStroke(r, 12, 2, lerpCol(colEdge, colAccent, h))
+		p.text(r, caption, size, true, lerpCol(colMuted, colText, h), 1)
 	}
 	p.f.hit(r, id)
 }
@@ -284,13 +293,13 @@ func (p *painter) chip(id string, r Rect, label string, sel bool) {
 
 // seg is a segmented control whose highlight slides between the choices.
 func (p *painter) seg(prefix string, r Rect, labels []string, sel int) {
-	p.c.RoundRect(r, 9, colField)
-	p.c.RoundRectStroke(r, 9, 1, colEdge)
+	p.c.RoundRect(r, 12, colField)
+	p.c.RoundRectStroke(r, 12, 2, colEdge)
 	w := float64(r.W-6) / float64(len(labels))
 	pos := p.st.num("sg:seg:"+prefix, float64(sel))
 	pill := Rect{r.X + 3 + int(pos*w+0.5), r.Y + 3, int(w), r.H - 6}
 	if sel >= 0 {
-		p.c.RoundRect(pill, 7, colAccent)
+		p.c.RoundRect(pill, 10, colAccent)
 	}
 	for i, l := range labels {
 		id := prefix + ":" + itoaInt(i)
@@ -301,7 +310,7 @@ func (p *painter) seg(prefix string, r Rect, labels []string, sel int) {
 		} else if p.st.hv(id) > 0 {
 			col = lerpCol(colMuted, colText, p.st.hv(id))
 		}
-		p.text(cell, l, 12, i == sel, col, 1)
+		p.text(cell, l, 12, true, col, 1)
 		p.f.hit(cell, id)
 	}
 }

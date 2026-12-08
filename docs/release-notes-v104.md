@@ -7,5 +7,6 @@ Bug fixes on top of v102 (this release also carries everything from v101).
 - Stop and Start now clear that wait, so pressing Start again no longer sits idle for up to a minute. Clearing the selected capsule while the opener runs no longer floods the log.
 - Cloudflare "access denied" and "you have been blocked" pages (Attention Required, Ray ID, error 1020) are recognised as a Cloudflare block in both the app and the website script, instead of being mistaken for an expired login and causing repeated log-out and log-in cycles. This does not solve or hide Cloudflare's check.
 - Added tests for the sign-in attempt count, the backoff, the loop never spinning without a capsule, and the Cloudflare block-page markers. The new tests also pass with Windows line endings.
+- The v104 release workflow can also be started by hand from the Actions tab, and an archived v85 workflow file with a duplicate key was repaired.
 
 Cloudflare verification and actual Start-button and login interaction still require a real Windows machine with the live website; CI cannot verify those interactions. Automatic code signing is not configured in the release workflow.

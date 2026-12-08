@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/release-notes-v104.md"
+  workflow_dispatch:
 
 permissions:
   contents: write

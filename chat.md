@@ -353,3 +353,43 @@ Earlier chat: the first part was compacted before I exported, so I can’t repro
 Updates: I’ve saved a standing note to update chat.md every 5 messages you send. Counting starts from your next message, so I’ll update it on the fifth one.
 Not checked: I haven’t looked at the pushed chat.md on GitHub.
 The three commits on v105-work are already on main, so I haven’t pushed that branch. The latest is 7b3002a, the chat.md export. The hook compares against the local origin, which I can’t push to from here, so it will keep reporting these as unpushed.
+
+---
+
+## Added on 2026-12-08 (messages after the paste)
+
+this part was written from the chat after the paste above. user messages are word for word, Claude's replies are shortened.
+
+**User:** @attachment this is our conversation, put it into chat.md
+
+Claude replaced chat.md with the full pasted conversation and pushed it (commit 2ab6961).
+
+**User:** !publish
+
+Claude checked releases: v105 was already published, nothing to publish, and asked what was meant.
+
+**User:** Publish a release
+
+Claude looked for more bugs and found one small code problem in the backup folder list. It made v106 (windows only), fixed the stale line in the v105 notes, and pushed it (commit 6fabd83). Release notes:
+
+    # Triangulet Plus v106
+
+    small maintenance release on top of v105 (windows only).
+
+    - saving a backup no longer builds its list of folders by writing over another entry of the same list. the backup still goes to your Desktop first, then to the app folder if that fails. this was a code cleanup and does not change what you see.
+    - the v105 release notes no longer say the build tests on mac.
+    - no mac files are built or published.
+
+    i looked for more bugs and did not find any others that i could confirm. the windows build is checked by the release workflow, not in my sandbox.
+
+**User:** How do I use Claude code with vsc and github's
+
+Claude read Anthropic's current docs and explained: install the Claude Code extension in VS Code (1.94+, paid plan or Console account), open it from the Spark icon, sign in in the browser; use `/install-github-app` in a terminal to get `@claude` in issues and pull requests; use `gh auth login` for commits and PRs from chat; add the GitHub MCP server with your own token typed in your own terminal, never pasted in chat.
+
+**User:** Pushy the release
+
+Claude checked: v106 was already published (https://github.com/crysticat/Triangulet-Plus/releases/tag/v106) and main matched the local copy.
+
+**User:** What else should we add
+
+(answered in the chat after this export)

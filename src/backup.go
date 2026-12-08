@@ -181,7 +181,7 @@ func (h *Hub) SaveBackupFile(pass string) (string, error) {
 		dirs = []string{h.primary.dir}
 	}
 	var last error
-	for _, d := range append(dirs[:1], h.primary.dir) {
+	for _, d := range []string{dirs[0], h.primary.dir} {
 		p := filepath.Join(d, backupFileName())
 		if err := os.WriteFile(p, data, 0o600); err != nil {
 			last = err

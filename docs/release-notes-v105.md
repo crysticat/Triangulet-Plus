@@ -6,3 +6,4 @@ what changed:
 
 notes:
 - the windows build was not compiled in my sandbox (no network for the webview module); the release workflow builds and tests it on windows and mac.
+- the release workflow no longer builds or publishes mac files; v105 is windows only.

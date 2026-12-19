@@ -89,7 +89,7 @@ jobs:
           Run TrianguletPlus.exe to start the application.
           This portable build does not install shortcuts or register an uninstall entry.
           "@ | Set-Content "$portable/README.txt" -Encoding UTF8
-          Compress-Archive -Path "$portable/*" -DestinationPath "dist/TrianguletPlus-Portable-v108-win-x64.zip" -Force
+          Compress-Archive -Path "dist/portable/TrianguletPlus" -DestinationPath "dist/TrianguletPlus-Portable-v108-win-x64.zip" -Force
           if ((Get-Item "dist/TrianguletPlus-Portable-v108-win-x64.zip").Length -le 0) { throw "Portable ZIP is empty" }
       - name: Generate SHA-256 checksums and latest manifest
         run: |

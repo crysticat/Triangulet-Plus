@@ -14,6 +14,12 @@ var macAsset = regexp.MustCompile(`^Triangulet(Opener|Plus)-mac-` + runtime.GOAR
 
 var assetMatch = func(name string) bool { return macAsset.MatchString(name) }
 
+func expectedUpdateAssetName(tag string) string {
+	return "TrianguletOpener-mac-" + runtime.GOARCH + "-" + tag
+}
+
+func legacyUpdateAssetName(tag string) string { return "" }
+
 // looksExecutable checks for a Mach-O (Mac) or ELF (Linux) header.
 var looksExecutable = func(b []byte) bool {
 	for _, m := range [][]byte{

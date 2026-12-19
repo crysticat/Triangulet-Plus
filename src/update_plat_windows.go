@@ -16,6 +16,10 @@ func expectedUpdateAssetName(tag string) string {
 	return "TrianguletPlus-Setup-v" + version + "-win-x64.exe"
 }
 
+func legacyUpdateAssetName(tag string) string {
+	return "TrianguletPlus-Setup-" + tag + ".exe"
+}
+
 var assetMatch = func(name string) bool { return winAsset.MatchString(name) }
 
 // looksExecutable checks for the "MZ" header every Windows program starts with.

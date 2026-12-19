@@ -2,11 +2,19 @@
 
 package main
 
-import "regexp"
+import (
+	"regexp"
+	"strings"
+)
 
-// Windows updates use the self-contained Setup installer so installed and portable copies
-// are upgraded through the same supported installation path.
-var winAsset = regexp.MustCompile(`(?i)^TrianguletPlus-Setup-v[0-9.]+\.exe$`)
+var winAsset = regexp.MustCompile(`(?i)^TrianguletPlus-Setup-v[0-9]+-win-x64\.exe$`)
+
+// expectedUpdateAssetName binds the selected installer to the exact release tag.
+// Portable ZIPs and legacy/ambiguous EXE names are deliberately not accepted.
+func expectedUpdateAssetName(tag string) string {
+	version := strings.TrimLeft(strings.TrimSpace(tag), "vV")
+	return "TrianguletPlus-Setup-v" + version + "-win-x64.exe"
+}
 
 var assetMatch = func(name string) bool { return winAsset.MatchString(name) }
 

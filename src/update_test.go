@@ -60,7 +60,7 @@ func relVer(offset int) string {
 
 func assetForTag(tag string) string {
 	if runtime.GOOS == "windows" {
-		return "TrianguletPlus-Setup-" + tag + ".exe"
+		return "TrianguletPlus-Setup-" + tag + "-win-x64.exe"
 	}
 	return "TrianguletOpener-mac-" + runtime.GOARCH + "-" + tag
 }
@@ -72,12 +72,12 @@ func assetFor() string {
 func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
 	switch runtime.GOOS {
 	case "windows":
-		for _, name := range []string{"TrianguletPlus-Setup-v85.exe", "TrianguletPlus-Setup-v86.exe"} {
+		for _, name := range []string{"TrianguletPlus-Setup-v85-win-x64.exe", "TrianguletPlus-Setup-v86-win-x64.exe"} {
 			if !assetMatch(name) {
 				t.Errorf("Windows updater does not recognize release asset %q", name)
 			}
 		}
-		if assetMatch("TrianguletPlus-v86.exe") {
+		if assetMatch("TrianguletPlus-v86.exe") || assetMatch("TrianguletPlus-Portable-v86-win-x64.zip") || assetMatch("TrianguletPlus-Setup-v86.exe") {
 			t.Fatal("Windows updater must install the Setup package, not replace the running executable")
 		}
 	case "darwin":
@@ -199,7 +199,7 @@ func TestUpdateCheckAndDownload(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "/releases/latest"):
 			json.NewEncoder(w).Encode(map[string]any{"tag_name": tag, "body": "notes", "assets": []map[string]any{
 				
-				{"name": assetFor(), "browser_download_url": srv.URL + "/dl/prog", "size": len(prog), "digest": digest},
+				{"name": assetForTag(tag), "browser_download_url": srv.URL + "/dl/prog", "size": len(prog), "digest": digest},
 			}})
 		case r.URL.Path == "/dl/prog":
 			w.Write(prog)

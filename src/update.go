@@ -242,8 +242,11 @@ func (a *App) ListPreviousReleases() ([]UpdateInfo, error) {
 			}
 			assetMatches := 0
 			expectedName := expectedUpdateAssetName(rel.Tag)
+			legacyName := legacyUpdateAssetName(rel.Tag)
 			for _, as := range rel.Assets {
-				if strings.EqualFold(as.Name, expectedName) && assetMatch(as.Name) {
+				canonical := strings.EqualFold(as.Name, expectedName)
+				legacy := legacyName != "" && strings.EqualFold(as.Name, legacyName)
+				if (canonical || legacy) && assetMatch(as.Name) {
 					assetMatches++
 					info.ExeURL, info.Size = as.URL, as.Size
 					d := strings.ToLower(as.Digest)

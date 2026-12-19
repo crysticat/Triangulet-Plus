@@ -18,6 +18,8 @@ func expectedUpdateAssetName(tag string) string {
 	return "TrianguletOpener-mac-" + runtime.GOARCH + "-" + tag
 }
 
+func legacyUpdateAssetName(tag string) string { return "" }
+
 // looksExecutable checks for a Mach-O (Mac) or ELF (Linux) header.
 var looksExecutable = func(b []byte) bool {
 	for _, m := range [][]byte{

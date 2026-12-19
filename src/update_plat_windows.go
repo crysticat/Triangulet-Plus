@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var winAsset = regexp.MustCompile(`(?i)^TrianguletPlus-Setup-v[0-9]+-win-x64\.exe$`)
+var winAsset = regexp.MustCompile(`(?i)^TrianguletPlus-Setup-(v[0-9]+-win-x64|v[0-9]+)\.exe$`)
 
 // expectedUpdateAssetName binds the selected installer to the exact release tag.
 // Portable ZIPs and legacy/ambiguous EXE names are deliberately not accepted.

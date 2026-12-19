@@ -168,13 +168,22 @@ func (a *App) checkRepo(repo string) (*UpdateInfo, error) {
 		}
 		info.Version = strings.Join(parts, ".")
 	}
+	assetMatches := 0
+	expectedName := expectedUpdateAssetName(rel.Tag)
 	for _, as := range rel.Assets {
-		if assetMatch(as.Name) {
+		if strings.EqualFold(as.Name, expectedName) && assetMatch(as.Name) {
+			assetMatches++
 			info.ExeURL, info.Size = as.URL, as.Size
 			if d := strings.ToLower(as.Digest); strings.HasPrefix(d, "sha256:") && len(d) == 71 {
 				info.Digest = d[7:]
 			}
 		}
+	}
+	if assetMatches > 1 {
+		return nil, errors.New("release contains duplicate installer assets")
+	}
+	if assetMatches == 1 && len(info.Digest) != 64 {
+		return nil, errors.New("release installer has no valid SHA-256 digest")
 	}
 	for _, as := range rel.Assets {
 		n := strings.ToLower(as.Name)
@@ -231,14 +240,23 @@ func (a *App) ListPreviousReleases() ([]UpdateInfo, error) {
 				}
 				info.Version = strings.Join(parts, ".")
 			}
+			assetMatches := 0
+			expectedName := expectedUpdateAssetName(rel.Tag)
 			for _, as := range rel.Assets {
-				if assetMatch(as.Name) {
+				if strings.EqualFold(as.Name, expectedName) && assetMatch(as.Name) {
+					assetMatches++
 					info.ExeURL, info.Size = as.URL, as.Size
 					d := strings.ToLower(as.Digest)
 					if strings.HasPrefix(d, "sha256:") && len(d) == 71 {
 						info.Digest = d[7:]
 					}
 				}
+			}
+			if assetMatches > 1 {
+				return nil, errors.New("release contains duplicate installer assets")
+			}
+			if assetMatches == 1 && len(info.Digest) != 64 {
+				return nil, errors.New("release installer has no valid SHA-256 digest")
 			}
 			for _, as := range rel.Assets {
 				n := strings.ToLower(as.Name)
@@ -336,12 +354,8 @@ func (a *App) DownloadUpdate(info *UpdateInfo, dest string) error {
 		if hex.EncodeToString(sum[:]) != want {
 			return errors.New("the download does not match its checksum, so it was not installed")
 		}
-	case info.Size > 0:
-		if int64(len(exe)) != info.Size {
-			return errors.New("the download is incomplete, so it was not installed")
-		}
 	default:
-		return errors.New("the release has no checksum or size, so it was not installed")
+		return errors.New("the release has no valid SHA-256 checksum, so it was not installed")
 	}
 	if len(exe) < 500_000 || !looksExecutable(exe) {
 		return errors.New("the download is not a program for this system")

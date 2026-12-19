@@ -77,8 +77,14 @@ func TestPublishedReleaseAssetMatchesUpdater(t *testing.T) {
 				t.Errorf("Windows updater does not recognize release asset %q", name)
 			}
 		}
-		if assetMatch("TrianguletPlus-v86.exe") || assetMatch("TrianguletPlus-Portable-v86-win-x64.zip") || assetMatch("TrianguletPlus-Setup-v86.exe") {
-			t.Fatal("Windows updater must install the Setup package, not replace the running executable")
+		if assetMatch("TrianguletPlus-v86.exe") || assetMatch("TrianguletPlus-Portable-v86-win-x64.zip") {
+			t.Fatal("Windows updater must install the exact Setup package, not a portable or raw executable")
+		}
+		if expectedUpdateAssetName("v108") != "TrianguletPlus-Setup-v108-win-x64.exe" {
+			t.Fatal("Windows updater did not derive the exact canonical installer name")
+		}
+		if !assetMatch("TrianguletPlus-Setup-v107.exe") {
+			t.Fatal("release history should retain compatibility with legacy installer names")
 		}
 	case "darwin":
 		name := "TrianguletPlus-mac-" + runtime.GOARCH + "-v84"
